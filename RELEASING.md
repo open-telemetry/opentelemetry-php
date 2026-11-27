@@ -156,10 +156,25 @@ entries, and the Release approval check fails on it.
 Merge the release pull request once it is approved and its checks pass. gitsplit then pushes each
 package to its split repository.
 
-Tagging is not automated yet. Run
-[release:run](https://github.com/opentelemetry-php/dev-tools#tag-a-release) by hand, from a full
-checkout of the monorepo at the release's merge commit. It needs a token that can create releases in
-the opentelemetry-php organization, which only its administrators have. See
+In core, two more jobs in the same
+[gitsplit](https://github.com/open-telemetry/opentelemetry-php/actions/workflows/split-monorepo.yaml)
+run then tag the release:
+
+1. Plan the release runs `release:run --dry-run` on the merge commit, and comments on the pull
+   request with the versions it would tag.
+2. Tag the release waits for approval. Check the comment, open the run from its link, and approve
+   the job under Review deployments. It runs `release:run`, comments with a link to each release,
+   and refreshes the dashboard.
+
+Rejecting the job tags nothing. If it fails partway, rerun it. Packages already tagged are skipped,
+including any tagged by hand since the comment.
+
+### Tag by hand
+
+Contrib isn't tagged on merge yet, and core may need tagging by hand if the job can't run. Run
+[release:run](https://github.com/opentelemetry-php/dev-tools#tag-a-release) from a full checkout of
+the monorepo at the release's merge commit. It needs a token that can create releases in the
+opentelemetry-php organization, which only its administrators have. See
 [Create a GitHub token](https://github.com/opentelemetry-php/dev-tools#create-a-github-token).
 
 ```shell
@@ -188,6 +203,7 @@ follow
 | `release-dashboard.yml` | Rewrites the dashboard issues |
 | `release-pr.yml` | Opens and rebuilds the release pull requests, and adds the note when `main` moves |
 | `release-approval.yml` | The Release approval check on core's release pull request |
+| `split-monorepo.yaml` | Pushes each package to its split repository, and tags core's releases |
 
 The dashboard workflow fails unless exactly one open issue has the dashboard's label. To replace
 one that was closed or deleted, open an issue titled `Release dashboard: core` or
@@ -201,3 +217,20 @@ other pull request's. This repository needs the `OTELBOT_PHP_CLIENT_ID` variable
 The Release approval check blocks a merge only once it is a required status check on `main`, which a
 repository administrator sets. It is skipped on other pull requests, which counts as passing.
 Contrib has no copy of the check yet, as a workflow here can't see contrib's pull requests.
+
+The tag job runs in the `release` environment. A repository administrator creates it under
+Settings, Environments, with:
+
+- Required reviewers: the maintainers who may approve a tag. Leave Prevent self-review off, so the
+  maintainer who merged can approve.
+- Deployment branches and tags: `main` only.
+- The `OPENTELEMETRY_PHP_CLIENT_ID` variable and `OPENTELEMETRY_PHP_PRIVATE_KEY` secret of the
+  `opentelemetry-php` GitHub App, which an administrator of the opentelemetry-php organization can
+  create a key for.
+
+GitHub creates a missing environment the first time a job names it, with no reviewers. So the plan
+job checks for required reviewers first, and without them it fails and tags nothing.
+
+The tag job uses the app to make a token that expires in an hour and can only create releases on
+the split repositories, which it reads from `.gitsplit.yml`. The app is installed on every
+repository in the organization, so a new split needs nothing more.
