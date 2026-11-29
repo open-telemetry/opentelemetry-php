@@ -6,6 +6,15 @@ upgraders can check them in one place.
 
 ## Unreleased
 
+### Breaking changes
+
+- Requires `open-telemetry/sdk` 1.18, for the exporter's logger ([#2160]).
+
+### Added
+
+- `Exporter` accepts a PSR-3 logger for its internal messages. Without one, messages still go to the global
+  internal logger and its level ([#2160]).
+
 ## 1.5.0 - 2026-11-19
 
 ### Breaking changes
@@ -33,3 +42,4 @@ See the [GitHub releases](https://github.com/opentelemetry-php/exporter-zipkin/r
 [#2091]: https://github.com/open-telemetry/opentelemetry-php/pull/2091
 [#2092]: https://github.com/open-telemetry/opentelemetry-php/pull/2092
 [#2120]: https://github.com/open-telemetry/opentelemetry-php/pull/2120
+[#2160]: https://github.com/open-telemetry/opentelemetry-php/pull/2160

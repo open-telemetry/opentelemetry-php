@@ -14,6 +14,9 @@ upgraders can check them in one place.
   and its level ([#2155]).
 - `Configuration::getNullableInt()` and `getNullableFloat()`, which return `null` for a variable that is not set or
   is invalid, instead of the library default ([#2144]).
+- `PsrTransport`, `PsrTransportFactory`, `ConsoleSpanExporter` and `ConsoleMetricExporter` accept a PSR-3 logger
+  for their internal messages. Without one, messages still go to the global internal logger and its level
+  ([#2160]).
 
 ### Fixed
 
@@ -243,4 +246,5 @@ See the [GitHub releases](https://github.com/opentelemetry-php/sdk/releases).
 [#2144]: https://github.com/open-telemetry/opentelemetry-php/pull/2144
 [#2145]: https://github.com/open-telemetry/opentelemetry-php/pull/2145
 [#2155]: https://github.com/open-telemetry/opentelemetry-php/pull/2155
+[#2160]: https://github.com/open-telemetry/opentelemetry-php/pull/2160
 [GHSA-fc6f-cp96-6g5w]: https://github.com/open-telemetry/opentelemetry-php/security/advisories/GHSA-fc6f-cp96-6g5w

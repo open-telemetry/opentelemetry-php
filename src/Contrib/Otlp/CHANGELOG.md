@@ -10,6 +10,11 @@ upgraders can check them in one place.
 
 - Requires `open-telemetry/sdk` 1.19 ([#2144]).
 
+### Added
+
+- `SpanExporter`, `MetricExporter` and `LogsExporter` accept a PSR-3 logger for their internal messages. Without
+  one, messages still go to the global internal logger and its level ([#2160]).
+
 ### Fixed
 
 - An invalid signal-specific timeout, such as `OTEL_EXPORTER_OTLP_TRACES_TIMEOUT=abc`, falls back to
@@ -95,3 +100,4 @@ See the [GitHub releases](https://github.com/opentelemetry-php/exporter-otlp/rel
 [#2120]: https://github.com/open-telemetry/opentelemetry-php/pull/2120
 [#2129]: https://github.com/open-telemetry/opentelemetry-php/pull/2129
 [#2144]: https://github.com/open-telemetry/opentelemetry-php/pull/2144
+[#2160]: https://github.com/open-telemetry/opentelemetry-php/pull/2160

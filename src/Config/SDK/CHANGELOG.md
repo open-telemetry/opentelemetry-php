@@ -11,12 +11,18 @@ error straight away, with no deprecation step.
 
 ### Breaking changes
 
-- Requires `open-telemetry/sdk` 1.19, for the tracer provider's logger ([#2155]).
+- Requires `open-telemetry/sdk` 1.19, for the tracer provider's and the console exporters' loggers ([#2155],
+  [#2160]).
+- Conflicts with `open-telemetry/exporter-otlp` below 1.7, whose exporters don't accept a logger. Upgrade it with
+  this package ([#2160]).
 
 ### Changed
 
 - The tracer provider's and the `simple` and `batch` span processors' internal messages honour the
   configured `log_level`. They used to follow the global log level ([#2155]).
+- Internal messages of the `otlp_http`, `otlp_grpc` and `otlp_file/development` exporters, and of the span and
+  metric `console` exporters, honour the configured `log_level`. They used to follow the global log level
+  ([#2160]).
 
 ## 0.11.0 - 2026-11-26
 
@@ -220,3 +226,4 @@ See the [GitHub releases](https://github.com/opentelemetry-php/config-sdk/releas
 [#2145]: https://github.com/open-telemetry/opentelemetry-php/pull/2145
 [#2151]: https://github.com/open-telemetry/opentelemetry-php/pull/2151
 [#2155]: https://github.com/open-telemetry/opentelemetry-php/pull/2155
+[#2160]: https://github.com/open-telemetry/opentelemetry-php/pull/2160
