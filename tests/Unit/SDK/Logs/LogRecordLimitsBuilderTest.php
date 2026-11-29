@@ -28,6 +28,16 @@ class LogRecordLimitsBuilderTest extends TestCase
         $this->assertEquals(Attributes::factory(111, 9), $limits->getAttributeFactory());
     }
 
+    public function test_builder_keeps_zero_limits_from_setters(): void
+    {
+        $limits = (new LogRecordLimitsBuilder())
+            ->setAttributeCountLimit(0)
+            ->setAttributeValueLengthLimit(0)
+            ->build();
+
+        $this->assertEquals(Attributes::factory(0, 0), $limits->getAttributeFactory());
+    }
+
     public function test_builder_prefers_log_record_attribute_limits(): void
     {
         $this->setEnvironmentVariable('OTEL_ATTRIBUTE_COUNT_LIMIT', 'invalid');

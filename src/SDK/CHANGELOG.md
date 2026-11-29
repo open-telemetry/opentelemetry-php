@@ -20,7 +20,10 @@ upgraders can check them in one place.
 - An invalid numeric `OTEL_*` value, such as `OTEL_ATTRIBUTE_COUNT_LIMIT=abc`, logs a warning and is ignored, so the
   default is used. It used to abort SDK initialization with `Value has invalid type "string"` ([#2144]).
 - `EnvResolver::int()` and `numeric()` return `null` for an invalid value, as documented, instead of the library
-  default. An out-of-range value logs a warning ([#2144]).
+  default. An out-of-range value logs a warning. `numeric()` accepts integer variables, such as
+  `OTEL_BSP_SCHEDULE_DELAY`, where it threw ([#2144]).
+- A limit of 0 set through a `SpanLimitsBuilder` or `LogRecordLimitsBuilder` setter is kept. It was ignored and the
+  default was used ([#2144]).
 
 ## 1.18.0 - 2026-11-26
 

@@ -26,6 +26,23 @@ class SpanLimitsBuilderTest extends TestCase
         $this->assertEquals(Attributes::factory(128), $spanLimits->getAttributesFactory());
     }
 
+    public function test_span_limits_builder_keeps_zero_limits_from_setters(): void
+    {
+        $spanLimits = (new SpanLimitsBuilder())
+            ->setAttributeCountLimit(0)
+            ->setEventCountLimit(0)
+            ->setLinkCountLimit(0)
+            ->setAttributePerEventCountLimit(0)
+            ->setAttributePerLinkCountLimit(0)
+            ->build();
+
+        $this->assertEquals(Attributes::factory(0), $spanLimits->getAttributesFactory());
+        $this->assertEquals(Attributes::factory(0), $spanLimits->getEventAttributesFactory());
+        $this->assertEquals(Attributes::factory(0), $spanLimits->getLinkAttributesFactory());
+        $this->assertSame(0, $spanLimits->getEventCountLimit());
+        $this->assertSame(0, $spanLimits->getLinkCountLimit());
+    }
+
     #[Group('trace-compliance')]
     public function test_span_limits_builder_uses_environment_variable(): void
     {

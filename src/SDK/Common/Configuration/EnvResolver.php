@@ -61,7 +61,9 @@ final class EnvResolver implements \OpenTelemetry\API\Configuration\ConfigEnv\En
     #[\Override]
     public function numeric(string $name, float|int|null $min = 0, float|int|null $max = ~(-1 << 31)): float|int|null
     {
-        $value = Configuration::getNullableFloat($name);
+        $value = Configuration::getType($name) === VariableTypes::INTEGER
+            ? Configuration::getNullableInt($name)
+            : Configuration::getNullableFloat($name);
 
         return $value === null ? null : self::inRange($name, $value, $min, $max);
     }

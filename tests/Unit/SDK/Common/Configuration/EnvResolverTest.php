@@ -83,6 +83,13 @@ class EnvResolverTest extends TestCase
         $this->assertSame(1.5, (new EnvResolver())->numeric('OTEL_FOO'));
     }
 
+    public function test_numeric_accepts_integer_variable(): void
+    {
+        $this->setEnvironmentVariable(Variables::OTEL_BSP_SCHEDULE_DELAY, '5000');
+
+        $this->assertSame(5000, (new EnvResolver())->numeric(Variables::OTEL_BSP_SCHEDULE_DELAY));
+    }
+
     /**
      * @see https://github.com/open-telemetry/opentelemetry-specification/blob/v1.62.0/specification/configuration/sdk-environment-variables.md#numeric
      */
