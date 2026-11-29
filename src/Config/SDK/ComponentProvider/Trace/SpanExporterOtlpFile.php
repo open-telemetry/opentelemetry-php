@@ -37,7 +37,7 @@ final class SpanExporterOtlpFile implements ComponentProvider
         return new SpanExporter(Registry::transportFactory('stream')->create(
             endpoint: $endpoint,
             contentType: ContentTypes::NDJSON,
-        ));
+        ), logger: $context->logger);
     }
 
     #[\Override]

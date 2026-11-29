@@ -37,7 +37,7 @@ final class LogRecordExporterOtlpFile implements ComponentProvider
         return new LogsExporter(Registry::transportFactory('stream')->create(
             endpoint: $endpoint,
             contentType: ContentTypes::NDJSON,
-        ));
+        ), logger: $context->logger);
     }
 
     #[\Override]

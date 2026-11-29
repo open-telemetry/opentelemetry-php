@@ -57,7 +57,7 @@ final class LogRecordExporterOtlpHttp implements ComponentProvider
             cacert: $properties['tls']['ca_file'],
             cert: $properties['tls']['cert_file'],
             key: $properties['tls']['key_file'],
-        ));
+        ), logger: $context->logger);
     }
 
     #[\Override]

@@ -42,7 +42,7 @@ final class MetricExporterOtlpFile implements ComponentProvider
         return new MetricExporter(Registry::transportFactory('stream')->create(
             endpoint: $endpoint,
             contentType: ContentTypes::NDJSON,
-        ), $temporality);
+        ), $temporality, logger: $context->logger);
     }
 
     #[\Override]
