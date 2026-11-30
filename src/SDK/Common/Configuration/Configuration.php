@@ -24,6 +24,15 @@ class Configuration
 {
     use LogsMessagesTrait;
 
+    private const MAXIMUM_INTEGER = 2147483647;
+
+    private const MINIMUM_VALUES = [
+        Variables::OTEL_BSP_MAX_QUEUE_SIZE => 1,
+        Variables::OTEL_BSP_MAX_EXPORT_BATCH_SIZE => 1,
+        Variables::OTEL_BLRP_MAX_QUEUE_SIZE => 1,
+        Variables::OTEL_BLRP_MAX_EXPORT_BATCH_SIZE => 1,
+    ];
+
     public static function has(string $name): bool
     {
         return CompositeResolver::instance()->hasVariable($name);
@@ -181,6 +190,7 @@ class Configuration
 
     /**
      * @see https://github.com/open-telemetry/opentelemetry-specification/blob/v1.62.0/specification/configuration/sdk-environment-variables.md#numeric
+     * @see https://github.com/open-telemetry/opentelemetry-specification/blob/v1.62.0/specification/configuration/common.md#numeric
      */
     private static function resolveNumeric(string $key, string $type, int $filterType): int|float|null
     {
@@ -198,6 +208,15 @@ class Configuration
                 is_string($value) ? $value : get_debug_type($value),
                 $key,
             ));
+
+            return null;
+        }
+
+        $isInteger = self::getType($key) === VariableTypes::INTEGER;
+        $minimum = self::MINIMUM_VALUES[$key] ?? ($isInteger ? 0 : null);
+        $maximum = $isInteger ? self::MAXIMUM_INTEGER : null;
+        if (($minimum !== null && $number < $minimum) || ($maximum !== null && $number > $maximum)) {
+            self::logWarning(sprintf('Out of range value "%s" for %s, ignoring it', $number, $key));
 
             return null;
         }

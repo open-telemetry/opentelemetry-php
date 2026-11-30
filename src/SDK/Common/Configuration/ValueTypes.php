@@ -89,6 +89,7 @@ interface ValueTypes
     public const OTEL_EXPORTER_OTLP_TIMEOUT = VariableTypes::INTEGER;
     public const OTEL_EXPORTER_OTLP_TRACES_TIMEOUT = VariableTypes::INTEGER;
     public const OTEL_EXPORTER_OTLP_METRICS_TIMEOUT = VariableTypes::INTEGER;
+    public const OTEL_EXPORTER_OTLP_LOGS_TIMEOUT = VariableTypes::INTEGER;
     // Protocol
     public const OTEL_EXPORTER_OTLP_PROTOCOL = VariableTypes::ENUM;
     public const OTEL_EXPORTER_OTLP_TRACES_PROTOCOL = VariableTypes::ENUM;
