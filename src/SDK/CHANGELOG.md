@@ -8,6 +8,33 @@ upgraders can check them in one place.
 
 ### Added
 
+- `TracerProvider`, `TracerProviderBuilder::setLogger()`, `BatchSpanProcessor`,
+  `BatchSpanProcessorBuilder::setLogger()` and `SimpleSpanProcessor` accept a PSR-3 logger for the SDK's internal
+  messages. Spans log through their provider's logger. Without one, messages still go to the global internal logger
+  and its level ([#2155]).
+- `Configuration::getNullableInt()` and `getNullableFloat()`, which return `null` for a variable that is not set or
+  is invalid, instead of the library default ([#2144]).
+
+### Fixed
+
+- An invalid numeric `OTEL_*` value, such as `OTEL_ATTRIBUTE_COUNT_LIMIT=abc`, logs a warning and is ignored, so the
+  default is used. It used to abort SDK initialization with `Value has invalid type "string"` ([#2144]).
+- `EnvResolver::int()` and `numeric()` return `null` for an invalid value, as documented, instead of the library
+  default. An out-of-range value logs a warning. `numeric()` accepts integer variables, such as
+  `OTEL_BSP_SCHEDULE_DELAY`, where it threw ([#2144]).
+- A limit of 0 set through a `SpanLimitsBuilder` or `LogRecordLimitsBuilder` setter is kept. It was ignored and the
+  default was used ([#2144]).
+
+### Fixed
+
+- Sum, Gauge and Histogram metrics with an empty data-point array, such as an asynchronous instrument whose callback
+  observed nothing, are no longer exported. Receivers like Prometheus rejected the whole batch because of them.
+  Metrics with other data-point iterables are still exported ([#2154]).
+
+## 1.18.0 - 2026-11-26
+
+### Added
+
 - `MeterProvider`, `Meter` and `MeterProviderBuilder::setLogger()` accept a PSR-3 logger for the SDK's internal
   messages. Without one, messages still go to the global internal logger and its level ([#2145]).
 - `ReadWriteLogRecord::setAttribute()` and `removeAttribute()`. A processor can add, change and remove attributes
@@ -233,5 +260,8 @@ See the [GitHub releases](https://github.com/opentelemetry-php/sdk/releases).
 [#2129]: https://github.com/open-telemetry/opentelemetry-php/pull/2129
 [#2140]: https://github.com/open-telemetry/opentelemetry-php/pull/2140
 [#2142]: https://github.com/open-telemetry/opentelemetry-php/pull/2142
+[#2144]: https://github.com/open-telemetry/opentelemetry-php/pull/2144
 [#2145]: https://github.com/open-telemetry/opentelemetry-php/pull/2145
+[#2154]: https://github.com/open-telemetry/opentelemetry-php/pull/2154
+[#2155]: https://github.com/open-telemetry/opentelemetry-php/pull/2155
 [GHSA-fc6f-cp96-6g5w]: https://github.com/open-telemetry/opentelemetry-php/security/advisories/GHSA-fc6f-cp96-6g5w

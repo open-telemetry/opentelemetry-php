@@ -39,14 +39,9 @@ class LogRecordLimitsBuilder
 
     private static function resolveAttributeLimit(string $specific, string $general): int
     {
-        if (Configuration::has($specific)) {
-            return Configuration::getInt($specific);
-        }
-        if (Configuration::has($general)) {
-            return Configuration::getInt($general);
-        }
-
-        return Configuration::getInt($specific);
+        return Configuration::getNullableInt($specific)
+            ?? Configuration::getNullableInt($general)
+            ?? (int) Configuration::getDefault($specific);
     }
 
     /**
@@ -55,9 +50,9 @@ class LogRecordLimitsBuilder
     public function build(): LogRecordLimits
     {
         $attributeCountLimit = $this->attributeCountLimit
-            ?: self::resolveAttributeLimit(Variables::OTEL_LOGRECORD_ATTRIBUTE_COUNT_LIMIT, Variables::OTEL_ATTRIBUTE_COUNT_LIMIT);
+            ?? self::resolveAttributeLimit(Variables::OTEL_LOGRECORD_ATTRIBUTE_COUNT_LIMIT, Variables::OTEL_ATTRIBUTE_COUNT_LIMIT);
         $attributeValueLengthLimit = $this->attributeValueLengthLimit
-            ?: self::resolveAttributeLimit(Variables::OTEL_LOGRECORD_ATTRIBUTE_VALUE_LENGTH_LIMIT, Variables::OTEL_ATTRIBUTE_VALUE_LENGTH_LIMIT);
+            ?? self::resolveAttributeLimit(Variables::OTEL_LOGRECORD_ATTRIBUTE_VALUE_LENGTH_LIMIT, Variables::OTEL_ATTRIBUTE_VALUE_LENGTH_LIMIT);
 
         if ($attributeValueLengthLimit === PHP_INT_MAX) {
             $attributeValueLengthLimit = null;
