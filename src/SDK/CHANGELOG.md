@@ -6,6 +6,13 @@ upgraders can check them in one place.
 
 ## Unreleased
 
+### Breaking changes
+
+- `BatchSpanProcessor`, `SimpleSpanProcessor`, `ConsoleSpanExporter` and `ConsoleMetricExporter` no longer give
+  subclasses the `protected static` log helpers from `LogsMessagesTrait`. `logDebug()` to `logError()` are now private
+  instance methods, so a subclass that calls them gets an error, and one that redeclares them is no longer called. A
+  subclass that logs can use `LogsMessagesTrait` itself ([#2155], [#2160]).
+
 ### Added
 
 - `TracerProvider`, `TracerProviderBuilder::setLogger()`, `BatchSpanProcessor`,

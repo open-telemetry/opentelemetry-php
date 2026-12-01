@@ -9,6 +9,10 @@ upgraders can check them in one place.
 ### Breaking changes
 
 - Requires `open-telemetry/sdk` 1.19 ([#2144]).
+- Requires `open-telemetry/api` 1.11, for the exporters' default logger ([#2160]).
+- `LogsExporter` no longer gives subclasses the `protected static` log helpers from `LogsMessagesTrait`. `logDebug()`
+  to `logError()` are now private instance methods, so a subclass that calls them gets an error, and one that
+  redeclares them is no longer called. A subclass that logs can use `LogsMessagesTrait` itself ([#2160]).
 
 ### Added
 
