@@ -23,6 +23,9 @@ upgraders can check them in one place.
   `Globals::configProvider()->getInstrumentationConfig()`. Read it inside a hook, not from the autoload file: any
   `Globals` call made before the SDK autoloader has run leaves every global noop ([#2152]).
 - `EnvResolver::MAXIMUM_INTEGER`, the default upper limit of `int()` and `numeric()`, 2147483647 ([#2194]).
+- `SanitizationConfig`, the general sanitization options of declarative configuration.
+  Instrumentations read it from the instrumentation configuration to learn which query parameters
+  to redact from URLs. It is experimental.
 
 ### Fixed
 
