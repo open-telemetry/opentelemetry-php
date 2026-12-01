@@ -8,7 +8,8 @@ use OpenTelemetry\API\Instrumentation\AutoInstrumentation\GeneralInstrumentation
 
 /**
  * The general sanitization options of declarative configuration, at
- * `instrumentation/development.general.sanitization`.
+ * `instrumentation/development.general.sanitization`: the schema's `ExperimentalSanitization`, whose
+ * `url` is an `ExperimentalUrlSanitization`.
  *
  * `url.sensitive_query_parameters` lists the query parameters whose values are redacted from URLs.
  * Names are case-sensitive. The list replaces the default list of the URL semantic conventions, it
