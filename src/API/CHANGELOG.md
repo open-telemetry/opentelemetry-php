@@ -25,7 +25,7 @@ upgraders can check them in one place.
 - `EnvResolver::MAXIMUM_INTEGER`, the default upper limit of `int()` and `numeric()`, 2147483647 ([#2194]).
 - `SanitizationConfig`, the general sanitization options of declarative configuration.
   Instrumentations read it from the instrumentation configuration to learn which query parameters
-  to redact from URLs. It is experimental.
+  to redact from URLs. It is experimental ([#2170]).
 
 ### Fixed
 
@@ -115,5 +115,6 @@ See the [GitHub releases](https://github.com/opentelemetry-php/api/releases).
 [#2129]: https://github.com/open-telemetry/opentelemetry-php/pull/2129
 [#2151]: https://github.com/open-telemetry/opentelemetry-php/pull/2151
 [#2152]: https://github.com/open-telemetry/opentelemetry-php/pull/2152
+[#2170]: https://github.com/open-telemetry/opentelemetry-php/pull/2170
 [#2186]: https://github.com/open-telemetry/opentelemetry-php/issues/2186
 [#2194]: https://github.com/open-telemetry/opentelemetry-php/pull/2194
