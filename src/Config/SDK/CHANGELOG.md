@@ -15,6 +15,12 @@ error straight away, with no deprecation step.
   [#2160]).
 - Conflicts with `open-telemetry/exporter-otlp` below 1.7, whose exporters don't accept a logger. Upgrade it with
   this package ([#2160]).
+- Requires `open-telemetry/api` 1.14, for `SanitizationConfig`.
+
+### Added
+
+- `instrumentation/development.general.sanitization` is passed to instrumentations, as a
+  `SanitizationConfig` in the instrumentation configuration. It used to be validated and discarded.
 
 ### Changed
 

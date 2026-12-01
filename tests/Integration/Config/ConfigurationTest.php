@@ -13,6 +13,7 @@ use OpenTelemetry\API\Configuration\Config\ComponentProvider;
 use OpenTelemetry\API\Configuration\Config\ComponentProviderRegistry;
 use OpenTelemetry\API\Configuration\Context;
 use OpenTelemetry\API\Instrumentation\Configuration\General\HttpConfig;
+use OpenTelemetry\API\Instrumentation\Configuration\General\SanitizationConfig;
 use OpenTelemetry\API\Logs\NoopEventLoggerProvider;
 use OpenTelemetry\API\Metrics\Noop\NoopCounter;
 use OpenTelemetry\API\Metrics\ObservableCounterInterface;
@@ -248,6 +249,67 @@ final class ConfigurationTest extends TestCase
         }
 
         $this->assertNull($registry->get(HttpConfig::class));
+    }
+
+    /**
+     * @see https://github.com/open-telemetry/opentelemetry-configuration/blob/v1.0.0/schema/instrumentation.yaml
+     */
+    #[DataProvider('sanitizationProvider')]
+    public function test_general_sanitization_is_exposed(string $yaml, ?array $expected): void
+    {
+        $registry = self::instrumentationFactory()->process([Yaml::parse($yaml)])->create(new Context());
+
+        $sanitization = $registry->get(SanitizationConfig::class);
+
+        $this->assertInstanceOf(SanitizationConfig::class, $sanitization);
+        $this->assertSame($expected, $sanitization->config['url']['sensitive_query_parameters'] ?? null);
+    }
+
+    public static function sanitizationProvider(): iterable
+    {
+        yield 'a list replaces the defaults' => [<<<'YAML'
+            instrumentation/development:
+              general:
+                sanitization:
+                  url:
+                    sensitive_query_parameters: [AWSAccessKeyId, sig]
+            YAML, ['AWSAccessKeyId', 'sig']];
+        yield 'an empty list disables redaction' => [<<<'YAML'
+            instrumentation/development:
+              general:
+                sanitization:
+                  url:
+                    sensitive_query_parameters: []
+            YAML, []];
+        yield 'an absent list leaves the defaults' => [<<<'YAML'
+            instrumentation/development:
+              general:
+                sanitization:
+                  url: {}
+            YAML, null];
+        yield 'an absent url leaves the defaults' => [<<<'YAML'
+            instrumentation/development:
+              general:
+                sanitization: {}
+            YAML, null];
+        yield 'a null list leaves the defaults' => [<<<'YAML'
+            instrumentation/development:
+              general:
+                sanitization:
+                  url:
+                    sensitive_query_parameters:
+            YAML, null];
+    }
+
+    public function test_general_sanitization_is_absent_when_not_configured(): void
+    {
+        $registry = self::instrumentationFactory()->process([Yaml::parse(<<<'YAML'
+            instrumentation/development:
+              general:
+                http: {}
+            YAML)])->create(new Context());
+
+        $this->assertNull($registry->get(SanitizationConfig::class));
     }
 
     public function test_unknown_general_key_is_dropped(): void
