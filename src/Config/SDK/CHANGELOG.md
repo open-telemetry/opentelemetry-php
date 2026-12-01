@@ -15,12 +15,13 @@ error straight away, with no deprecation step.
   [#2160]).
 - Conflicts with `open-telemetry/exporter-otlp` below 1.7, whose exporters don't accept a logger. Upgrade it with
   this package ([#2160]).
-- Requires `open-telemetry/api` 1.14, for `SanitizationConfig`.
+- Requires `open-telemetry/api` 1.14, for `SanitizationConfig` ([#2170]).
 
 ### Added
 
 - `instrumentation/development.general.sanitization` is passed to instrumentations, as a
-  `SanitizationConfig` in the instrumentation configuration. It used to be validated and discarded.
+  `SanitizationConfig` in the instrumentation configuration. It used to be validated and discarded
+  ([#2170]).
 
 ### Changed
 
@@ -233,3 +234,4 @@ See the [GitHub releases](https://github.com/opentelemetry-php/config-sdk/releas
 [#2151]: https://github.com/open-telemetry/opentelemetry-php/pull/2151
 [#2155]: https://github.com/open-telemetry/opentelemetry-php/pull/2155
 [#2160]: https://github.com/open-telemetry/opentelemetry-php/pull/2160
+[#2170]: https://github.com/open-telemetry/opentelemetry-php/pull/2170
