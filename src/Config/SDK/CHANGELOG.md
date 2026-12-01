@@ -18,6 +18,10 @@ error straight away, with no deprecation step.
 - The tracer provider's and the `simple` and `batch` span processors' internal messages honour the
   configured `log_level`. They used to follow the global log level ([#2155]).
 
+### Fixed
+
+- `resource.attributes_list` values are percent-decoded with `rawurldecode()`, so `+` stays a plus ([#2164]).
+
 ## 0.11.0 - 2026-11-26
 
 ### Breaking changes
