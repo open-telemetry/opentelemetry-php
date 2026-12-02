@@ -63,6 +63,7 @@ final class PsrTransportFactory implements TransportFactoryInterface
             PsrUtils::compression($compression),
             $retryDelay,
             $maxRetries,
+            timeout: $timeout,
         );
     }
 

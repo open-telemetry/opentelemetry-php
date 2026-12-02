@@ -7,14 +7,18 @@ declare(strict_types=1);
 namespace OpenTelemetry\Tests\Unit\SDK\Common\Export\Http;
 
 use Exception;
+use GuzzleHttp\Exception\ConnectException;
 use GuzzleHttp\Psr7\HttpFactory;
 use function gzdecode;
 use function gzencode;
+use function hrtime;
 use InvalidArgumentException;
 use Nyholm\Psr7\Request;
 use Nyholm\Psr7\Response;
 use OpenTelemetry\API\Behavior\Internal\Logging;
 use OpenTelemetry\API\Behavior\Internal\LogWriter\LogWriterInterface;
+use OpenTelemetry\API\Common\Time\Clock;
+use OpenTelemetry\API\Common\Time\TestClock;
 use OpenTelemetry\SDK\Common\Export\Http\PsrTransport;
 use OpenTelemetry\SDK\Common\Export\Http\PsrTransportFactory;
 use OpenTelemetry\SDK\Common\Export\Http\ResponseBodyTooLargeException;
@@ -30,6 +34,7 @@ use Psr\Http\Message\ResponseInterface;
 use Psr\Log\LogLevel;
 use RuntimeException;
 use function substr;
+use Throwable;
 
 #[CoversClass(PsrTransportFactory::class)]
 #[CoversClass(PsrTransport::class)]
@@ -384,6 +389,66 @@ final class PsrTransportTest extends TestCase
             $this->assertNotNull($e->getPrevious());
             $this->assertSame('network error', $e->getPrevious()->getMessage());
         }
+    }
+
+    /**
+     * @see https://github.com/open-telemetry/opentelemetry-specification/blob/v1.63.0/specification/protocol/exporter.md#retry
+     */
+    public function test_send_does_not_wait_for_a_retry_after_beyond_the_timeout(): void
+    {
+        Clock::setDefault(new TestClock());
+        $this->client->expects($this->once())->method('sendRequest')->willReturn(new Response(503, ['Retry-After' => '5']));
+        $transport = $this->factory->create('http://localhost', 'text/plain', [], null, 1., 100, 3);
+
+        $start = hrtime(true);
+        $response = $transport->send('');
+        $this->assertLessThan(500_000_000, hrtime(true) - $start);
+
+        $this->expectException(Exception::class);
+        $this->expectExceptionMessage('timeout');
+        $response->await();
+    }
+
+    /**
+     * @see https://github.com/open-telemetry/opentelemetry-specification/blob/v1.63.0/specification/protocol/exporter.md#retry
+     */
+    public function test_send_stops_retrying_when_the_timeout_runs_out(): void
+    {
+        $clock = new TestClock();
+        Clock::setDefault($clock);
+        $timedOut = new ConnectException('Operation timed out', new Request('POST', 'http://localhost'));
+        $this->client->expects($this->exactly(3))->method('sendRequest')->willReturnCallback(static function () use ($clock, $timedOut): never {
+            $clock->advanceSeconds(4);
+
+            throw $timedOut;
+        });
+        $transport = $this->factory->create('http://localhost', 'text/plain', [], null, 10., 1, 3);
+        // The timeout starts with the export, not with the transport.
+        $clock->advanceSeconds(60);
+
+        $error = $transport->send('')->catch(static fn (Throwable $e) => $e)->await();
+
+        $this->assertInstanceOf(RuntimeException::class, $error);
+        $this->assertStringContainsString('timeout', $error->getMessage());
+        $this->assertSame($timedOut, $error->getPrevious());
+    }
+
+    public function test_send_retries_without_a_time_limit_when_the_timeout_is_zero(): void
+    {
+        $clock = new TestClock();
+        Clock::setDefault($clock);
+        $this->client->expects($this->exactly(4))->method('sendRequest')->willReturnCallback(static function () use ($clock): ResponseInterface {
+            $clock->advanceSeconds(4);
+
+            return new Response(503);
+        });
+        $transport = $this->factory->create('http://localhost', 'text/plain', [], null, 0., 1, 3);
+
+        $response = $transport->send('');
+
+        $this->expectException(Exception::class);
+        $this->expectExceptionMessage('retry limit');
+        $response->await();
     }
 
     public function test_send_exception_returns_error(): void
