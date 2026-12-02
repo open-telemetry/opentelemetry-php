@@ -20,9 +20,9 @@ error straight away, with no deprecation step.
 
 - The tracer provider's and the `simple` and `batch` span processors' internal messages honour the
   configured `log_level`. They used to follow the global log level ([#2155]).
-- Internal messages of the `otlp_http`, `otlp_grpc` and `otlp_file/development` exporters, and of the span and
-  metric `console` exporters, honour the configured `log_level`. They used to follow the global log level
-  ([#2160]).
+- The `otlp_http`, `otlp_grpc` and `otlp_file/development` exporters' own internal messages, and those of the span
+  and metric `console` exporters, honour the configured `log_level`. They used to follow the global log level. The
+  HTTP transport that `otlp_http` uses still follows the global log level ([#2160]).
 
 ## 0.11.0 - 2026-11-26
 
