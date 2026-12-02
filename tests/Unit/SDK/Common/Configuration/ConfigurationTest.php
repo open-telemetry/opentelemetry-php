@@ -66,7 +66,7 @@ class ConfigurationTest extends TestCase
         VariableTypes::STRING => ['foo', 'foo'],
         VariableTypes::BOOL => ['true', true],
         VariableTypes::INTEGER => ['42', 42],
-        VariableTypes::ENUM => ['val1', 'val1'],
+        VariableTypes::ENUM => ['debug', 'debug'],
         VariableTypes::LIST => ['val1,val2', ['val1','val2']],
         VariableTypes::MAP => ['var1=val1,var2=val2', ['var1'=>'val1','var2'=>'val2']],
         VariableTypes::MIXED => ['foo', 'foo'],
@@ -315,6 +315,74 @@ class ConfigurationTest extends TestCase
     {
         $this->setEnvironmentVariable('OTEL_ENUM', 'Foo_BAR');
         $this->assertSame('foo_bar', Configuration::getEnum('OTEL_ENUM'));
+    }
+
+    /**
+     * @see https://github.com/open-telemetry/opentelemetry-specification/blob/v1.62.0/specification/configuration/sdk-environment-variables.md#enum
+     */
+    public function test_unknown_enum_uses_library_default(): void
+    {
+        $this->expectWarning('Unknown value "not-a-sampler" for OTEL_TRACES_SAMPLER, using default "parentbased_always_on"');
+        $this->setEnvironmentVariable(Variables::OTEL_TRACES_SAMPLER, 'not-a-sampler');
+
+        $this->assertSame(Defaults::OTEL_TRACES_SAMPLER, Configuration::getEnum(Variables::OTEL_TRACES_SAMPLER));
+    }
+
+    /**
+     * @see https://github.com/open-telemetry/opentelemetry-specification/blob/v1.62.0/specification/configuration/sdk-environment-variables.md#enum
+     */
+    public function test_unknown_enum_uses_default(): void
+    {
+        $this->expectWarning('Unknown value "foo" for OTEL_EXPORTER_OTLP_COMPRESSION, using default "none"');
+        $this->setEnvironmentVariable(Variables::OTEL_EXPORTER_OTLP_COMPRESSION, 'foo');
+
+        $this->assertSame('none', Configuration::getEnum(Variables::OTEL_EXPORTER_OTLP_COMPRESSION, 'none'));
+    }
+
+    public function test_unknown_enum_without_default_is_kept(): void
+    {
+        $this->expectWarning('Unknown value "foo" for OTEL_EXPORTER_OTLP_TRACES_COMPRESSION');
+        $this->setEnvironmentVariable(Variables::OTEL_EXPORTER_OTLP_TRACES_COMPRESSION, 'foo');
+
+        $this->assertSame('foo', Configuration::getEnum(Variables::OTEL_EXPORTER_OTLP_TRACES_COMPRESSION));
+    }
+
+    /**
+     * @see https://github.com/open-telemetry/opentelemetry-specification/blob/v1.62.0/specification/configuration/sdk-environment-variables.md#enum
+     */
+    #[DataProvider('knownEnumValueProvider')]
+    public function test_known_enum_does_not_log_warning(string $variable, string $value): void
+    {
+        $logWriter = $this->createMock(LogWriterInterface::class);
+        $logWriter->expects($this->never())->method('write');
+        Logging::setLogWriter($logWriter);
+        $this->setEnvironmentVariable($variable, $value);
+
+        $this->assertSame(strtolower($value), Configuration::getEnum($variable));
+    }
+
+    public static function knownEnumValueProvider(): array
+    {
+        return [
+            'upper case sampler' => [Variables::OTEL_TRACES_SAMPLER, 'ALWAYS_OFF'],
+            'log level none' => [Variables::OTEL_LOG_LEVEL, 'none'],
+            'ndjson protocol' => [Variables::OTEL_EXPORTER_OTLP_PROTOCOL, 'http/ndjson'],
+            'deflate compression' => [Variables::OTEL_EXPORTER_OTLP_COMPRESSION, 'deflate'],
+            'brotli compression' => [Variables::OTEL_EXPORTER_OTLP_COMPRESSION, 'br'],
+            'compression list' => [Variables::OTEL_EXPORTER_OTLP_COMPRESSION, 'gzip, br'],
+            'low_memory temporality' => [Variables::OTEL_EXPORTER_OTLP_METRICS_TEMPORALITY_PREFERENCE, 'low_memory'],
+            'histogram aggregation' => [Variables::OTEL_EXPORTER_OTLP_METRICS_DEFAULT_HISTOGRAM_AGGREGATION, 'base2_exponential_bucket_histogram'],
+        ];
+    }
+
+    public function test_enum_without_known_values_is_not_checked(): void
+    {
+        $logWriter = $this->createMock(LogWriterInterface::class);
+        $logWriter->expects($this->never())->method('write');
+        Logging::setLogWriter($logWriter);
+        $this->setEnvironmentVariable('OTEL_ENUM', 'anything');
+
+        $this->assertSame('anything', Configuration::getEnum('OTEL_ENUM', 'other'));
     }
 
     public function test_ratio_get(): void

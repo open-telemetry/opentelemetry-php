@@ -15,7 +15,6 @@ use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
-use RuntimeException;
 
 #[CoversClass(LogsExporterFactory::class)]
 class LogsExporterFactoryTest extends TestCase
@@ -34,12 +33,22 @@ class LogsExporterFactoryTest extends TestCase
         $this->transport = $this->createMock(TransportInterface::class);
     }
 
-    public function test_unknown_protocol_exception(): void
+    /**
+     * @see https://github.com/open-telemetry/opentelemetry-specification/blob/v1.62.0/specification/configuration/sdk-environment-variables.md#enum
+     */
+    public function test_unknown_protocol_uses_default(): void
     {
-        $this->expectException(RuntimeException::class);
+        Logging::disable();
         $this->setEnvironmentVariable(Variables::OTEL_EXPORTER_OTLP_PROTOCOL, 'foo');
-        $factory = new LogsExporterFactory();
-        $factory->create();
+        $this->transportFactory
+            ->expects($this->once())
+            ->method('create')
+            ->with($this->anything(), 'application/x-protobuf')
+            ->willReturn($this->transport);
+        // @phpstan-ignore-next-line
+        $this->transport->method('contentType')->willReturn('application/x-protobuf');
+
+        (new LogsExporterFactory($this->transportFactory))->create();
     }
 
     /**

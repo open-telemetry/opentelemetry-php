@@ -33,12 +33,23 @@ class SpanExporterFactoryTest extends TestCase
         $this->transport = $this->createMock(TransportInterface::class);
     }
 
-    public function test_unknown_protocol_exception(): void
+    /**
+     * @see https://github.com/open-telemetry/opentelemetry-specification/blob/v1.62.0/specification/configuration/sdk-environment-variables.md#enum
+     */
+    public function test_unknown_protocol_uses_default(): void
     {
-        $this->expectException(\UnexpectedValueException::class);
+        Logging::disable();
         $this->setEnvironmentVariable(Variables::OTEL_EXPORTER_OTLP_PROTOCOL, 'foo');
-        $factory = new SpanExporterFactory();
-        $factory->create();
+        // @phpstan-ignore-next-line
+        $this->transportFactory
+            ->expects($this->once())
+            ->method('create')
+            ->with($this->anything(), 'application/x-protobuf')
+            ->willReturn($this->transport);
+        // @phpstan-ignore-next-line
+        $this->transport->method('contentType')->willReturn('application/x-protobuf');
+
+        (new SpanExporterFactory($this->transportFactory))->create();
     }
 
     /**

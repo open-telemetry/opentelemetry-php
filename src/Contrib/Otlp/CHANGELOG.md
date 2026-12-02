@@ -23,6 +23,8 @@ upgraders can check them in one place.
 
 - An invalid signal-specific timeout, such as `OTEL_EXPORTER_OTLP_TRACES_TIMEOUT=abc`, falls back to
   `OTEL_EXPORTER_OTLP_TIMEOUT`, as an unset one does. It threw an exception ([#2144]).
+- With the next `open-telemetry/sdk` release, an unrecognized protocol or temporality preference logs a warning and
+  the default is used, instead of throwing an exception ([#2137]).
 
 ## 1.6.0 - 2026-11-19
 
@@ -103,5 +105,6 @@ See the [GitHub releases](https://github.com/opentelemetry-php/exporter-otlp/rel
 [#2110]: https://github.com/open-telemetry/opentelemetry-php/pull/2110
 [#2120]: https://github.com/open-telemetry/opentelemetry-php/pull/2120
 [#2129]: https://github.com/open-telemetry/opentelemetry-php/pull/2129
+[#2137]: https://github.com/open-telemetry/opentelemetry-php/issues/2137
 [#2144]: https://github.com/open-telemetry/opentelemetry-php/pull/2144
 [#2160]: https://github.com/open-telemetry/opentelemetry-php/pull/2160

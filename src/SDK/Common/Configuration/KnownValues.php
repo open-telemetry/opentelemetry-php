@@ -75,18 +75,22 @@ interface KnownValues
     public const VALUES_COMPRESSION= [
         self::VALUE_GZIP,
         self::VALUE_NONE,
+        'deflate', // PHP SDK, OTLP/HTTP
+        'br', // PHP SDK, OTLP/HTTP
     ];
 
     public const VALUES_OTLP_PROTOCOL = [
         self::VALUE_GRPC,
         self::VALUE_HTTP_PROTOBUF,
         self::VALUE_HTTP_JSON,
+        self::VALUE_HTTP_NDJSON,
     ];
 
     public const VALUES_TEMPORALITY_PREFERENCE = [
         self::VALUE_TEMPORALITY_CUMULATIVE,
         self::VALUE_TEMPORALITY_DELTA,
         self::VALUE_TEMPORALITY_LOW_MEMORY,
+        'low_memory', // alias
     ];
 
     public const VALUES_HISTOGRAM_AGGREGATION = [
@@ -107,6 +111,7 @@ interface KnownValues
         self::VALUE_LOG_NOTICE,
         self::VALUE_LOG_INFO,
         self::VALUE_LOG_DEBUG,
+        self::VALUE_NONE, // PHP SDK: log nothing
     ];
     public const OTEL_PROPAGATORS = [
         self::VALUE_TRACECONTEXT, // W3C Trace Context
@@ -177,6 +182,8 @@ interface KnownValues
         self::VALUE_NONE,
         self::VALUE_WITH_SAMPLED_TRACE,
     ];
+    public const OTEL_EXPORTER_OTLP_METRICS_TEMPORALITY_PREFERENCE = self::VALUES_TEMPORALITY_PREFERENCE;
+    public const OTEL_EXPORTER_OTLP_METRICS_DEFAULT_HISTOGRAM_AGGREGATION = self::VALUES_HISTOGRAM_AGGREGATION;
     /**
      * Language Specific Environment Variables
      * @see https://github.com/open-telemetry/opentelemetry-specification/blob/main/specification/configuration/sdk-environment-variables.md#language-specific-environment-variables
