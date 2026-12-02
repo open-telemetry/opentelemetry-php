@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace OpenTelemetry\Tests\Unit\SDK\Trace;
 
-use InvalidArgumentException;
+use OpenTelemetry\API\Behavior\Internal\Logging;
 use OpenTelemetry\SDK\Trace\SpanExporterInterface;
 use OpenTelemetry\SDK\Trace\SpanProcessor\BatchSpanProcessor;
 use OpenTelemetry\SDK\Trace\SpanProcessor\NoopSpanProcessor;
@@ -48,12 +48,15 @@ class SpanProcessorFactoryTest extends TestCase
         $this->assertInstanceOf(BatchSpanProcessor::class, $factory->create($exporter));
     }
 
-    public function test_span_processor_factory_invalid_span_processor(): void
+    /**
+     * @see https://github.com/open-telemetry/opentelemetry-specification/blob/v1.62.0/specification/configuration/sdk-environment-variables.md#enum
+     */
+    public function test_span_processor_factory_unknown_span_processor_uses_default(): void
     {
+        Logging::disable();
         $this->setEnvironmentVariable('OTEL_PHP_TRACES_PROCESSOR', 'foo');
         $factory = new SpanProcessorFactory();
         $exporter = $this->createStub(SpanExporterInterface::class);
-        $this->expectException(InvalidArgumentException::class);
-        $factory->create($exporter);
+        $this->assertInstanceOf(BatchSpanProcessor::class, $factory->create($exporter));
     }
 }

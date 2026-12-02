@@ -110,12 +110,36 @@ class Configuration
      */
     public static function getEnum(string $key, ?string $default = null): string
     {
-        return strtolower((string) self::validateVariableValue(
+        $value = strtolower((string) self::validateVariableValue(
             CompositeResolver::instance()->resolve(
                 self::validateVariableType($key, VariableTypes::ENUM),
                 $default
             )
         ));
+
+        $knownValues = self::getKnownValues($key);
+        if ($knownValues === null || !self::has($key) || self::isKnownEnum($key, $value, $knownValues)) {
+            return $value;
+        }
+
+        $fallback = $default ?? self::getDefault($key);
+        if ($fallback === null) {
+            self::logWarning(sprintf('Unknown value "%s" for %s', $value, $key));
+
+            return $value;
+        }
+
+        self::logWarning(sprintf('Unknown value "%s" for %s, using default "%s"', $value, $key, $fallback));
+
+        return strtolower((string) $fallback);
+    }
+
+    private static function isKnownEnum(string $key, string $value, array $knownValues): bool
+    {
+        // the OTLP transports also accept a comma-separated list of compressions
+        $values = str_ends_with($key, '_COMPRESSION') ? array_map(trim(...), explode(',', $value)) : [$value];
+
+        return array_diff($values, $knownValues) === [];
     }
 
     public static function getFloat(string $key, ?float $default = null): float

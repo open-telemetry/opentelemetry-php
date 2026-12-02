@@ -34,6 +34,10 @@ upgraders can check them in one place.
   `OTEL_BSP_SCHEDULE_DELAY`, where it threw ([#2144]).
 - A limit of 0 set through a `SpanLimitsBuilder` or `LogRecordLimitsBuilder` setter is kept. It was ignored and the
   default was used ([#2144]).
+- An unrecognized enum `OTEL_*` value, such as `OTEL_TRACES_SAMPLER=not-a-sampler`, logs a warning and the default
+  is used. It used to abort SDK initialization for the sampler and span processor, and an unknown
+  `OTEL_METRICS_EXEMPLAR_FILTER` now means `trace_based` instead of no exemplars. `OTEL_TRACES_SAMPLER=xray`, which
+  the SDK can't build, also falls back to `parentbased_always_on` ([#2137]).
 
 ### Fixed
 
@@ -256,6 +260,7 @@ See the [GitHub releases](https://github.com/opentelemetry-php/sdk/releases).
 [#2129]: https://github.com/open-telemetry/opentelemetry-php/pull/2129
 [#2140]: https://github.com/open-telemetry/opentelemetry-php/pull/2140
 [#2142]: https://github.com/open-telemetry/opentelemetry-php/pull/2142
+[#2137]: https://github.com/open-telemetry/opentelemetry-php/issues/2137
 [#2144]: https://github.com/open-telemetry/opentelemetry-php/pull/2144
 [#2145]: https://github.com/open-telemetry/opentelemetry-php/pull/2145
 [#2154]: https://github.com/open-telemetry/opentelemetry-php/pull/2154

@@ -37,12 +37,23 @@ class MetricExporterFactoryTest extends TestCase
         $this->transport = $this->createMock(TransportInterface::class);
     }
 
-    public function test_unknown_protocol_exception(): void
+    /**
+     * @see https://github.com/open-telemetry/opentelemetry-specification/blob/v1.62.0/specification/configuration/sdk-environment-variables.md#enum
+     */
+    public function test_unknown_protocol_uses_default(): void
     {
-        $this->expectException(\RuntimeException::class);
+        Logging::disable();
         $this->setEnvironmentVariable(Variables::OTEL_EXPORTER_OTLP_PROTOCOL, 'foo');
-        $factory = new MetricExporterFactory();
-        $factory->create();
+        // @phpstan-ignore-next-line
+        $this->transportFactory
+            ->expects($this->once())
+            ->method('create')
+            ->with($this->anything(), 'application/x-protobuf')
+            ->willReturn($this->transport);
+        // @phpstan-ignore-next-line
+        $this->transport->method('contentType')->willReturn('application/x-protobuf');
+
+        (new MetricExporterFactory($this->transportFactory))->create();
     }
 
     /**
@@ -56,6 +67,7 @@ class MetricExporterFactoryTest extends TestCase
         // @phpstan-ignore-next-line
         $this->transport->method('contentType')->willReturn('application/json');
 
+        Logging::disable();
         foreach ($env as $k => $v) {
             $this->setEnvironmentVariable($k, $v);
         }
@@ -109,6 +121,13 @@ class MetricExporterFactoryTest extends TestCase
                     'OTEL_EXPORTER_OTLP_METRICS_TEMPORALITY_PREFERENCE' => 'lowmemory',
                 ],
                 InstrumentType::ASYNCHRONOUS_COUNTER,
+                Temporality::CUMULATIVE,
+            ],
+            'unknown' => [
+                [
+                    'OTEL_EXPORTER_OTLP_METRICS_TEMPORALITY_PREFERENCE' => 'foo',
+                ],
+                InstrumentType::COUNTER,
                 Temporality::CUMULATIVE,
             ],
             'CuMuLaTiVe (mixed case)' => [
