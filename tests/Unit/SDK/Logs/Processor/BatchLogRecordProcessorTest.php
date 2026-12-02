@@ -446,6 +446,22 @@ class BatchLogRecordProcessorTest extends MockeryTestCase
         ));
     }
 
+    /**
+     * @see https://github.com/open-telemetry/opentelemetry-specification/blob/v1.61.0/specification/logs/sdk.md#enabled-1
+     */
+    public function test_is_not_enabled_after_shutdown(): void
+    {
+        $processor = new BatchLogRecordProcessor($this->createStub(LogRecordExporterInterface::class), $this->testClock);
+        $processor->shutdown();
+
+        $this->assertFalse($processor->isEnabled(
+            Context::getCurrent(),
+            $this->createStub(InstrumentationScopeInterface::class),
+            null,
+            null,
+        ));
+    }
+
     public function test_logs_processor_throws_on_invalid_max_queue_size(): void
     {
         $this->expectException(InvalidArgumentException::class);

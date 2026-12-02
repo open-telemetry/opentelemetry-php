@@ -5,6 +5,10 @@ declare(strict_types=1);
 namespace OpenTelemetry\Tests\Unit\SDK\Logs;
 
 use OpenTelemetry\API\Logs\LogRecord;
+use OpenTelemetry\API\Trace\Span;
+use OpenTelemetry\API\Trace\SpanContext;
+use OpenTelemetry\API\Trace\TraceFlags;
+use OpenTelemetry\Context\Context;
 use OpenTelemetry\SDK\Common\Attribute\AttributesBuilderInterface;
 use OpenTelemetry\SDK\Common\Attribute\AttributesFactoryInterface;
 use OpenTelemetry\SDK\Common\Attribute\AttributesInterface;
@@ -78,6 +82,17 @@ class ReadWriteLogRecordTest extends TestCase
     {
         $this->record->setEventName('event2');
         $this->assertSame('event2', $this->record->getEventName());
+    }
+
+    public function test_set_context_changes_span_context(): void
+    {
+        $spanContext = SpanContext::create('0af7651916cd43dd8448eb211c80319c', 'b7ad6b7169203331', TraceFlags::SAMPLED);
+        $context = Span::wrap($spanContext)->storeInContext(Context::getRoot());
+
+        $this->record->setContext($context);
+
+        $this->assertSame($context, $this->record->getContext());
+        $this->assertSame($spanContext, $this->record->getSpanContext());
     }
 
     public function test_add_attribute(): void

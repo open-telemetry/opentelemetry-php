@@ -178,7 +178,7 @@ class BatchLogRecordProcessor implements ExtendedLogRecordProcessorInterface
         ?int $severityNumber,
         ?string $eventName,
     ): bool {
-        return true;
+        return !$this->closed;
     }
 
     #[\Override]

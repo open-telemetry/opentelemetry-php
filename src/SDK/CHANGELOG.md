@@ -50,6 +50,8 @@ upgraders can check them in one place.
 - The console log exporter writes the event name of a record, as `event_name`. Every record has the key, and it is
   null when the record has no event name ([#2131]).
 - The deprecated `EventLogger` sets the event name of the record, as well as the `event.name` attribute ([#2131]).
+- `ReadWriteLogRecord::setContext()` changes the trace id, span id and trace flags of the record. A processor that
+  set the context used to leave them unchanged ([#2131]).
 
 ## 1.17.0 - 2026-11-19
 
