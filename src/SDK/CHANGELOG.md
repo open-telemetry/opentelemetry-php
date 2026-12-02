@@ -27,7 +27,7 @@ upgraders can check them in one place.
 - OTLP/HTTP and Zipkin exports stop retrying when the next wait would end at or past the export timeout, and fail at
   once instead of sleeping. A collector that accepted connections but never answered used to hold an export for about
   four times the timeout, and a long `Retry-After` for as long as it asked. An attempt already in progress still runs
-  until the HTTP client's own timeout ([#XXXX]).
+  until the HTTP client's own timeout ([#2171]).
 
 ### Fixed
 
@@ -255,4 +255,4 @@ See the [GitHub releases](https://github.com/opentelemetry-php/sdk/releases).
 [#2154]: https://github.com/open-telemetry/opentelemetry-php/pull/2154
 [#2155]: https://github.com/open-telemetry/opentelemetry-php/pull/2155
 [GHSA-fc6f-cp96-6g5w]: https://github.com/open-telemetry/opentelemetry-php/security/advisories/GHSA-fc6f-cp96-6g5w
-[#XXXX]: https://github.com/open-telemetry/opentelemetry-php/pull/XXXX
+[#2171]: https://github.com/open-telemetry/opentelemetry-php/pull/2171
