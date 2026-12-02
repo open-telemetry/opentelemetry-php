@@ -34,6 +34,7 @@ upgraders can check them in one place.
   `OTEL_BSP_SCHEDULE_DELAY`, where it threw ([#2144]).
 - A limit of 0 set through a `SpanLimitsBuilder` or `LogRecordLimitsBuilder` setter is kept. It was ignored and the
   default was used ([#2144]).
+- `OTEL_RESOURCE_ATTRIBUTES` values are percent-decoded with `rawurldecode()`, so `+` stays a plus. Anyone relying on `+` becoming a space will see the value change ([#2164]).
 
 ### Fixed
 

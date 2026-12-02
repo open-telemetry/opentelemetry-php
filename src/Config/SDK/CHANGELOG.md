@@ -24,6 +24,10 @@ error straight away, with no deprecation step.
   and metric `console` exporters, honour the configured `log_level`. They used to follow the global log level. The
   HTTP transport that `otlp_http` uses still follows the global log level ([#2160]).
 
+### Fixed
+
+- `resource.attributes_list` values are percent-decoded with `rawurldecode()`, so `+` stays a plus ([#2164]).
+
 ## 0.11.0 - 2026-11-26
 
 ### Breaking changes

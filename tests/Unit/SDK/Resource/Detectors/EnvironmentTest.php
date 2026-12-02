@@ -63,6 +63,9 @@ class EnvironmentTest extends TestCase
         return [
             ['%28%24foo%29', '($foo)'],
             ['%21%40%23%24%25%5E', '!@#$%^'],
+            ['a+b', 'a+b'],
+            ['%2B', '+'],
+            ['%2C%3D', ',='],
         ];
     }
 

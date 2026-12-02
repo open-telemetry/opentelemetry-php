@@ -8,6 +8,7 @@ use InvalidArgumentException;
 use OpenTelemetry\API\Behavior\LogsMessagesTrait;
 use OpenTelemetry\SDK\Common\Attribute\Attributes;
 use OpenTelemetry\SDK\Common\Configuration\Configuration;
+use OpenTelemetry\SDK\Common\Configuration\Parser\MapParser;
 use OpenTelemetry\SDK\Common\Configuration\Variables;
 use OpenTelemetry\SDK\Resource\ResourceDetectorInterface;
 use OpenTelemetry\SDK\Resource\ResourceInfo;
@@ -39,6 +40,6 @@ final class Environment implements ResourceDetectorInterface
 
     private static function decode(array $attributes): array
     {
-        return array_map(urldecode(...), $attributes);
+        return MapParser::decode($attributes);
     }
 }
