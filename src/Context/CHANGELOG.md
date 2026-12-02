@@ -6,6 +6,18 @@ upgraders can check them in one place.
 
 ## Unreleased
 
+### Changed
+
+- `EnvironmentGetterSetter` uses an array carrier. `set()` writes the value to it under the normalized
+  name, as well as to the process environment. `get()`, `getAll()` and `keys()` read from it as well
+  as from the process environment, and a value in the carrier takes precedence.
+
+### Deprecated
+
+- Reading from and writing to the process environment through `EnvironmentGetterSetter`. Version 2.0
+  will only use the carrier, so extract from `getenv()`, and inject into a copy of `getenv()` that you
+  pass to the child process.
+
 ## 1.6.0 - 2026-11-06
 
 ### Breaking changes

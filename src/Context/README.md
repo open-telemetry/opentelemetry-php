@@ -61,6 +61,41 @@ function bindContext(Closure $closure): Closure {
 }
 ```
 
+## Propagate context to a child process
+
+`EnvironmentGetterSetter` carries context in environment variables, using an array of them as the carrier. The
+example uses `TraceContextPropagator` from `open-telemetry/api`.
+
+In the parent, inject into a copy of `getenv()` and pass that array to the child:
+
+```php
+$env = getenv();
+TraceContextPropagator::getInstance()->inject($env, EnvironmentGetterSetter::getInstance());
+
+$process = proc_open([PHP_BINARY, 'child.php'], [STDIN, STDOUT, STDERR], $pipes, null, $env);
+if ($process !== false) {
+    proc_close($process);
+}
+```
+
+Symfony Process accepts the same array: `new Process([PHP_BINARY, 'child.php'], null, $env)`. `exec()`, `popen()` and
+`shell_exec()` don't take an environment, so apply the variables yourself: call `putenv()` for each one before starting
+the child, and restore the previous values afterwards.
+
+In the child, extract from `getenv()` at startup:
+
+```php
+$context = TraceContextPropagator::getInstance()->extract(getenv(), EnvironmentGetterSetter::getInstance());
+$scope = $context->activate();
+```
+
+Reading from and writing to the environment of the current process is deprecated: version 2.0 will only use the
+carrier.
+
+Environment variables can be visible to other processes and end up in logs or crash reports, so don't let sensitive
+data in baggage reach them. See [Security](https://github.com/open-telemetry/opentelemetry-specification/blob/v1.63.0/specification/context/env-carriers.md#security)
+in the specification.
+
 ## Contributing
 
 This repository is a read-only git subtree split.

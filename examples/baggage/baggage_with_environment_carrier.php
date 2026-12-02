@@ -22,23 +22,22 @@ if (!$isChild) {
         ->build();
     $baggageScope = $baggage->activate();
 
-    // Inject baggage into environment variables
-    $carrier = [];
-    $propagator->inject($carrier, $envGetterSetter);
+    // Inject baggage into a copy of the environment
+    $env = getenv();
+    $propagator->inject($env, $envGetterSetter);
 
-    // Execute child process
-    $command = sprintf('%s %s %s', PHP_BINARY, escapeshellarg(__FILE__), 'child');
-    $handle = popen($command, 'w');
-    if ($handle === false) {
+    // Execute child process with that environment
+    $process = proc_open([PHP_BINARY, __FILE__, 'child'], [STDIN, STDOUT, STDERR], $pipes, null, $env);
+    if ($process === false) {
         echo 'Failed to execute child process.' . PHP_EOL;
     } else {
-        pclose($handle);
+        proc_close($process);
     }
 
     $baggageScope->detach();
 } else {
     // Extract baggage from environment variables
-    $context = $propagator->extract([], $envGetterSetter);
+    $context = $propagator->extract(getenv(), $envGetterSetter);
     $scope = $context->activate();
 
     // Get values from baggage

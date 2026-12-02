@@ -4,6 +4,12 @@ declare(strict_types=1);
 
 namespace OpenTelemetry\Tests\Unit\Context\Propagation;
 
+use OpenTelemetry\API\Trace\Propagation\TraceContextPropagator;
+use OpenTelemetry\API\Trace\Span;
+use OpenTelemetry\API\Trace\SpanContext;
+use OpenTelemetry\API\Trace\TraceFlags;
+use OpenTelemetry\API\Trace\TraceState;
+use OpenTelemetry\Context\Context;
 use OpenTelemetry\Context\Propagation\EnvironmentGetterSetter;
 use OpenTelemetry\Tests\TestState;
 use PHPUnit\Framework\Attributes\CoversClass;
@@ -196,5 +202,144 @@ class EnvironmentGetterSetterTest extends TestCase
         (new EnvironmentGetterSetter())->set($carrier, '', 'alpha');
 
         $this->assertSame('alpha', getenv('_'));
+    }
+
+    /**
+     * @param non-empty-string $key
+     *
+     * @see https://github.com/open-telemetry/opentelemetry-specification/blob/v1.61.0/specification/context/env-carriers.md#key-name-normalization
+     */
+    #[DataProvider('normalizationProvider')]
+    public function test_set_writes_normalized_key_to_array_carrier(string $key, string $normalized): void
+    {
+        $this->setEnvironmentVariable($normalized, null);
+        $carrier = ['OTHER' => 'kept'];
+
+        (new EnvironmentGetterSetter())->set($carrier, $key, 'value');
+
+        $this->assertSame(['OTHER' => 'kept', $normalized => 'value'], $carrier);
+    }
+
+    public function test_set_with_array_carrier_also_writes_environment(): void
+    {
+        $this->setEnvironmentVariable('TRACEPARENT', null);
+        $carrier = [];
+
+        (new EnvironmentGetterSetter())->set($carrier, 'traceparent', 'value');
+
+        $this->assertSame(['TRACEPARENT' => 'value'], $carrier);
+        $this->assertSame('value', getenv('TRACEPARENT'));
+    }
+
+    public function test_set_leaves_non_array_carrier_untouched(): void
+    {
+        $this->setEnvironmentVariable('TRACEPARENT', null);
+        $carrier = null;
+
+        (new EnvironmentGetterSetter())->set($carrier, 'traceparent', 'value');
+
+        $this->assertNull($carrier);
+        $this->assertSame('value', getenv('TRACEPARENT'));
+    }
+
+    /**
+     * @param non-empty-string $key
+     *
+     * @see https://github.com/open-telemetry/opentelemetry-specification/blob/v1.61.0/specification/context/env-carriers.md#key-name-normalization
+     */
+    #[DataProvider('normalizationProvider')]
+    public function test_get_reads_normalized_key_from_array_carrier(string $key, string $normalized): void
+    {
+        $this->setEnvironmentVariable($normalized, null);
+        $carrier = [$normalized => 'value'];
+
+        $this->assertSame('value', (new EnvironmentGetterSetter())->get($carrier, $key));
+        $this->assertSame(['value'], (new EnvironmentGetterSetter())->getAll($carrier, $key));
+    }
+
+    /**
+     * @see https://github.com/open-telemetry/opentelemetry-specification/blob/v1.61.0/specification/context/env-carriers.md#key-name-normalization
+     */
+    public function test_get_does_not_read_non_normalized_name_from_array_carrier(): void
+    {
+        $this->setEnvironmentVariable('X_B3_TRACEID', null);
+        $carrier = ['x-b3-traceid' => 'value'];
+
+        $this->assertNull((new EnvironmentGetterSetter())->get($carrier, 'x-b3-traceid'));
+        $this->assertSame([], (new EnvironmentGetterSetter())->getAll($carrier, 'x-b3-traceid'));
+    }
+
+    public function test_get_prefers_array_carrier_over_environment(): void
+    {
+        $this->setEnvironmentVariable('A', 'from-environment');
+
+        $this->assertSame('from-carrier', (new EnvironmentGetterSetter())->get(['A' => 'from-carrier'], 'a'));
+    }
+
+    public function test_get_falls_back_to_environment_when_array_carrier_lacks_key(): void
+    {
+        $this->setEnvironmentVariable('A', 'from-environment');
+
+        $this->assertSame('from-environment', (new EnvironmentGetterSetter())->get(['B' => 'from-carrier'], 'a'));
+    }
+
+    public function test_get_falls_back_to_environment_when_array_carrier_value_is_not_a_string(): void
+    {
+        $this->setEnvironmentVariable('A', 'from-environment');
+
+        $this->assertSame('from-environment', (new EnvironmentGetterSetter())->get(['A' => 1], 'a'));
+    }
+
+    /**
+     * @see https://github.com/open-telemetry/opentelemetry-specification/blob/v1.61.0/specification/context/env-carriers.md#key-name-normalization
+     */
+    public function test_keys_merges_array_carrier_and_environment_without_duplicates(): void
+    {
+        $this->setEnvironmentVariable('IN_BOTH', 'value');
+        $this->setEnvironmentVariable('IN_ENVIRONMENT', 'value');
+        $this->setEnvironmentVariable('IN_CARRIER', null);
+        $carrier = [
+            'IN_CARRIER' => 'value',
+            'IN_BOTH' => 'value',
+            'carrier-not-normalized' => 'value',
+            0 => 'value',
+        ];
+
+        $keys = (new EnvironmentGetterSetter())->keys($carrier);
+
+        $this->assertSame(['IN_CARRIER', 'IN_BOTH'], array_slice($keys, 0, 2));
+        $this->assertContains('IN_ENVIRONMENT', $keys);
+        $this->assertSame(array_values(array_unique($keys)), $keys);
+        $this->assertNotContains('carrier-not-normalized', $keys);
+        $this->assertNotContains('CARRIER_NOT_NORMALIZED', $keys);
+        $this->assertNotContains('0', $keys);
+    }
+
+    public function test_trace_context_round_trips_through_copy_of_environment(): void
+    {
+        $this->setEnvironmentVariable('TRACEPARENT', null);
+        $this->setEnvironmentVariable('TRACESTATE', null);
+        $spanContext = SpanContext::create(
+            '4bf92f3577b34da6a3ce929d0e0e4736',
+            '00f067aa0ba902b7',
+            TraceFlags::SAMPLED,
+            new TraceState('vendor=value'),
+        );
+        $context = Context::getRoot()->withContextValue(Span::wrap($spanContext));
+        $propagator = TraceContextPropagator::getInstance();
+        $map = EnvironmentGetterSetter::getInstance();
+        $environment = getenv();
+
+        $propagator->inject($environment, $map, $context);
+
+        // drop the process environment values, so that only the array can provide them
+        putenv('TRACEPARENT');
+        putenv('TRACESTATE');
+        $extracted = Span::fromContext($propagator->extract($environment, $map, Context::getRoot()))->getContext();
+
+        $this->assertSame('4bf92f3577b34da6a3ce929d0e0e4736', $extracted->getTraceId());
+        $this->assertSame('00f067aa0ba902b7', $extracted->getSpanId());
+        $this->assertSame(TraceFlags::SAMPLED, $extracted->getTraceFlags());
+        $this->assertSame('vendor=value', (string) $extracted->getTraceState());
     }
 }

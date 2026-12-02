@@ -12,8 +12,13 @@ namespace OpenTelemetry\Context\Propagation;
  * It is provided to {@see TextMapPropagatorInterface::inject()} or {@see TextMapPropagatorInterface::extract()}.
  *
  * Keys are normalized to environment variable names, so `traceparent` becomes `TRACEPARENT`.
- * The carrier argument is ignored: values are read from and written to the environment of the
- * current process, which child processes started afterwards inherit.
+ * An array carrier holds environment variables, such as a copy of `getenv()` to pass to a child
+ * process. Values are written to it under the normalized name, and are read from it first. Other
+ * carriers are ignored.
+ *
+ * Reading from and writing to the environment of the current process is deprecated: version 2.0
+ * will only use the carrier. Until then, {@see self::set()} also writes to the process
+ * environment, and {@see self::get()} and {@see self::keys()} also read from it.
  */
 final class EnvironmentGetterSetter implements ExtendedPropagationGetterInterface, PropagationSetterInterface
 {
@@ -29,21 +34,26 @@ final class EnvironmentGetterSetter implements ExtendedPropagationGetterInterfac
     #[\Override]
     public function keys($carrier): array
     {
+        $names = is_array($carrier) ? array_keys($carrier) : [];
         $keys = [];
-        foreach (array_keys(getenv()) as $key) {
+        foreach ([...$names, ...array_keys(getenv())] as $key) {
             $key = (string) $key;
             if (preg_match(self::NORMALIZED, $key)) {
-                $keys[] = $key;
+                $keys[$key] = $key;
             }
         }
 
-        return $keys;
+        return array_values($keys);
     }
 
     #[\Override]
     public function get($carrier, string $key): ?string
     {
-        $value = getenv(self::normalize($key));
+        $name = self::normalize($key);
+        if (is_array($carrier) && is_string($carrier[$name] ?? null)) {
+            return $carrier[$name];
+        }
+        $value = getenv($name);
 
         return is_string($value) ? $value : null;
     }
@@ -59,7 +69,11 @@ final class EnvironmentGetterSetter implements ExtendedPropagationGetterInterfac
     #[\Override]
     public function set(&$carrier, string $key, string $value): void
     {
-        putenv(sprintf('%s=%s', self::normalize($key), $value));
+        $name = self::normalize($key);
+        if (is_array($carrier)) {
+            $carrier[$name] = $value;
+        }
+        putenv(sprintf('%s=%s', $name, $value));
     }
 
     /**
