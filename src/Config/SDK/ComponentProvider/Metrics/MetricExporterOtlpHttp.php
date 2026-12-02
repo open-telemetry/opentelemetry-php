@@ -23,7 +23,7 @@ use Symfony\Component\Config\Definition\Builder\NodeBuilder;
  * @internal
  * @implements ComponentProvider<MetricExporterInterface>
  */
-#[PackageDependency('open-telemetry/exporter-otlp', '^1.5')]
+#[PackageDependency('open-telemetry/exporter-otlp', '^1.7')]
 final class MetricExporterOtlpHttp implements ComponentProvider
 {
     /**
@@ -62,7 +62,7 @@ final class MetricExporterOtlpHttp implements ComponentProvider
             cacert: $properties['tls']['ca_file'],
             cert: $properties['tls']['cert_file'],
             key: $properties['tls']['key_file'],
-        ), $temporality);
+        ), $temporality, logger: $context->logger);
     }
 
     #[\Override]

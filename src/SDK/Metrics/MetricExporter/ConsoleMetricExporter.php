@@ -13,16 +13,18 @@ use function is_object;
 use function iterator_to_array;
 use JsonException;
 use JsonSerializable;
-use OpenTelemetry\API\Behavior\LogsMessagesTrait;
+use OpenTelemetry\API\Behavior\Internal\ConfiguredLogger;
 use OpenTelemetry\SDK\Common\Export\Stream\StreamTransportFactory;
 use OpenTelemetry\SDK\Common\Export\TransportInterface;
 use OpenTelemetry\SDK\Common\Instrumentation\InstrumentationScopeInterface;
+use OpenTelemetry\SDK\Common\Util\LogsToLoggerTrait;
 use OpenTelemetry\SDK\Metrics\AggregationTemporalitySelectorInterface;
 use OpenTelemetry\SDK\Metrics\Data\Metric;
 use OpenTelemetry\SDK\Metrics\Data\Temporality;
 use OpenTelemetry\SDK\Metrics\MetricMetadataInterface;
 use OpenTelemetry\SDK\Metrics\PushMetricExporterInterface;
 use OpenTelemetry\SDK\Resource\ResourceInfo;
+use Psr\Log\LoggerInterface;
 use Traversable;
 
 /**
@@ -35,7 +37,13 @@ use Traversable;
  */
 class ConsoleMetricExporter implements PushMetricExporterInterface, AggregationTemporalitySelectorInterface
 {
-    use LogsMessagesTrait;
+    use LogsToLoggerTrait {
+        logDebug as private;
+        logInfo as private;
+        logNotice as private;
+        logWarning as private;
+        logError as private;
+    }
 
     private readonly TransportInterface $transport;
 
@@ -48,6 +56,7 @@ class ConsoleMetricExporter implements PushMetricExporterInterface, AggregationT
     public function __construct(
         private readonly Temporality|string|AggregationTemporalitySelectorInterface|null $temporality = null,
         ?TransportInterface $transport = null,
+        private readonly LoggerInterface $logger = new ConfiguredLogger(),
     ) {
         $this->transport = $transport ?? (new StreamTransportFactory())->create('php://stdout', 'application/json');
     }
@@ -93,7 +102,7 @@ class ConsoleMetricExporter implements PushMetricExporterInterface, AggregationT
         try {
             $payload = json_encode(self::normalize($output), JSON_THROW_ON_ERROR | JSON_PRETTY_PRINT) . PHP_EOL;
         } catch (JsonException $e) {
-            self::logWarning('Error converting metrics: ' . $e->getMessage());
+            $this->logWarning('Error converting metrics: ' . $e->getMessage());
 
             return false;
         }
@@ -171,5 +180,11 @@ class ConsoleMetricExporter implements PushMetricExporterInterface, AggregationT
             'dropped_attributes_count' => $scope->getAttributes()->getDroppedAttributesCount(),
             'schema_url' => $scope->getSchemaUrl(),
         ];
+    }
+
+    #[\Override]
+    private function logger(): LoggerInterface
+    {
+        return $this->logger;
     }
 }

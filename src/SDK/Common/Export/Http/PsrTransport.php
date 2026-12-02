@@ -10,17 +10,19 @@ use function count;
 use function explode;
 use function in_array;
 use InvalidArgumentException;
-use OpenTelemetry\API\Behavior\LogsMessagesTrait;
+use OpenTelemetry\API\Behavior\Internal\ConfiguredLogger;
 use OpenTelemetry\SDK\Common\Export\TransportInterface;
 use OpenTelemetry\SDK\Common\Future\CancellationInterface;
 use OpenTelemetry\SDK\Common\Future\CompletedFuture;
 use OpenTelemetry\SDK\Common\Future\ErrorFuture;
 use OpenTelemetry\SDK\Common\Future\FutureInterface;
+use OpenTelemetry\SDK\Common\Util\LogsToLoggerTrait;
 use Psr\Http\Client\ClientInterface;
 use Psr\Http\Client\NetworkExceptionInterface;
 use Psr\Http\Message\RequestFactoryInterface;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\StreamFactoryInterface;
+use Psr\Log\LoggerInterface;
 use RuntimeException;
 use function strtolower;
 use Throwable;
@@ -33,7 +35,7 @@ use function trim;
  */
 final class PsrTransport implements TransportInterface
 {
-    use LogsMessagesTrait;
+    use LogsToLoggerTrait;
 
     /**
      * Default limit for the response body, also after decompression.
@@ -66,6 +68,7 @@ final class PsrTransport implements TransportInterface
         private readonly int $retryDelay,
         private readonly int $maxRetries,
         private readonly int $maxResponseBodySize = self::DEFAULT_MAX_RESPONSE_BODY_SIZE,
+        private readonly LoggerInterface $logger = new ConfiguredLogger(),
     ) {
         if ($maxResponseBodySize < 1) {
             throw new InvalidArgumentException('The maximum response body size must be positive');
@@ -173,13 +176,13 @@ final class PsrTransport implements TransportInterface
         $context = ['status_code' => $response->getStatusCode()];
 
         if (isset($this->reportedBodyErrors[$message]) || count($this->reportedBodyErrors) >= self::MAX_REPORTED_BODY_ERRORS) {
-            self::logDebug($message, $context);
+            $this->logDebug($message, $context);
 
             return;
         }
 
         $this->reportedBodyErrors[$message] = true;
-        self::logWarning($message, $context);
+        $this->logWarning($message, $context);
     }
 
     /**
@@ -195,7 +198,7 @@ final class PsrTransport implements TransportInterface
         } catch (ResponseBodyTooLargeException $e) {
             throw $e;
         } catch (RuntimeException $e) {
-            self::logDebug('OTLP/HTTP error response body could not be checked: ' . $e->getMessage());
+            $this->logDebug('OTLP/HTTP error response body could not be checked: ' . $e->getMessage());
         }
     }
 
@@ -212,7 +215,7 @@ final class PsrTransport implements TransportInterface
                 $this->maxResponseBodySize,
             );
         } catch (ResponseBodyTooLargeException $e) {
-            self::logWarning('OTLP/HTTP response body discarded, it exceeds the size limit', [
+            $this->logWarning('OTLP/HTTP response body discarded, it exceeds the size limit', [
                 'limit' => $e->limit,
                 'status_code' => $response->getStatusCode(),
             ]);
@@ -252,5 +255,11 @@ final class PsrTransport implements TransportInterface
     public function forceFlush(?CancellationInterface $cancellation = null): bool
     {
         return !$this->closed;
+    }
+
+    #[\Override]
+    protected function logger(): LoggerInterface
+    {
+        return $this->logger;
     }
 }
