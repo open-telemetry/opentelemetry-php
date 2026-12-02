@@ -68,6 +68,8 @@ class MultiLogRecordProcessor implements ExtendedLogRecordProcessorInterface
     /**
      * Returns `true` if any processor is enabled. A processor that doesn't implement `isEnabled()`
      * counts as enabled.
+     *
+     * @see https://github.com/open-telemetry/opentelemetry-specification/blob/v1.61.0/specification/logs/sdk.md#enabled
      */
     #[\Override]
     public function isEnabled(

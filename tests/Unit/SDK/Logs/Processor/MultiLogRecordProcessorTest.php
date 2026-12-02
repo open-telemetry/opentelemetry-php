@@ -73,6 +73,10 @@ class MultiLogRecordProcessorTest extends MockeryTestCase
         ])));
     }
 
+    /**
+     * @see https://github.com/open-telemetry/opentelemetry-specification/blob/v1.61.0/specification/logs/sdk.md#enabled
+     */
+    #[Group('logs-compliance')]
     public function test_is_enabled_when_any_processor_is_enabled(): void
     {
         $this->assertTrue($this->isEnabled(new MultiLogRecordProcessor([
@@ -81,6 +85,10 @@ class MultiLogRecordProcessorTest extends MockeryTestCase
         ])));
     }
 
+    /**
+     * @see https://github.com/open-telemetry/opentelemetry-specification/blob/v1.61.0/specification/logs/sdk.md#enabled
+     */
+    #[Group('logs-compliance')]
     public function test_processor_without_is_enabled_counts_as_enabled(): void
     {
         $this->assertTrue($this->isEnabled(new MultiLogRecordProcessor([

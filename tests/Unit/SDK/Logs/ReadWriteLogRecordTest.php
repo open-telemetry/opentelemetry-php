@@ -24,9 +24,6 @@ use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\TestCase;
 
-/**
- * @see https://github.com/open-telemetry/opentelemetry-specification/blob/v1.61.0/specification/logs/sdk.md#readwritelogrecord
- */
 #[CoversClass(ReadWriteLogRecord::class)]
 #[CoversClass(ReadableLogRecord::class)]
 #[Group('logs-compliance')]
@@ -48,42 +45,63 @@ class ReadWriteLogRecordTest extends TestCase
         );
     }
 
+    /**
+     * @see https://github.com/open-telemetry/opentelemetry-specification/blob/v1.61.0/specification/logs/sdk.md#readwritelogrecord
+     */
     public function test_set_timestamp(): void
     {
         $this->record->setTimestamp(4);
         $this->assertSame(4, $this->record->getTimestamp());
     }
 
+    /**
+     * @see https://github.com/open-telemetry/opentelemetry-specification/blob/v1.61.0/specification/logs/sdk.md#readwritelogrecord
+     */
     public function test_set_observed_timestamp(): void
     {
         $this->record->setObservedTimestamp(5);
         $this->assertSame(5, $this->record->getObservedTimestamp());
     }
 
+    /**
+     * @see https://github.com/open-telemetry/opentelemetry-specification/blob/v1.61.0/specification/logs/sdk.md#readwritelogrecord
+     */
     public function test_set_severity_text(): void
     {
         $this->record->setSeverityText('severity2');
         $this->assertSame('severity2', $this->record->getSeverityText());
     }
 
+    /**
+     * @see https://github.com/open-telemetry/opentelemetry-specification/blob/v1.61.0/specification/logs/sdk.md#readwritelogrecord
+     */
     public function test_set_severity_number(): void
     {
         $this->record->setSeverityNumber(6);
         $this->assertSame(6, $this->record->getSeverityNumber());
     }
 
+    /**
+     * @see https://github.com/open-telemetry/opentelemetry-specification/blob/v1.61.0/specification/logs/sdk.md#readwritelogrecord
+     */
     public function test_set_body(): void
     {
         $this->record->setBody('body2');
         $this->assertSame('body2', $this->record->getBody());
     }
 
+    /**
+     * @see https://github.com/open-telemetry/opentelemetry-specification/blob/v1.61.0/specification/logs/sdk.md#readwritelogrecord
+     */
     public function test_set_event_name(): void
     {
         $this->record->setEventName('event2');
         $this->assertSame('event2', $this->record->getEventName());
     }
 
+    /**
+     * @see https://github.com/open-telemetry/opentelemetry-specification/blob/v1.61.0/specification/logs/sdk.md#readwritelogrecord
+     */
     public function test_set_context_changes_span_context(): void
     {
         $spanContext = SpanContext::create('0af7651916cd43dd8448eb211c80319c', 'b7ad6b7169203331', TraceFlags::SAMPLED);
@@ -95,30 +113,45 @@ class ReadWriteLogRecordTest extends TestCase
         $this->assertSame($spanContext, $this->record->getSpanContext());
     }
 
+    /**
+     * @see https://github.com/open-telemetry/opentelemetry-specification/blob/v1.61.0/specification/logs/sdk.md#readwritelogrecord
+     */
     public function test_add_attribute(): void
     {
         $this->record->setAttribute('key2', 'value2');
         $this->assertSame(['key' => 'value', 'key2' => 'value2'], $this->record->getAttributes()->toArray());
     }
 
+    /**
+     * @see https://github.com/open-telemetry/opentelemetry-specification/blob/v1.61.0/specification/logs/sdk.md#readwritelogrecord
+     */
     public function test_add_attributes(): void
     {
         $this->record->setAttributes(['key2' => 'value2', 'key3' => 'value3']);
         $this->assertSame(['key' => 'value', 'key2' => 'value2', 'key3' => 'value3'], $this->record->getAttributes()->toArray());
     }
 
+    /**
+     * @see https://github.com/open-telemetry/opentelemetry-specification/blob/v1.61.0/specification/logs/sdk.md#readwritelogrecord
+     */
     public function test_modify_attribute(): void
     {
         $this->record->setAttribute('key', 'updated');
         $this->assertSame(['key' => 'updated'], $this->record->getAttributes()->toArray());
     }
 
+    /**
+     * @see https://github.com/open-telemetry/opentelemetry-specification/blob/v1.61.0/specification/logs/sdk.md#readwritelogrecord
+     */
     public function test_remove_attribute(): void
     {
         $this->record->removeAttribute('key');
         $this->assertSame([], $this->record->getAttributes()->toArray());
     }
 
+    /**
+     * @see https://github.com/open-telemetry/opentelemetry-specification/blob/v1.61.0/specification/common/README.md#attribute-limits
+     */
     public function test_added_attributes_respect_limits(): void
     {
         $record = $this->createRecord((new LogRecord())->setAttribute('one', 'one'), attributeCountLimit: 1);
@@ -140,6 +173,9 @@ class ReadWriteLogRecordTest extends TestCase
         $this->assertSame(0, $record->getAttributes()->getDroppedAttributesCount());
     }
 
+    /**
+     * @see https://github.com/open-telemetry/opentelemetry-specification/blob/v1.61.0/specification/common/README.md#attribute-limits
+     */
     public function test_existing_attribute_can_be_replaced_at_count_limit(): void
     {
         $record = $this->createRecord((new LogRecord())->setAttribute('one', 'one'), attributeCountLimit: 1);

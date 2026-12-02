@@ -233,6 +233,10 @@ class LoggerTest extends TestCase
         $this->assertTrue((new Logger($sharedState, $this->scope))->isEnabled($context, 9, 'event'));
     }
 
+    /**
+     * @see https://github.com/open-telemetry/opentelemetry-specification/blob/v1.61.0/specification/logs/api.md#enabled
+     */
+    #[Group('logs-compliance')]
     public function test_is_enabled_defaults_to_current_context(): void
     {
         $processor = $this->createMock(ExtendedLogRecordProcessorInterface::class);
