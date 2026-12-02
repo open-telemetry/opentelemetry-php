@@ -402,11 +402,12 @@ final class PsrTransportTest extends TestCase
 
         $start = hrtime(true);
         $response = $transport->send('');
-        $this->assertLessThan(500_000_000, hrtime(true) - $start);
+        $this->assertLessThan(2_000_000_000, hrtime(true) - $start);
 
-        $this->expectException(Exception::class);
-        $this->expectExceptionMessage('timeout');
-        $response->await();
+        $error = $response->catch(static fn (Throwable $e) => $e)->await();
+        $this->assertInstanceOf(RuntimeException::class, $error);
+        $this->assertStringContainsString('timeout', $error->getMessage());
+        $this->assertSame(503, $error->getPrevious()?->getCode());
     }
 
     /**

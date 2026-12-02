@@ -86,6 +86,9 @@ final class PsrTransport implements TransportInterface
     }
 
     /**
+     * Only the waits between attempts are bounded by the timeout. An attempt runs until the client's own timeout,
+     * since PSR-18 has no per-request timeout. `$cancellation` isn't checked yet.
+     *
      * @see https://github.com/open-telemetry/opentelemetry-specification/blob/v1.63.0/specification/protocol/exporter.md#retry
      * @psalm-suppress ArgumentTypeCoercion
      */
@@ -129,8 +132,9 @@ final class PsrTransport implements TransportInterface
                 // An oversized response is not retried, whatever its status.
                 $this->checkBodySize($response);
 
+                $e = new RuntimeException($response->getReasonPhrase(), $response->getStatusCode());
                 if ($response->getStatusCode() >= 400 && $response->getStatusCode() < 600 && !in_array($response->getStatusCode(), [429, 502, 503, 504], true)) {
-                    throw new RuntimeException($response->getReasonPhrase(), $response->getStatusCode());
+                    throw $e;
                 }
             } catch (NetworkExceptionInterface $e) {
             } catch (Throwable $e) {

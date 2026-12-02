@@ -254,5 +254,5 @@ See the [GitHub releases](https://github.com/opentelemetry-php/sdk/releases).
 [#2145]: https://github.com/open-telemetry/opentelemetry-php/pull/2145
 [#2154]: https://github.com/open-telemetry/opentelemetry-php/pull/2154
 [#2155]: https://github.com/open-telemetry/opentelemetry-php/pull/2155
-[GHSA-fc6f-cp96-6g5w]: https://github.com/open-telemetry/opentelemetry-php/security/advisories/GHSA-fc6f-cp96-6g5w
 [#2171]: https://github.com/open-telemetry/opentelemetry-php/pull/2171
+[GHSA-fc6f-cp96-6g5w]: https://github.com/open-telemetry/opentelemetry-php/security/advisories/GHSA-fc6f-cp96-6g5w
