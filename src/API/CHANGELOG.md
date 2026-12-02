@@ -6,6 +6,11 @@ upgraders can check them in one place.
 
 ## Unreleased
 
+### Changed
+
+- The `LoggerInterface::isEnabled()` docblock says that calling it is optional, when it is worth calling, and that
+  its result can change over time ([#2131]).
+
 ## 1.13.0 - 2026-11-26
 
 ### Breaking changes
@@ -13,11 +18,6 @@ upgraders can check them in one place.
 - The `OpenTelemetry\Config\SDK\Configuration\ComponentPlugin`, `ComponentProvider`,
   `ComponentProviderRegistry` and `Context` aliases are no longer declared. Use the classes in
   `OpenTelemetry\API\Configuration\Config` and `OpenTelemetry\API\Configuration\Context` ([#2151]).
-
-### Changed
-
-- The `LoggerInterface::isEnabled()` docblock says that calling it is optional, when it is worth calling, and that
-  its result can change over time ([#2131]).
 
 ## 1.12.0 - 2026-11-19
 

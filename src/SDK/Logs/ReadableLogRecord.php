@@ -21,7 +21,9 @@ use OpenTelemetry\SDK\Resource\ResourceInfo;
  */
 class ReadableLogRecord extends LogRecord
 {
+    /** @internal */
     protected ?AttributesInterface $convertedAttributes = null;
+    /** @internal */
     protected AttributesBuilderInterface $attributesBuilder;
     protected SpanContextInterface $spanContext;
 
