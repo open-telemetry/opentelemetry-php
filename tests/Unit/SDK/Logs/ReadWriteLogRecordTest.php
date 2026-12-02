@@ -186,6 +186,17 @@ class ReadWriteLogRecordTest extends TestCase
         $this->assertSame(0, $record->getAttributes()->getDroppedAttributesCount());
     }
 
+    public function test_clone_has_independent_attributes(): void
+    {
+        $clone = clone $this->record;
+
+        $clone->setAttribute('key2', 'value2');
+        $this->record->removeAttribute('key');
+
+        $this->assertSame([], $this->record->getAttributes()->toArray());
+        $this->assertSame(['key' => 'value', 'key2' => 'value2'], $clone->getAttributes()->toArray());
+    }
+
     public function test_attributes_are_built_once_after_changes(): void
     {
         $builder = $this->createMock(AttributesBuilderInterface::class);

@@ -50,6 +50,11 @@ class ReadableLogRecord extends LogRecord
             ->builder($logRecord->attributes, new LogRecordAttributeValidator());
     }
 
+    public function __clone(): void
+    {
+        $this->attributesBuilder = clone $this->attributesBuilder;
+    }
+
     public function getInstrumentationScope(): InstrumentationScopeInterface
     {
         return $this->scope;
