@@ -6,6 +6,11 @@ upgraders can check them in one place.
 
 ## Unreleased
 
+### Breaking changes
+
+- `ReadableLogRecord::$convertedAttributes` is nullable, and the attributes are built when first read. A subclass
+  that redeclares the property, or sets it without calling the parent constructor, must change ([#2131]).
+
 ### Added
 
 - `TracerProvider`, `TracerProviderBuilder::setLogger()`, `BatchSpanProcessor`,
@@ -14,6 +19,12 @@ upgraders can check them in one place.
   and its level ([#2155]).
 - `Configuration::getNullableInt()` and `getNullableFloat()`, which return `null` for a variable that is not set or
   is invalid, instead of the library default ([#2144]).
+- `ReadWriteLogRecord::setAttribute()` and `removeAttribute()`. A processor can add, change and remove attributes
+  of a record in `onEmit()`, and processors registered after it see the change. Added attributes are subject to the
+  attribute limits ([#2131]).
+- `ExtendedLogRecordProcessorInterface`, with `isEnabled()`. `Logger::isEnabled()` returns false when the processor
+  reports that it would drop the record. The batch, simple, multi and noop processors implement it. The interface is
+  experimental ([#2131]).
 
 ### Fixed
 
@@ -24,6 +35,12 @@ upgraders can check them in one place.
   `OTEL_BSP_SCHEDULE_DELAY`, where it threw ([#2144]).
 - A limit of 0 set through a `SpanLimitsBuilder` or `LogRecordLimitsBuilder` setter is kept. It was ignored and the
   default was used ([#2144]).
+- `Logger::isEnabled()` returns false when the provider has no processors. It used to return true ([#2131]).
+- The console log exporter writes the event name of a record, as `event_name`. Every record has the key, and it is
+  null when the record has no event name ([#2131]).
+- The deprecated `EventLogger` sets the event name of the record, as well as the `event.name` attribute ([#2131]).
+- `ReadWriteLogRecord::setContext()` changes the trace id, span id and trace flags of the record. A processor that
+  set the context used to leave them unchanged ([#2131]).
 
 ### Fixed
 
@@ -242,6 +259,7 @@ See the [GitHub releases](https://github.com/opentelemetry-php/sdk/releases).
 [#2113]: https://github.com/open-telemetry/opentelemetry-php/pull/2113
 [#2115]: https://github.com/open-telemetry/opentelemetry-php/pull/2115
 [#2120]: https://github.com/open-telemetry/opentelemetry-php/pull/2120
+[#2131]: https://github.com/open-telemetry/opentelemetry-php/pull/2131
 [#2140]: https://github.com/open-telemetry/opentelemetry-php/pull/2140
 [#2129]: https://github.com/open-telemetry/opentelemetry-php/pull/2129
 [#2140]: https://github.com/open-telemetry/opentelemetry-php/pull/2140
