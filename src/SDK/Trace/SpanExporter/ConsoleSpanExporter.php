@@ -5,13 +5,15 @@ declare(strict_types=1);
 namespace OpenTelemetry\SDK\Trace\SpanExporter;
 
 use JsonException;
-use OpenTelemetry\API\Behavior\LogsMessagesTrait;
+use OpenTelemetry\API\Behavior\Internal\ConfiguredLogger;
 use OpenTelemetry\SDK\Common\Export\TransportInterface;
 use OpenTelemetry\SDK\Common\Future\CancellationInterface;
 use OpenTelemetry\SDK\Common\Future\FutureInterface;
+use OpenTelemetry\SDK\Common\Util\LogsToLoggerTrait;
 use OpenTelemetry\SDK\Trace\Behavior\UsesSpanConverterTrait;
 use OpenTelemetry\SDK\Trace\SpanConverterInterface;
 use OpenTelemetry\SDK\Trace\SpanExporterInterface;
+use Psr\Log\LoggerInterface;
 
 /**
  * Writes spans as human-readable JSON.
@@ -24,11 +26,18 @@ use OpenTelemetry\SDK\Trace\SpanExporterInterface;
 class ConsoleSpanExporter implements SpanExporterInterface
 {
     use UsesSpanConverterTrait;
-    use LogsMessagesTrait;
+    use LogsToLoggerTrait {
+        logDebug as private;
+        logInfo as private;
+        logNotice as private;
+        logWarning as private;
+        logError as private;
+    }
 
     public function __construct(
         private readonly TransportInterface $transport,
         ?SpanConverterInterface $converter = null,
+        private readonly LoggerInterface $logger = new ConfiguredLogger(),
     ) {
         $this->setSpanConverter($converter ?? new FriendlySpanConverter());
     }
@@ -44,7 +53,7 @@ class ConsoleSpanExporter implements SpanExporterInterface
                     JSON_THROW_ON_ERROR | JSON_PRETTY_PRINT
                 ) . PHP_EOL;
             } catch (JsonException $e) {
-                self::logWarning('Error converting span: ' . $e->getMessage());
+                $this->logWarning('Error converting span: ' . $e->getMessage());
             }
         }
 
@@ -63,5 +72,11 @@ class ConsoleSpanExporter implements SpanExporterInterface
     public function forceFlush(?CancellationInterface $cancellation = null): bool
     {
         return $this->transport->forceFlush();
+    }
+
+    #[\Override]
+    private function logger(): LoggerInterface
+    {
+        return $this->logger;
     }
 }

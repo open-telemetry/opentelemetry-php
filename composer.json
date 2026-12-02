@@ -42,7 +42,7 @@
     "replace": {
         "open-telemetry/api": "1.13.x-dev",
         "open-telemetry/context": "1.6.x-dev",
-        "open-telemetry/exporter-otlp": "1.6.x-dev",
+        "open-telemetry/exporter-otlp": "1.7.x-dev",
         "open-telemetry/exporter-zipkin": "1.5.x-dev",
         "open-telemetry/extension-propagator-b3": "1.4.x-dev",
         "open-telemetry/extension-propagator-cloudtrace": "1.0.x-dev",

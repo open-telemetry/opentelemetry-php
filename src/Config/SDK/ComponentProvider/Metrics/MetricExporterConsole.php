@@ -30,7 +30,7 @@ final class MetricExporterConsole implements ComponentProvider
     {
         $temporality = TemporalityPreference::fromName($properties['temporality_preference']);
 
-        return new ConsoleMetricExporter($temporality);
+        return new ConsoleMetricExporter($temporality, logger: $context->logger);
     }
 
     #[\Override]
