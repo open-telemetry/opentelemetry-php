@@ -45,6 +45,7 @@ class LogsExporterFactoryTest extends TestCase
             ->method('create')
             ->with($this->anything(), 'application/x-protobuf')
             ->willReturn($this->transport);
+        // @phpstan-ignore-next-line
         $this->transport->method('contentType')->willReturn('application/x-protobuf');
 
         (new LogsExporterFactory($this->transportFactory))->create();
