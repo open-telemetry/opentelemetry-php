@@ -175,7 +175,7 @@ class BatchSpanProcessor implements SpanProcessorInterface
         }
 
         if ($this->queueSize === $this->maxQueueSize) {
-            $this->spanProcessedCounter?->add(1, $this->processorAttributes + ['error.type' => '_OTHER']);
+            $this->spanProcessedCounter?->add(1, $this->processorAttributes + ['error.type' => 'queue_full']);
 
             return;
         }
@@ -269,13 +269,13 @@ class BatchSpanProcessor implements SpanProcessorInterface
                 $this->spanInflightCounter?->add($batchSize, $this->exporterAttributes);
 
                 try {
-                    $this->exporter->export($this->queue->dequeue())->await();
-                    $this->spanExportedCounter?->add($batchSize, $this->exporterAttributes);
                     $this->spanProcessedCounter?->add($batchSize, $this->processorAttributes);
-                } catch (Throwable $e) {
-                    $errorAttrs = ['error.type' => $e::class];
+                    $result = $this->exporter->export($this->queue->dequeue())->await();
+                    // '_OTHER' is the semconv catch-all for errors with no specific exception class or protocol code
+                    $errorAttrs = $result === false ? ['error.type' => '_OTHER'] : [];
                     $this->spanExportedCounter?->add($batchSize, $this->exporterAttributes + $errorAttrs);
-                    $this->spanProcessedCounter?->add($batchSize, $this->processorAttributes + $errorAttrs);
+                } catch (Throwable $e) {
+                    $this->spanExportedCounter?->add($batchSize, $this->exporterAttributes + ['error.type' => $e::class]);
                     $this->logError('Unhandled export error', ['exception' => $e]);
                 } finally {
                     $this->queueSize -= $batchSize;

@@ -153,7 +153,7 @@ class BatchLogRecordProcessor implements LogRecordProcessorInterface
         }
 
         if ($this->queueSize === $this->maxQueueSize) {
-            $this->logProcessedCounter?->add(1, $this->processorAttributes + ['error.type' => '_OTHER']);
+            $this->logProcessedCounter?->add(1, $this->processorAttributes + ['error.type' => 'queue_full']);
 
             return;
         }
@@ -242,13 +242,13 @@ class BatchLogRecordProcessor implements LogRecordProcessorInterface
                 $this->logInflightCounter?->add($batchSize, $this->exporterAttributes);
 
                 try {
-                    $this->exporter->export($this->queue->dequeue())->await();
-                    $this->logExportedCounter?->add($batchSize, $this->exporterAttributes);
                     $this->logProcessedCounter?->add($batchSize, $this->processorAttributes);
-                } catch (Throwable $e) {
-                    $errorAttrs = ['error.type' => $e::class];
+                    $result = $this->exporter->export($this->queue->dequeue())->await();
+                    // '_OTHER' is the semconv catch-all for errors with no specific exception class or protocol code
+                    $errorAttrs = $result === false ? ['error.type' => '_OTHER'] : [];
                     $this->logExportedCounter?->add($batchSize, $this->exporterAttributes + $errorAttrs);
-                    $this->logProcessedCounter?->add($batchSize, $this->processorAttributes + $errorAttrs);
+                } catch (Throwable $e) {
+                    $this->logExportedCounter?->add($batchSize, $this->exporterAttributes + ['error.type' => $e::class]);
                     self::logError('Unhandled export error', ['exception' => $e]);
                 } finally {
                     $this->queueSize -= $batchSize;
