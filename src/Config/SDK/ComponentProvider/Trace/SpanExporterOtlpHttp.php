@@ -22,7 +22,7 @@ use Symfony\Component\Config\Definition\Builder\NodeBuilder;
  * @internal
  * @implements ComponentProvider<SpanExporterInterface>
  */
-#[PackageDependency('open-telemetry/exporter-otlp', '^1.5')]
+#[PackageDependency('open-telemetry/exporter-otlp', '^1.7')]
 final class SpanExporterOtlpHttp implements ComponentProvider
 {
     /**

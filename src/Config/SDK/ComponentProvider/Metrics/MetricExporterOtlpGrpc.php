@@ -24,7 +24,7 @@ use Symfony\Component\Config\Definition\Builder\NodeBuilder;
  * @internal
  * @implements ComponentProvider<MetricExporterInterface>
  */
-#[PackageDependency('open-telemetry/exporter-otlp', '^1.5')]
+#[PackageDependency('open-telemetry/exporter-otlp', '^1.7')]
 #[PackageDependency('open-telemetry/transport-grpc', '^1')]
 final class MetricExporterOtlpGrpc implements ComponentProvider
 {
