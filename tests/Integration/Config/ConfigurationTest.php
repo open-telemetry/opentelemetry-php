@@ -312,6 +312,46 @@ final class ConfigurationTest extends TestCase
         $this->assertNull($registry->get(SanitizationConfig::class));
     }
 
+    /**
+     * `general` holds the providers registered for it. The schema's other keys, a scalar among
+     * them, have no provider yet, and must not cost the ones that do.
+     */
+    public function test_general_key_without_provider_is_skipped_with_warning(): void
+    {
+        $messages = [];
+        $logWriter = $this->createMock(LogWriterInterface::class);
+        $logWriter->method('write')->willReturnCallback(
+            static function (mixed $level, string $message) use (&$messages): void {
+                $messages[] = $message;
+            },
+        );
+        Logging::setLogWriter($logWriter);
+
+        try {
+            $registry = self::instrumentationFactory()->process([Yaml::parse(<<<'YAML'
+                instrumentation/development:
+                  general:
+                    code:
+                      semconv:
+                        version: 1
+                    stability_opt_in_list: "http/dup"
+                    http: {}
+                    sanitization: {}
+                YAML)])->create(new Context());
+        } finally {
+            Logging::reset();
+        }
+
+        $this->assertNotNull($registry->get(HttpConfig::class));
+        $this->assertNotNull($registry->get(SanitizationConfig::class));
+
+        $warnings = implode("\n", $messages);
+        $this->assertStringContainsString('Ignoring "general" entry "code"', $warnings);
+        $this->assertStringContainsString('Ignoring "general" entry "stability_opt_in_list"', $warnings);
+        $this->assertStringNotContainsString('entry "http"', $warnings);
+        $this->assertStringNotContainsString('entry "sanitization"', $warnings);
+    }
+
     public function test_unknown_general_key_is_dropped(): void
     {
         $registry = self::instrumentationFactory()->process([Yaml::parse(<<<'YAML'

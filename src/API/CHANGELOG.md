@@ -11,6 +11,8 @@ upgraders can check them in one place.
 - `SanitizationConfig`, the general sanitization options of declarative configuration.
   Instrumentations read it from the instrumentation configuration to learn which query parameters
   to redact from URLs. It is experimental ([#2170]).
+- The `http` and `sanitization` providers for `instrumentation/development.general`, registered through SPI for
+  `GeneralInstrumentationConfiguration` ([#2170]).
 
 ## 1.13.0 - 2026-11-26
 

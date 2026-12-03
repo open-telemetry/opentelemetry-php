@@ -22,9 +22,14 @@ error straight away, with no deprecation step.
 - `instrumentation/development.general.sanitization` is passed to instrumentations, as a
   `SanitizationConfig` in the instrumentation configuration. It used to be validated and discarded
   ([#2170]).
+- `instrumentation/development.general` loads the providers registered through SPI for
+  `GeneralInstrumentationConfiguration`, so a package can provide a general section ([#2170]).
 
 ### Changed
 
+- The `code`, `db`, `gen_ai`, `messaging`, `rpc` and `stability_opt_in_list` keys of
+  `instrumentation/development.general` are skipped with a warning, as no provider is registered for them. They
+  used to be validated and then discarded without one ([#2170]).
 - The tracer provider's and the `simple` and `batch` span processors' internal messages honour the
   configured `log_level`. They used to follow the global log level ([#2155]).
 - The `otlp_http`, `otlp_grpc` and `otlp_file/development` exporters' own internal messages, and those of the span
