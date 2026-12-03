@@ -6,6 +6,24 @@ upgraders can check them in one place.
 
 ## Unreleased
 
+### Breaking changes
+
+- Requires `open-telemetry/sdk` 1.19 ([#2144]).
+- Requires `open-telemetry/api` 1.11, for the exporters' default logger ([#2160]).
+- `LogsExporter` no longer gives subclasses the `protected static` log helpers from `LogsMessagesTrait`. `logDebug()`
+  to `logError()` are now private instance methods, so a subclass that calls them gets an error, and one that
+  redeclares them is no longer called. A subclass that logs can use `LogsMessagesTrait` itself ([#2160]).
+
+### Added
+
+- `SpanExporter`, `MetricExporter` and `LogsExporter` accept a PSR-3 logger for their internal messages. Without
+  one, messages still go to the global internal logger and its level ([#2160]).
+
+### Fixed
+
+- An invalid signal-specific timeout, such as `OTEL_EXPORTER_OTLP_TRACES_TIMEOUT=abc`, falls back to
+  `OTEL_EXPORTER_OTLP_TIMEOUT`, as an unset one does. It threw an exception ([#2144]).
+
 ## 1.6.0 - 2026-11-19
 
 ### Breaking changes
@@ -85,3 +103,5 @@ See the [GitHub releases](https://github.com/opentelemetry-php/exporter-otlp/rel
 [#2110]: https://github.com/open-telemetry/opentelemetry-php/pull/2110
 [#2120]: https://github.com/open-telemetry/opentelemetry-php/pull/2120
 [#2129]: https://github.com/open-telemetry/opentelemetry-php/pull/2129
+[#2144]: https://github.com/open-telemetry/opentelemetry-php/pull/2144
+[#2160]: https://github.com/open-telemetry/opentelemetry-php/pull/2160
