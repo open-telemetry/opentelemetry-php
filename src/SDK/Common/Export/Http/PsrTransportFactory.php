@@ -67,6 +67,7 @@ final class PsrTransportFactory implements TransportFactoryInterface
             $retryDelay,
             $maxRetries,
             logger: $this->logger,
+            timeout: $timeout,
         );
     }
 
