@@ -9,12 +9,9 @@ use OpenTelemetry\API\Configuration\Config\ComponentProvider;
 use OpenTelemetry\API\Configuration\Config\ComponentProviderRegistry;
 use OpenTelemetry\API\Configuration\Context;
 use OpenTelemetry\API\Instrumentation\AutoInstrumentation\ConfigurationRegistry;
+use OpenTelemetry\API\Instrumentation\AutoInstrumentation\GeneralInstrumentationConfiguration;
 use OpenTelemetry\API\Instrumentation\AutoInstrumentation\InstrumentationConfiguration;
-use OpenTelemetry\API\Instrumentation\Configuration\General\Config\HttpConfigProvider;
-use OpenTelemetry\API\Instrumentation\Configuration\General\Config\SemconvConfig;
-use OpenTelemetry\API\Instrumentation\Configuration\General\HttpConfig;
 use OpenTelemetry\Config\SDK\Configuration\IgnoresUnknownProviders;
-use OpenTelemetry\Config\SDK\Configuration\Validation;
 use Symfony\Component\Config\Definition\Builder\ArrayNodeDefinition;
 use Symfony\Component\Config\Definition\Builder\NodeBuilder;
 
@@ -48,7 +45,7 @@ class InstrumentationConfigurationRegistry implements ComponentProvider
      * @param array{
      *     "instrumentation/development"?: array{
      *         php?: array<string, ComponentPlugin<?InstrumentationConfiguration>>,
-     *         general?: array{http?: array}
+     *         general?: list<ComponentPlugin<?GeneralInstrumentationConfiguration>>,
      *     }
      * } $properties
      */
@@ -63,8 +60,10 @@ class InstrumentationConfigurationRegistry implements ComponentProvider
                 $configurationRegistry->add($configuration);
             }
         }
-        if (($http = $instrumentation['general']['http'] ?? null) !== null) {
-            $configurationRegistry->add(new HttpConfig($http));
+        foreach ($instrumentation['general'] ?? [] as $plugin) {
+            if (($configuration = $plugin->create($context)) !== null) {
+                $configurationRegistry->add($configuration);
+            }
         }
 
         return $configurationRegistry;
@@ -98,70 +97,21 @@ class InstrumentationConfigurationRegistry implements ComponentProvider
             // skip, matching the schema's open per-language node.
             ->append($registry->componentMap('php', InstrumentationConfiguration::class)
                 ->attribute(IgnoresUnknownProviders::ATTRIBUTE, true))
-            ->append($this->getGeneralConfig($registry, $builder))
+            ->append($this->getGeneralConfig($registry))
         ;
 
         return $node;
     }
 
     /**
-     * `ExperimentalGeneralInstrumentation`: fixed properties, not a component map, because a scalar
-     * sibling such as `stability_opt_in_list` cannot resolve to a provider. Everything but `http`
-     * is validated and discarded, since nothing in this SDK reads it yet.
+     * `ExperimentalGeneralInstrumentation`: a map of the providers registered for
+     * {@see GeneralInstrumentationConfiguration}, such as `http` and `sanitization`. A key that no
+     * provider is registered for is skipped with a warning, as under `php`: nothing in this SDK
+     * reads `code`, `db`, `gen_ai`, `messaging`, `rpc` or `stability_opt_in_list` yet.
      */
-    private function getGeneralConfig(ComponentProviderRegistry $registry, NodeBuilder $builder): ArrayNodeDefinition
+    private function getGeneralConfig(ComponentProviderRegistry $registry): ArrayNodeDefinition
     {
-        $node = $builder->arrayNode('general');
-        $node
-            ->ignoreExtraKeys()
-            ->children()
-                ->append((new HttpConfigProvider())->getConfig($registry, $builder))
-                ->append($this->getSemconvOnlyConfig('code', $builder))
-                ->append($this->getSemconvOnlyConfig('db', $builder))
-                ->append($this->getSemconvOnlyConfig('gen_ai', $builder))
-                ->append($this->getSemconvOnlyConfig('messaging', $builder))
-                ->append($this->getSemconvOnlyConfig('rpc', $builder))
-                ->append($this->getSanitizationConfig($builder))
-                ->scalarNode('stability_opt_in_list')
-                    ->defaultNull()
-                    ->validate()->always(Validation::ensureString())->end()
-                ->end()
-            ->end()
-        ;
-
-        return $node;
-    }
-
-    private function getSemconvOnlyConfig(string $name, NodeBuilder $builder): ArrayNodeDefinition
-    {
-        $node = $builder->arrayNode($name);
-        $node
-            ->ignoreExtraKeys()
-            ->children()
-                ->append(SemconvConfig::node($builder))
-            ->end()
-        ;
-
-        return $node;
-    }
-
-    private function getSanitizationConfig(NodeBuilder $builder): ArrayNodeDefinition
-    {
-        $node = $builder->arrayNode('sanitization');
-        $node
-            ->ignoreExtraKeys()
-            ->children()
-                ->arrayNode('url')
-                    ->ignoreExtraKeys()
-                    ->children()
-                        ->arrayNode('sensitive_query_parameters')
-                            ->scalarPrototype()->validate()->always(Validation::ensureString())->end()->end()
-                        ->end()
-                    ->end()
-                ->end()
-            ->end()
-        ;
-
-        return $node;
+        return $registry->componentMap('general', GeneralInstrumentationConfiguration::class)
+            ->attribute(IgnoresUnknownProviders::ATTRIBUTE, true);
     }
 }

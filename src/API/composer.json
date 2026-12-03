@@ -43,6 +43,8 @@
         "spi": {
             "OpenTelemetry\\API\\Configuration\\Config\\ComponentProvider": [
                 "OpenTelemetry\\API\\Baggage\\Propagation\\Config\\TextMapPropagatorBaggage",
+                "OpenTelemetry\\API\\Instrumentation\\Configuration\\General\\Config\\HttpConfigProvider",
+                "OpenTelemetry\\API\\Instrumentation\\Configuration\\General\\Config\\SanitizationConfigProvider",
                 "OpenTelemetry\\API\\Trace\\Propagation\\Config\\TextMapPropagatorTraceContext"
             ],
             "OpenTelemetry\\API\\Instrumentation\\AutoInstrumentation\\HookManagerInterface": [

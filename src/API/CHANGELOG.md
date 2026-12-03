@@ -6,6 +6,14 @@ upgraders can check them in one place.
 
 ## Unreleased
 
+### Added
+
+- `SanitizationConfig`, the general sanitization options of declarative configuration.
+  Instrumentations read it from the instrumentation configuration to learn which query parameters
+  to redact from URLs. It is experimental ([#2170]).
+- The `http` and `sanitization` providers for `instrumentation/development.general`, registered through SPI for
+  `GeneralInstrumentationConfiguration` ([#2170]).
+
 ## 1.13.0 - 2026-11-26
 
 ### Breaking changes
@@ -84,3 +92,4 @@ See the [GitHub releases](https://github.com/opentelemetry-php/api/releases).
 [#2125]: https://github.com/open-telemetry/opentelemetry-php/pull/2125
 [#2129]: https://github.com/open-telemetry/opentelemetry-php/pull/2129
 [#2151]: https://github.com/open-telemetry/opentelemetry-php/pull/2151
+[#2170]: https://github.com/open-telemetry/opentelemetry-php/pull/2170
