@@ -161,20 +161,47 @@ final class ConfigurationTest extends TestCase
 
     public function test_create_with_unusable_instrumentation_config(): void
     {
-        $logger = $this->createMock(LoggerInterface::class);
-        $logger->expects($this->once())->method('log')->with(
+        $logWriter = $this->createMock(LogWriterInterface::class);
+        $logWriter->expects($this->once())->method('write')->with(
             LogLevel::WARNING,
             $this->stringContains('Error during opentelemetry initialization'),
             $this->anything(),
         );
+        Logging::setLogWriter($logWriter);
 
         $sdk = Configuration::parseFile(__DIR__ . '/../../Unit/SDK/fixtures/otel-sdk-invalid-instrumentation.yaml')
-            ->create((new Context())->withLogger($logger))
+            ->create()
             ->build();
 
         $this->assertInstanceOf(TracerProvider::class, $sdk->getTracerProvider());
         $this->assertNull($sdk->getConfigProvider()->getInstrumentationConfig()->get(HttpConfig::class));
         $this->assertNull($sdk->getConfigProvider()->getInstrumentationConfig()->get(HttpConfig::class));
+    }
+
+    public function test_create_honours_log_level_for_unusable_instrumentation_config(): void
+    {
+        $logWriter = $this->createMock(LogWriterInterface::class);
+        $logWriter->expects($this->never())->method('write');
+        Logging::setLogWriter($logWriter);
+
+        $sdk = Configuration::parseFile(__DIR__ . '/configurations/instrumentation-invalid-log-level-error.yaml')
+            ->create()
+            ->build();
+
+        $this->assertNull($sdk->getConfigProvider()->getInstrumentationConfig()->get(HttpConfig::class));
+    }
+
+    public function test_create_honours_log_level_for_instrumentation_components(): void
+    {
+        $logWriter = $this->createMock(LogWriterInterface::class);
+        $logWriter->expects($this->never())->method('write');
+        Logging::setLogWriter($logWriter);
+
+        $sdk = Configuration::parseFile(__DIR__ . '/configurations/instrumentation-skipped-log-level-error.yaml')
+            ->create()
+            ->build();
+
+        $this->assertInstanceOf(HttpConfig::class, $sdk->getConfigProvider()->getInstrumentationConfig()->get(HttpConfig::class));
     }
 
     /**
@@ -496,8 +523,8 @@ final class ConfigurationTest extends TestCase
 
     /**
      * The `Context` passed to {@see Configuration::getInstrumentationConfig()} must reach
-     * {@see SkippedComponentPlugin}, which is how
-     * a file-configured `log_level` will be honoured once the caller has one.
+     * {@see SkippedComponentPlugin}, which is how {@see Configuration::create()} honours a
+     * file-configured `log_level`.
      */
     public function test_context_logger_receives_skipped_component_warning(): void
     {

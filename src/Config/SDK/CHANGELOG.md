@@ -22,7 +22,8 @@ error straight away, with no deprecation step.
 
 - `Configuration::create()` gives the builder a config provider for the document's `instrumentation/development`
   node, so `buildAndRegisterGlobal()` registers it with `Globals`. The node is processed when the provider is first
-  read. If it is invalid, a warning is logged and the provider returns an empty configuration ([#2152]).
+  read. If it is invalid, the provider returns an empty configuration and logs a warning, which honours the
+  configured `log_level` ([#2152]).
 
 ### Changed
 
