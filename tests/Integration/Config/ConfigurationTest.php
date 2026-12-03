@@ -148,6 +148,36 @@ final class ConfigurationTest extends TestCase
     }
 
     /**
+     * @see https://github.com/open-telemetry/opentelemetry-specification/blob/v1.61.0/specification/configuration/sdk.md#create
+     */
+    public function test_create_sets_config_provider(): void
+    {
+        $sdk = Configuration::parseFile(__DIR__ . '/../../Unit/SDK/fixtures/otel-sdk.yaml')->create()->build();
+
+        $configuration = $sdk->getConfigProvider()->getInstrumentationConfig();
+        $this->assertInstanceOf(HttpConfig::class, $configuration->get(HttpConfig::class));
+        $this->assertSame($configuration, $sdk->getConfigProvider()->getInstrumentationConfig());
+    }
+
+    public function test_create_with_unusable_instrumentation_config(): void
+    {
+        $logger = $this->createMock(LoggerInterface::class);
+        $logger->expects($this->once())->method('log')->with(
+            LogLevel::WARNING,
+            $this->stringContains('Error during opentelemetry initialization'),
+            $this->anything(),
+        );
+
+        $sdk = Configuration::parseFile(__DIR__ . '/../../Unit/SDK/fixtures/otel-sdk-invalid-instrumentation.yaml')
+            ->create((new Context())->withLogger($logger))
+            ->build();
+
+        $this->assertInstanceOf(TracerProvider::class, $sdk->getTracerProvider());
+        $this->assertNull($sdk->getConfigProvider()->getInstrumentationConfig()->get(HttpConfig::class));
+        $this->assertNull($sdk->getConfigProvider()->getInstrumentationConfig()->get(HttpConfig::class));
+    }
+
+    /**
      * Reading instrumentation configuration must not disturb what the SDK root sees, and vice
      * versa: both roots are processed from the one parsed document.
      */

@@ -22,6 +22,7 @@ use OpenTelemetry\Config\SDK\Configuration\Environment\LazyEnvSource;
 use OpenTelemetry\Config\SDK\Configuration\Environment\PhpIniEnvSource;
 use OpenTelemetry\Config\SDK\Configuration\Environment\ServerEnvSource;
 use OpenTelemetry\Config\SDK\Configuration\Internal\ConfigurationFileLoader;
+use OpenTelemetry\Config\SDK\Configuration\Internal\LazyConfigProvider;
 use OpenTelemetry\SDK\SdkBuilder;
 use WeakMap;
 
@@ -39,9 +40,13 @@ final class Configuration
     ) {
     }
 
+    /**
+     * @see https://github.com/open-telemetry/opentelemetry-specification/blob/v1.61.0/specification/configuration/sdk.md#create
+     */
     public function create(Context $context = new Context()): SdkBuilder
     {
-        return $this->sdkPlugin->create($context);
+        return $this->sdkPlugin->create($context)
+            ->setConfigProvider(new LazyConfigProvider(fn () => $this->getInstrumentationConfig($context), $context->logger));
     }
 
     /**

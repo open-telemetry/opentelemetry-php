@@ -167,8 +167,8 @@ and sequences. Here it is a registry of instrumentation configuration objects ke
 $http = $configuration->getInstrumentationConfig()->get(HttpConfig::class);
 ```
 
-The SDK autoloader registers the same configuration with `Globals`, for instrumentations that don't
-register through the `Instrumentation` SPI:
+The SDK autoloader, and `create()->buildAndRegisterGlobal()`, register the same configuration with
+`Globals`, for instrumentations that don't register through the `Instrumentation` SPI:
 
 ```php
 $http = Globals::configProvider()->getInstrumentationConfig()->get(HttpConfig::class);

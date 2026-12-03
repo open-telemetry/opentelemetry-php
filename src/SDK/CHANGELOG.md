@@ -12,6 +12,8 @@ upgraders can check them in one place.
   subclasses the `protected static` log helpers from `LogsMessagesTrait`. `logDebug()` to `logError()` are now private
   instance methods, so a subclass that calls them gets an error, and one that redeclares them is no longer called. A
   subclass that logs can use `LogsMessagesTrait` itself ([#2155], [#2160]).
+- Requires `open-telemetry/api` 1.14, for `Configurator::withConfigProvider()` and the new
+  `ConfigProviderInterface::getInstrumentationConfig()` signature ([#2152]).
 
 ### Added
 

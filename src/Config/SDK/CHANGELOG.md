@@ -18,6 +18,12 @@ error straight away, with no deprecation step.
 - Conflicts with `open-telemetry/exporter-otlp` below 1.7, whose exporters don't accept a logger. Upgrade it with
   this package ([#2160]).
 
+### Added
+
+- `Configuration::create()` gives the builder a config provider for the document's `instrumentation/development`
+  node, so `buildAndRegisterGlobal()` registers it with `Globals`. The node is processed when the provider is first
+  read. If it is invalid, a warning is logged and the provider returns an empty configuration ([#2152]).
+
 ### Changed
 
 - The tracer provider's and the `simple` and `batch` span processors' internal messages honour the

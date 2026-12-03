@@ -149,6 +149,8 @@ class SdkAutoloader
         $scope = HookManager::disable(Context::getCurrent())->activate();
 
         try {
+            // Replaces the provider create() sets, which would process the instrumentation node
+            // again, and log again if it is invalid.
             $sdk = $config
                 ->create()
                 ->setConfigProvider(new ConfigProvider($configuration))
