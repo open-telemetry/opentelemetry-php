@@ -98,8 +98,9 @@ jobs:
           "$RUNNER_TEMP/dev-tools/bin/otel" release:run --no-interaction --dry-run --path=. "--sha=$GITHUB_SHA" \
             --format=json > "$RUNNER_TEMP/release.json"
 
-      # A job naming an environment that doesn't exist creates it with no protection, and would tag
-      # without approval. So the tag job runs only when the release environment has reviewers.
+      # A dry run carries on past a problem that a real run stops at, so any problem fails the plan.
+      # The tag job waits for approval only while the release environment has required reviewers,
+      # so it runs only when the environment still has some.
       - name: Comment on the release pull request
         id: comment
         if: ${{ !cancelled() && steps.pr.outputs.number }}
@@ -115,6 +116,8 @@ jobs:
           tag=false
           if ! jq -e .completed "$json" > /dev/null 2>&1; then
             next="The dry run failed, so nothing will be tagged. Details in the [run]($run)."
+          elif ! jq -e '.problems == []' "$json" > /dev/null; then
+            next="The dry run found problems, so nothing will be tagged. Fix them, then tag by hand with \`release:run\`. Details in the [run]($run)."
           elif jq -e '.releases == []' "$json" > /dev/null; then
             next="Nothing to tag. Details in the [run]($run)."
           elif [ "$reviewers" -gt 0 ]; then
@@ -132,7 +135,7 @@ jobs:
           cat "$RUNNER_TEMP/comment.md" >> "$GITHUB_STEP_SUMMARY"
           gh pr comment "$NUMBER" --body-file "$RUNNER_TEMP/comment.md"
           echo "tag=$tag" >> "$GITHUB_OUTPUT"
-          [ "$tag" = true ] || jq -e '.completed and .releases == []' "$json" > /dev/null 2>&1
+          [ "$tag" = true ] || jq -e '.completed and .problems == [] and .releases == []' "$json" > /dev/null 2>&1
 
   # The release environment's required reviewers approve the list that release-plan commented.
   # release:run works the list out again, so packages tagged by hand since are skipped.
@@ -177,7 +180,9 @@ jobs:
           echo "repositories=$repositories" >> "$GITHUB_OUTPUT"
 
       # The key is a secret of the release environment, so only an approved run on main can read it.
-      # release:run sees only the token, which can do no more than create releases on the splits.
+      # release:run is given only the token, which can do no more than create releases on the splits.
+      # But the runner holds the key for the rest of the job, where the unpinned dev-tools and
+      # dependencies installed above could read it.
       - uses: actions/create-github-app-token@64ab729a6294000f5aa4a4bc0b73d1f32bc45510 # v3.3.0
         id: app-token
         with:

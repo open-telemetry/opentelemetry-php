@@ -166,6 +166,9 @@ run then tag the release:
    the job under Review deployments. It runs `release:run`, comments with a link to each release,
    and refreshes the dashboard.
 
+If the dry run finds a problem, such as a split that gitsplit hasn't pushed, the comment lists it and
+nothing is tagged. Fix it, then [tag by hand](#tag-by-hand).
+
 Rejecting the job tags nothing. If it fails partway, rerun it. Packages already tagged are skipped,
 including any tagged by hand since the comment.
 
@@ -228,9 +231,13 @@ Settings, Environments, with:
   `opentelemetry-php` GitHub App, which an administrator of the opentelemetry-php organization can
   create a key for.
 
-GitHub creates a missing environment the first time a job names it, with no reviewers. So the plan
-job checks for required reviewers first, and without them it fails and tags nothing.
+The tag job waits for approval only while the environment has required reviewers. So the plan job
+checks for them first, and without them it fails and tags nothing.
 
 The tag job uses the app to make a token that expires in an hour and can only create releases on
 the split repositories, which it reads from `.gitsplit.yml`. The app is installed on every
 repository in the organization, so a new split needs nothing more.
+
+The key itself can do more than the token, and the runner holds it for the rest of the job. The job
+installs dev-tools from `dev-main` and the monorepo's dependencies without a lock file, so a
+compromised package could read the key.
