@@ -10,13 +10,13 @@ upgraders can check them in one place.
 
 - `EnvironmentGetterSetter` uses an array carrier. `set()` writes the value to it under the normalized
   name, as well as to the process environment. `get()`, `getAll()` and `keys()` read from it as well
-  as from the process environment, and a value in the carrier takes precedence.
+  as from the process environment, and a value in the carrier takes precedence ([#2172]).
 
 ### Deprecated
 
 - Reading from and writing to the process environment through `EnvironmentGetterSetter`. Version 2.0
   will only use the carrier, so extract from `getenv()`, and inject into a copy of `getenv()` that you
-  pass to the child process.
+  pass to the child process ([#2172]).
 
 ## 1.6.0 - 2026-11-06
 
@@ -38,3 +38,4 @@ See the [GitHub releases](https://github.com/opentelemetry-php/context/releases)
 
 [#2091]: https://github.com/open-telemetry/opentelemetry-php/pull/2091
 [#2092]: https://github.com/open-telemetry/opentelemetry-php/pull/2092
+[#2172]: https://github.com/open-telemetry/opentelemetry-php/pull/2172

@@ -66,11 +66,21 @@ function bindContext(Closure $closure): Closure {
 `EnvironmentGetterSetter` carries context in environment variables, using an array of them as the carrier. The
 example uses `TraceContextPropagator` from `open-telemetry/api`.
 
-In the parent, inject into a copy of `getenv()` and pass that array to the child:
+In the parent, take a copy of `getenv()` at startup, without the propagator's variables. For each child, inject into a
+copy of that array and pass it to the child:
 
 ```php
-$env = getenv();
-TraceContextPropagator::getInstance()->inject($env, EnvironmentGetterSetter::getInstance());
+$propagator = TraceContextPropagator::getInstance();
+
+// once, at startup, before anything is injected
+$baseEnv = getenv();
+foreach ($propagator->fields() as $field) {
+    unset($baseEnv[preg_replace('/[^A-Z0-9_]/', '_', strtoupper($field))]);
+}
+
+// for each child process
+$env = $baseEnv;
+$propagator->inject($env, EnvironmentGetterSetter::getInstance());
 
 $process = proc_open([PHP_BINARY, 'child.php'], [STDIN, STDOUT, STDERR], $pipes, null, $env);
 if ($process !== false) {
@@ -78,9 +88,14 @@ if ($process !== false) {
 }
 ```
 
-Symfony Process accepts the same array: `new Process([PHP_BINARY, 'child.php'], null, $env)`. `exec()`, `popen()` and
-`shell_exec()` don't take an environment, so apply the variables yourself: call `putenv()` for each one before starting
-the child, and restore the previous values afterwards.
+In 1.x, `set()` also writes to the process environment, so take the copy once, before the first injection, and reuse it
+for every child. Removing the propagator's variables stops a child from receiving a stale value that the parent
+inherited, such as `TRACESTATE`, when the current context has none.
+
+Symfony Process also takes an array: `new Process([PHP_BINARY, 'child.php'], null, $env)`. It adds the parent's
+environment to it, so set any propagator variable that `$env` lacks to `false`, or the child inherits it. `exec()`,
+`popen()` and `shell_exec()` don't take an environment, so apply the variables yourself: call `putenv()` for each one
+before starting the child, and restore the previous values afterwards.
 
 In the child, extract from `getenv()` at startup:
 
@@ -88,6 +103,8 @@ In the child, extract from `getenv()` at startup:
 $context = TraceContextPropagator::getInstance()->extract(getenv(), EnvironmentGetterSetter::getInstance());
 $scope = $context->activate();
 ```
+
+When an array carrier lacks a key, `get()` reads the process environment, which may still hold a value injected earlier.
 
 Reading from and writing to the environment of the current process is deprecated: version 2.0 will only use the
 carrier.

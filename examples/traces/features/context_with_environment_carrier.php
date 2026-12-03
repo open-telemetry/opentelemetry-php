@@ -23,11 +23,17 @@ $envGetterSetter = EnvironmentGetterSetter::getInstance();
 $isChild = isset($argv[1]) && $argv[1] === 'child';
 
 if (!$isChild) {
+    // Copy the environment once, before injecting, without any inherited propagation variables
+    $baseEnv = getenv();
+    foreach ($propagator->fields() as $field) {
+        unset($baseEnv[preg_replace('/[^A-Z0-9_]/', '_', strtoupper($field))]);
+    }
+
     $span = $tracer->spanBuilder('root')->startSpan();
     $scope = $span->activate();
 
-    // Inject trace context into a copy of the environment
-    $env = getenv();
+    // Inject trace context into a copy of that environment, one for each child process
+    $env = $baseEnv;
     $propagator->inject($env, $envGetterSetter);
 
     // Execute child process with that environment

@@ -315,6 +315,14 @@ class EnvironmentGetterSetterTest extends TestCase
         $this->assertNotContains('0', $keys);
     }
 
+    public function test_keys_skips_array_carrier_value_that_is_not_a_string(): void
+    {
+        $this->setEnvironmentVariable('OTEL_TEST_KEYS_NON_STRING', null);
+        $carrier = ['OTEL_TEST_KEYS_NON_STRING' => 1];
+
+        $this->assertNotContains('OTEL_TEST_KEYS_NON_STRING', (new EnvironmentGetterSetter())->keys($carrier));
+    }
+
     public function test_trace_context_round_trips_through_copy_of_environment(): void
     {
         $this->setEnvironmentVariable('TRACEPARENT', null);
