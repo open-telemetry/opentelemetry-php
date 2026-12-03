@@ -119,6 +119,10 @@ jobs:
           if [ "$GITHUB_EVENT_NAME" = pull_request ]; then
             args+=(--rebuild-only)
           fi
+          # Core's gitsplit workflow tags the release once it merges. Contrib's doesn't yet.
+          if [ "$MONOREPO" = open-telemetry/opentelemetry-php ]; then
+            args+=(--tags-on-merge)
+          fi
           # Dispatch already needs write access
           if [ "$GITHUB_EVENT_NAME" != workflow_dispatch ]; then
             args+=("--sender=$SENDER")
