@@ -226,6 +226,8 @@ class LogsExporterFactoryTest extends TestCase
             'general' => [[Variables::OTEL_EXPORTER_OTLP_TIMEOUT => '2000'], 2.0],
             'signal-specific' => [[Variables::OTEL_EXPORTER_OTLP_LOGS_TIMEOUT => '3000', Variables::OTEL_EXPORTER_OTLP_TIMEOUT => '2000'], 3.0],
             'invalid signal-specific falls back to general' => [[Variables::OTEL_EXPORTER_OTLP_LOGS_TIMEOUT => 'abc', Variables::OTEL_EXPORTER_OTLP_TIMEOUT => '2000'], 2.0],
+            'negative signal-specific falls back to general' => [[Variables::OTEL_EXPORTER_OTLP_LOGS_TIMEOUT => '-1', Variables::OTEL_EXPORTER_OTLP_TIMEOUT => '2000'], 2.0],
+            'zero means no limit' => [[Variables::OTEL_EXPORTER_OTLP_TIMEOUT => '0'], 0.0],
         ];
     }
 }
