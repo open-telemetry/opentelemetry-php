@@ -12,6 +12,8 @@ upgraders can check them in one place.
   subclasses the `protected static` log helpers from `LogsMessagesTrait`. `logDebug()` to `logError()` are now private
   instance methods, so a subclass that calls them gets an error, and one that redeclares them is no longer called. A
   subclass that logs can use `LogsMessagesTrait` itself ([#2155], [#2160]).
+- Requires `open-telemetry/api` 1.14, for `Configurator::withConfigProvider()` and the new
+  `ConfigProviderInterface::getInstrumentationConfig()` signature ([#2152]).
 
 ### Added
 
@@ -24,6 +26,11 @@ upgraders can check them in one place.
 - `PsrTransport`, `PsrTransportFactory`, `ConsoleSpanExporter` and `ConsoleMetricExporter` accept a PSR-3 logger
   for their internal messages. Without one, messages still go to the global internal logger and its level
   ([#2160]).
+- `ConfigProvider`, `SdkBuilder::setConfigProvider()` and `Sdk::getConfigProvider()`, experimental.
+  `buildAndRegisterGlobal()` registers the provider, so `Globals::configProvider()` returns it ([#2152]).
+- The SDK autoloader registers a `ConfigProvider` holding the same instrumentation configuration it passes to
+  `Instrumentation::register()`, whether configured from `OTEL_CONFIG_FILE` or from environment variables, and also
+  when `OTEL_SDK_DISABLED` is set ([#2152]).
 
 ### Fixed
 
@@ -262,6 +269,7 @@ See the [GitHub releases](https://github.com/opentelemetry-php/sdk/releases).
 [#2142]: https://github.com/open-telemetry/opentelemetry-php/pull/2142
 [#2144]: https://github.com/open-telemetry/opentelemetry-php/pull/2144
 [#2145]: https://github.com/open-telemetry/opentelemetry-php/pull/2145
+[#2152]: https://github.com/open-telemetry/opentelemetry-php/pull/2152
 [#2154]: https://github.com/open-telemetry/opentelemetry-php/pull/2154
 [#2155]: https://github.com/open-telemetry/opentelemetry-php/pull/2155
 [#2160]: https://github.com/open-telemetry/opentelemetry-php/pull/2160

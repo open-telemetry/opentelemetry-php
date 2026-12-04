@@ -11,10 +11,19 @@ error straight away, with no deprecation step.
 
 ### Breaking changes
 
+- `ConfigProvider` is removed, and nothing is registered through SPI under `ConfigProviderInterface`. Use
+  `Globals::configProvider()` to read the configuration the SDK was built from ([#2152]).
 - Requires `open-telemetry/sdk` 1.19, for the tracer provider's and the console exporters' loggers ([#2155],
   [#2160]).
 - Conflicts with `open-telemetry/exporter-otlp` below 1.7, whose exporters don't accept a logger. Upgrade it with
   this package ([#2160]).
+
+### Added
+
+- `Configuration::create()` gives the builder a config provider for the document's `instrumentation/development`
+  node, so `buildAndRegisterGlobal()` registers it with `Globals`. The node is processed when the provider is first
+  read. If it is invalid, the provider returns an empty configuration and logs a warning, which honours the
+  configured `log_level` ([#2152]).
 
 ### Changed
 
@@ -225,5 +234,6 @@ See the [GitHub releases](https://github.com/opentelemetry-php/config-sdk/releas
 [#2116]: https://github.com/open-telemetry/opentelemetry-php/pull/2116
 [#2145]: https://github.com/open-telemetry/opentelemetry-php/pull/2145
 [#2151]: https://github.com/open-telemetry/opentelemetry-php/pull/2151
+[#2152]: https://github.com/open-telemetry/opentelemetry-php/pull/2152
 [#2155]: https://github.com/open-telemetry/opentelemetry-php/pull/2155
 [#2160]: https://github.com/open-telemetry/opentelemetry-php/pull/2160
