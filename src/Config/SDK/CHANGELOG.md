@@ -9,6 +9,8 @@ error straight away, with no deprecation step.
 
 ## Unreleased
 
+## 0.12.0 - 2026-12-04
+
 ### Breaking changes
 
 - Requires `open-telemetry/sdk` 1.19, for the tracer provider's and the console exporters' loggers ([#2155],

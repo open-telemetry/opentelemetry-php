@@ -6,6 +6,8 @@ upgraders can check them in one place.
 
 ## Unreleased
 
+## 1.7.0 - 2026-12-04
+
 ### Breaking changes
 
 - Requires `open-telemetry/sdk` 1.19 ([#2144]).

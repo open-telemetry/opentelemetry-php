@@ -6,6 +6,8 @@ upgraders can check them in one place.
 
 ## Unreleased
 
+## 1.7.0 - 2026-12-04
+
 ### Changed
 
 - `EnvironmentGetterSetter` uses an array carrier. `set()` writes the value to it under the normalized
