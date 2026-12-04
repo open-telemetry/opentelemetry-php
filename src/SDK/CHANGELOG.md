@@ -6,6 +6,8 @@ upgraders can check them in one place.
 
 ## Unreleased
 
+## 1.19.0 - 2026-12-04
+
 ### Breaking changes
 
 - `BatchSpanProcessor`, `SimpleSpanProcessor`, `ConsoleSpanExporter` and `ConsoleMetricExporter` no longer give
