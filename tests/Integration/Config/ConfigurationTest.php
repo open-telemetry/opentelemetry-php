@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace OpenTelemetry\Tests\Integration\Config;
 
+use InvalidArgumentException;
 use Nevay\SPI\ServiceLoader;
 use OpenTelemetry\API\Baggage\Propagation\BaggagePropagator;
 use OpenTelemetry\API\Baggage\Propagation\Config\TextMapPropagatorBaggage;
@@ -24,6 +25,7 @@ use OpenTelemetry\Config\SDK\ComponentProvider\Metrics\MetricReaderPeriodic;
 use OpenTelemetry\Config\SDK\ComponentProvider\OpenTelemetrySdk;
 use OpenTelemetry\Config\SDK\ComponentProvider\OutputStreamParser;
 use OpenTelemetry\Config\SDK\ComponentProvider\Trace\SpanExporterConsole;
+use OpenTelemetry\Config\SDK\ComponentProvider\Trace\SpanExporterOtlpHttp;
 use OpenTelemetry\Config\SDK\ComponentProvider\Trace\SpanProcessorBatch;
 use OpenTelemetry\Config\SDK\ComponentProvider\Trace\SpanProcessorSimple;
 use OpenTelemetry\Config\SDK\Configuration;
@@ -40,6 +42,8 @@ use OpenTelemetry\Extension\Propagator\B3\B3Propagator;
 use OpenTelemetry\Extension\Propagator\B3\Config\TextMapPropagatorB3;
 use OpenTelemetry\Extension\Propagator\B3\Config\TextMapPropagatorB3Multi;
 use OpenTelemetry\SDK\Common\Attribute\Attributes;
+use OpenTelemetry\SDK\Common\Http\Psr\Client\Discovery;
+use OpenTelemetry\SDK\Common\Http\Psr\Client\Discovery\DiscoveryInterface;
 use OpenTelemetry\SDK\Common\Instrumentation\InstrumentationScope;
 use OpenTelemetry\SDK\Logs\EventLoggerProvider;
 use OpenTelemetry\SDK\Logs\LoggerProvider;
@@ -80,6 +84,7 @@ use PHPUnit\Framework\Attributes\PreserveGlobalState;
 use PHPUnit\Framework\Attributes\RequiresPhpExtension;
 use PHPUnit\Framework\Attributes\RunInSeparateProcess;
 use PHPUnit\Framework\TestCase;
+use Psr\Http\Client\ClientInterface;
 use Psr\Log\LoggerInterface;
 use Psr\Log\LogLevel;
 use Psr\Log\NullLogger;
@@ -568,6 +573,57 @@ final class ConfigurationTest extends TestCase
     {
         yield 'simple' => ['simple'];
         yield 'batch' => ['batch'];
+    }
+
+    /**
+     * @param 'debug'|'error' $globalLevel
+     */
+    #[DataProvider('otlpHttpLogLevelProvider')]
+    public function test_otlp_http_transport_honours_log_level(string $logLevel, string $globalLevel, int $expected): void
+    {
+        $discoverer = $this->createMock(DiscoveryInterface::class);
+        $discoverer->method('available')->willReturn(true);
+        $discoverer->method('create')->willReturnCallback(
+            fn (array $options): ClientInterface => isset($options['cafile'])
+                ? throw new InvalidArgumentException('unsupported option')
+                : $this->createStub(ClientInterface::class),
+        );
+        Discovery::setDiscoverers([$discoverer]);
+
+        $messages = [];
+        $logWriter = $this->createMock(LogWriterInterface::class);
+        $logWriter->method('write')->willReturnCallback(
+            static function (mixed $level, string $message) use (&$messages): void {
+                $messages[] = $message;
+            },
+        );
+
+        try {
+            Logging::setLogWriter($logWriter);
+            Logging::setLogLevel($globalLevel);
+            $factory = new ConfigurationFactory([new SpanProcessorSimple(), new SpanExporterOtlpHttp()], new OpenTelemetrySdk(), new EnvSourceReader([]));
+            $factory->process([Yaml::parse(<<<YAML
+                file_format: "1.0"
+                log_level: $logLevel
+                tracer_provider:
+                  processors:
+                  - simple:
+                      exporter:
+                        otlp_http:
+                          tls:
+                            ca_file: /ca.pem
+                YAML)])->create(new Context())->build();
+        } finally {
+            Logging::reset();
+        }
+
+        $this->assertCount($expected, array_filter($messages, static fn (string $message): bool => str_contains($message, 'HTTP client rejected TLS options')));
+    }
+
+    public static function otlpHttpLogLevelProvider(): iterable
+    {
+        yield 'configured level lets the warning through' => ['warn', LogLevel::ERROR, 1];
+        yield 'configured level filters the warning' => ['error', LogLevel::DEBUG, 0];
     }
 
     private static function instrumentationFactory(): ConfigurationFactory
