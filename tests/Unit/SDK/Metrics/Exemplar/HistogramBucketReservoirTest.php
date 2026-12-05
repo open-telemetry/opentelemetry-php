@@ -28,4 +28,20 @@ final class HistogramBucketReservoirTest extends TestCase
             ],
         ], Exemplar::groupByIndex($reservoir->collect([0 => Attributes::create([])])));
     }
+
+    public function test_reservoir_keeps_series_apart_in_the_same_bucket(): void
+    {
+        $reservoir = new HistogramBucketReservoir([0]);
+        $reservoir->offer(0, 5, Attributes::create([]), Context::getRoot(), 7);
+        $reservoir->offer(1, 6, Attributes::create([]), Context::getRoot(), 8);
+
+        $this->assertEquals([
+            0 => [
+                new Exemplar(0, 5, 7, Attributes::create([]), null, null),
+            ],
+            1 => [
+                new Exemplar(1, 6, 8, Attributes::create([]), null, null),
+            ],
+        ], Exemplar::groupByIndex($reservoir->collect([0 => Attributes::create([]), 1 => Attributes::create([])])));
+    }
 }

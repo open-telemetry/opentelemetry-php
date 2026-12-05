@@ -12,19 +12,21 @@ final class FixedSizeReservoir implements ExemplarReservoirInterface
 {
     private readonly BucketStorage $storage;
     private readonly int $size;
-    private int $measurements = 0;
+    /** @var array<int|string, int> */
+    private array $measurements = [];
 
-    public function __construct(int $size = 4)
+    public function __construct(int $size = 1)
     {
-        $this->storage = new BucketStorage($size);
+        $this->storage = new BucketStorage();
         $this->size = $size;
     }
 
     #[\Override]
     public function offer($index, $value, AttributesInterface $attributes, ContextInterface $context, int $timestamp): void
     {
-        $bucket = random_int(0, $this->measurements);
-        $this->measurements++;
+        $measurements = $this->measurements[$index] ?? 0;
+        $bucket = $measurements < $this->size ? $measurements : random_int(0, $measurements);
+        $this->measurements[$index] = $measurements + 1;
         if ($bucket < $this->size) {
             $this->storage->store($bucket, $index, $value, $attributes, $context, $timestamp);
         }
@@ -33,7 +35,7 @@ final class FixedSizeReservoir implements ExemplarReservoirInterface
     #[\Override]
     public function collect(array $dataPointAttributes): array
     {
-        $this->measurements = 0;
+        $this->measurements = [];
 
         return $this->storage->collect($dataPointAttributes);
     }
