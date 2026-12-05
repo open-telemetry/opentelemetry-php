@@ -27,6 +27,11 @@ upgraders can check them in one place.
   reports that it would drop the record. The batch, simple, multi and noop processors implement it. The interface is
   experimental ([#2131]).
 
+### Changed
+
+- `FixedSizeReservoir` keeps 1 exemplar per series by default instead of 4, as the spec recommends when there are no
+  threads to size it by ([#2180]).
+
 ### Fixed
 
 - An integer `OTEL_*` value below 0 or above 2147483647, such as `OTEL_BSP_SCHEDULE_DELAY=-1`, and a queue or batch
@@ -38,6 +43,9 @@ upgraders can check them in one place.
 - The deprecated `EventLogger` sets the event name of the record, as well as the `event.name` attribute ([#2131]).
 - `ReadWriteLogRecord::setContext()` changes the trace id, span id and trace flags of the record. A processor that
   set the context used to leave them unchanged ([#2131]).
+- Each series of a metric stream keeps its own exemplars. They shared one reservoir, so one series' measurements
+  replaced another's exemplars, and a histogram could export an exemplar for only one of its series. A fixed-size
+  reservoir also fills its empty slots before it starts sampling ([#2180]).
 
 ## 1.19.0 - 2026-12-04
 
@@ -304,4 +312,5 @@ See the [GitHub releases](https://github.com/opentelemetry-php/sdk/releases).
 [#2160]: https://github.com/open-telemetry/opentelemetry-php/pull/2160
 [#2163]: https://github.com/open-telemetry/opentelemetry-php/pull/2163
 [#2171]: https://github.com/open-telemetry/opentelemetry-php/pull/2171
+[#2180]: https://github.com/open-telemetry/opentelemetry-php/pull/2180
 [GHSA-fc6f-cp96-6g5w]: https://github.com/open-telemetry/opentelemetry-php/security/advisories/GHSA-fc6f-cp96-6g5w
