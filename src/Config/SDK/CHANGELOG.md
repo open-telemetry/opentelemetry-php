@@ -13,6 +13,19 @@ error straight away, with no deprecation step.
 
 - `ConfigProvider` is removed, and nothing is registered through SPI under `ConfigProviderInterface`. Use
   `Globals::configProvider()` to read the configuration the SDK was built from ([#2152]).
+- Conflicts with `open-telemetry/exporter-otlp` below 1.8, whose `OtlpHttpTransportFactory` has no `withLogger()`.
+  Upgrade it with this package ([#2179]).
+
+### Changed
+
+- The internal messages of the HTTP transport that `otlp_http` uses honour the configured `log_level`. They used to
+  follow the global log level. A custom transport factory registered for `http` is used as it is, and keeps the
+  global log level ([#2179]).
+
+## 0.12.0 - 2026-12-04
+
+### Breaking changes
+
 - Requires `open-telemetry/sdk` 1.19, for the tracer provider's and the console exporters' loggers ([#2155],
   [#2160]).
 - Conflicts with `open-telemetry/exporter-otlp` below 1.7, whose exporters don't accept a logger. Upgrade it with
@@ -237,3 +250,4 @@ See the [GitHub releases](https://github.com/opentelemetry-php/config-sdk/releas
 [#2152]: https://github.com/open-telemetry/opentelemetry-php/pull/2152
 [#2155]: https://github.com/open-telemetry/opentelemetry-php/pull/2155
 [#2160]: https://github.com/open-telemetry/opentelemetry-php/pull/2160
+[#2179]: https://github.com/open-telemetry/opentelemetry-php/pull/2179
