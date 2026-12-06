@@ -184,4 +184,11 @@ final class InstrumentationTest extends TestCase
 
         $this->assertSame($configProvider, Globals::configProvider());
     }
+
+    public function test_initializer_clearing_config_provider_returns_noop(): void
+    {
+        Globals::registerInitializer(fn (Configurator $configurator) => $configurator->withConfigProvider(null));
+
+        $this->assertInstanceOf(NoopConfigProvider::class, Globals::configProvider());
+    }
 }
