@@ -222,8 +222,8 @@ The Release approval check blocks a merge only once it is a required status chec
 repository administrator sets. It is skipped on other pull requests, which counts as passing.
 Contrib has no copy of the check yet, as a workflow here can't see contrib's pull requests.
 
-The tag job runs in the monorepo's `release` environment. A repository administrator creates it
-under Settings, Environments, with:
+The tag job runs in the monorepo's `release` environment. Core and contrib each have one, which a
+repository administrator set up under Settings, Environments, with:
 
 - Required reviewers: the maintainers who may approve a tag. Leave Prevent self-review off, so the
   maintainer who merged can approve.
