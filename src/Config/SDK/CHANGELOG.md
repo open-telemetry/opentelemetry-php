@@ -13,8 +13,17 @@ error straight away, with no deprecation step.
 
 - `ConfigProvider` is removed, and nothing is registered through SPI under `ConfigProviderInterface`. Use
   `Globals::configProvider()` to read the configuration the SDK was built from ([#2152]).
+- Requires `open-telemetry/api` 1.14, for the new `ConfigProviderInterface::getInstrumentationConfig()` signature
+  ([#2152]).
 - Conflicts with `open-telemetry/exporter-otlp` below 1.8, whose `OtlpHttpTransportFactory` has no `withLogger()`.
   Upgrade it with this package ([#2179]).
+
+### Added
+
+- `Configuration::create()` gives the builder a config provider for the document's `instrumentation/development`
+  node, so `buildAndRegisterGlobal()` registers it with `Globals`. The node is processed when the provider is first
+  read. If it is invalid, the provider returns an empty configuration and logs a warning, which honours the
+  configured `log_level` ([#2152]).
 
 ### Changed
 
@@ -30,13 +39,6 @@ error straight away, with no deprecation step.
   [#2160]).
 - Conflicts with `open-telemetry/exporter-otlp` below 1.7, whose exporters don't accept a logger. Upgrade it with
   this package ([#2160]).
-
-### Added
-
-- `Configuration::create()` gives the builder a config provider for the document's `instrumentation/development`
-  node, so `buildAndRegisterGlobal()` registers it with `Globals`. The node is processed when the provider is first
-  read. If it is invalid, the provider returns an empty configuration and logs a warning, which honours the
-  configured `log_level` ([#2152]).
 
 ### Changed
 
