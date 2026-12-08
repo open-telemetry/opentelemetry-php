@@ -15,6 +15,7 @@ error straight away, with no deprecation step.
   `Globals::configProvider()` to read the configuration the SDK was built from ([#2152]).
 - Requires `open-telemetry/api` 1.14, for the new `ConfigProviderInterface::getInstrumentationConfig()` signature
   ([#2152]).
+- Requires `open-telemetry/sdk` 1.20, for `SdkBuilder::setConfigProvider()` ([#2152]).
 - Conflicts with `open-telemetry/exporter-otlp` below 1.8, whose `OtlpHttpTransportFactory` has no `withLogger()`.
   Upgrade it with this package ([#2179]).
 
