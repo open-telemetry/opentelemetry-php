@@ -12,6 +12,10 @@ on:
 permissions:
   contents: read
 
+env:
+  # renovate: datasource=packagist depName=open-telemetry/dev-tools
+  DEV_TOOLS_VERSION: '0.4'
+
 jobs:
   gitsplit:
     runs-on: ubuntu-latest
@@ -86,7 +90,7 @@ jobs:
 
       - name: Install dev-tools
         if: steps.pr.outputs.number
-        run: composer create-project --no-dev --prefer-dist --no-progress open-telemetry/dev-tools "$RUNNER_TEMP/dev-tools" dev-main
+        run: composer create-project --no-dev --prefer-dist --no-progress open-telemetry/dev-tools "$RUNNER_TEMP/dev-tools" "$DEV_TOOLS_VERSION"
 
       # The JSON is printed however the run ends. A dry run reads only public data.
       - name: List the releases
@@ -170,7 +174,7 @@ jobs:
         run: composer install --no-dev --prefer-dist --no-progress --no-plugins --ignore-platform-req=ext-grpc
 
       - name: Install dev-tools
-        run: composer create-project --no-dev --prefer-dist --no-progress open-telemetry/dev-tools "$RUNNER_TEMP/dev-tools" dev-main
+        run: composer create-project --no-dev --prefer-dist --no-progress open-telemetry/dev-tools "$RUNNER_TEMP/dev-tools" "$DEV_TOOLS_VERSION"
 
       - name: List the split repositories
         id: splits
@@ -181,8 +185,8 @@ jobs:
 
       # The key is a secret of the release environment, so only an approved run on main can read it.
       # release:run is given only the token, which can do no more than create releases on the splits.
-      # But the runner holds the key for the rest of the job, where the unpinned dev-tools and
-      # dependencies installed above could read it.
+      # But the runner holds the key for the rest of the job, where the dependencies installed above,
+      # which no lock file pins, could read it.
       - uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
         id: app-token
         with:

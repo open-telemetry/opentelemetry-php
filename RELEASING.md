@@ -245,5 +245,5 @@ the split repositories, which it reads from `.gitsplit.yml`. The app is installe
 repository in the organization, so a new split needs nothing more.
 
 The key itself can do more than the token, and the runner holds it for the rest of the job. The job
-installs dev-tools from `dev-main` and the monorepo's dependencies without a lock file, so a
+installs a tagged dev-tools, but neither its dependencies nor the monorepo's have a lock file, so a
 compromised package could read the key.
