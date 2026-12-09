@@ -411,6 +411,17 @@ class HttpBodyCaptureTest extends TestCase
         HttpBodyCapture::captureRequestBody($span, self::request('hello', 'text/plain'));
     }
 
+    public function test_capture_request_body_sets_nothing_for_negative_limit(): void
+    {
+        $this->setEnvironmentVariable(Variables::OTEL_PHP_INSTRUMENTATION_HTTP_SERVER_CAPTURE_REQUEST_BODY, 'true');
+        $this->setEnvironmentVariable(Variables::OTEL_PHP_INSTRUMENTATION_HTTP_SERVER_CAPTURE_REQUEST_BODY_MAX_SIZE, '-1');
+        $span = $this->createMock(SpanInterface::class);
+        $span->method('isRecording')->willReturn(true);
+        $span->expects($this->never())->method('setAttribute');
+
+        HttpBodyCapture::captureRequestBody($span, self::request('hello', 'text/plain'));
+    }
+
     public function test_capture_request_body_sets_nothing_for_binary_body(): void
     {
         $this->setEnvironmentVariable(Variables::OTEL_PHP_INSTRUMENTATION_HTTP_SERVER_CAPTURE_REQUEST_BODY, 'true');
