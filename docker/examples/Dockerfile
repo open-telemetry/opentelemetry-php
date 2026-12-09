@@ -14,7 +14,7 @@ RUN set -eux; \
 
 ARG EXT_INSTALL
 ARG EXT_ENABLE=''
-RUN --mount=from=mlocati/php-extension-installer,dst=/build/extension-installer,src=/usr/bin/install-php-extensions \
+RUN --mount=from=mlocati/php-extension-installer@sha256:584fcc217b94a10187367552f6571cd8680ee4bf22bd752f1087a7d55e35e7de,dst=/build/extension-installer,src=/usr/bin/install-php-extensions \
     set -eux; \
     /build/extension-installer \
         opcache \
