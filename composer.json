@@ -31,7 +31,8 @@
             "php-http/discovery": true,
             "symfony/runtime": true,
             "tbachert/spi": true
-        }
+        },
+        "lock": false
     },
     "authors": [
         {
@@ -179,6 +180,8 @@
 
                 "OpenTelemetry\\Config\\SDK\\ComponentProvider\\Distribution\\DistributionConfigurationSdk",
 
+                "OpenTelemetry\\SDK\\Trace\\AutoRootSpan\\ComponentProvider",
+
                 "OpenTelemetry\\Example\\ExampleConfigProvider",
 
                 "OpenTelemetry\\Tests\\Integration\\Config\\ComponentProvider\\Detector\\Container",
@@ -198,12 +201,15 @@
 
                 "OpenTelemetry\\SDK\\ConfigEnv\\Distribution\\DistributionConfigurationSdk",
 
+                "OpenTelemetry\\SDK\\Trace\\AutoRootSpan\\EnvComponentLoader",
+
                 "OpenTelemetry\\Example\\ExampleConfigLoader"
             ],
             "OpenTelemetry\\API\\Instrumentation\\AutoInstrumentation\\HookManagerInterface": [
               "OpenTelemetry\\API\\Instrumentation\\AutoInstrumentation\\ExtensionHookManager"
             ],
             "OpenTelemetry\\API\\Instrumentation\\AutoInstrumentation\\Instrumentation": [
+                "OpenTelemetry\\SDK\\Trace\\AutoRootSpan\\AutoRootSpanInstrumentation",
                 "OpenTelemetry\\Example\\ExampleInstrumentation"
             ],
             "OpenTelemetry\\SDK\\Common\\Configuration\\Resolver\\ResolverInterface": [
