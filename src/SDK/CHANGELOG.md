@@ -44,7 +44,7 @@ upgraders can check them in one place.
   them, counts and attributes change: a drop because the queue is full has `error.type` `queue_full` instead of
   `_OTHER`; `processed` counts a batch when it is passed to the exporter, without `error.type` even if the export
   fails; and `exported` has `error.type` `_OTHER` when the export returns `false`, which counted as a success
-  ([#2166]).
+  ([#2175]).
 
 ## 1.18.0 - 2026-11-26
 
@@ -266,5 +266,5 @@ See the [GitHub releases](https://github.com/opentelemetry-php/sdk/releases).
 [#2154]: https://github.com/open-telemetry/opentelemetry-php/pull/2154
 [#2155]: https://github.com/open-telemetry/opentelemetry-php/pull/2155
 [#2160]: https://github.com/open-telemetry/opentelemetry-php/pull/2160
-[#2166]: https://github.com/open-telemetry/opentelemetry-php/issues/2166
+[#2175]: https://github.com/open-telemetry/opentelemetry-php/pull/2175
 [GHSA-fc6f-cp96-6g5w]: https://github.com/open-telemetry/opentelemetry-php/security/advisories/GHSA-fc6f-cp96-6g5w
