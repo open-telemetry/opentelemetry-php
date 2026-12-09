@@ -19,6 +19,12 @@ upgraders can check them in one place.
   `Instrumentation::register()`, whether configured from `OTEL_CONFIG_FILE` or from environment variables, and also
   when `OTEL_SDK_DISABLED` is set ([#2152]).
 
+### Fixed
+
+- An integer `OTEL_*` value below 0 or above 2147483647, such as `OTEL_BSP_SCHEDULE_DELAY=-1`, and a queue or batch
+  size of 0 for the batch span and log record processors, log a warning and are ignored, so the default is used. They
+  were passed through, and the batch processors aborted SDK initialization ([#2163]).
+
 ## 1.19.0 - 2026-12-04
 
 ### Breaking changes
@@ -281,5 +287,6 @@ See the [GitHub releases](https://github.com/opentelemetry-php/sdk/releases).
 [#2154]: https://github.com/open-telemetry/opentelemetry-php/pull/2154
 [#2155]: https://github.com/open-telemetry/opentelemetry-php/pull/2155
 [#2160]: https://github.com/open-telemetry/opentelemetry-php/pull/2160
+[#2163]: https://github.com/open-telemetry/opentelemetry-php/pull/2163
 [#2171]: https://github.com/open-telemetry/opentelemetry-php/pull/2171
 [GHSA-fc6f-cp96-6g5w]: https://github.com/open-telemetry/opentelemetry-php/security/advisories/GHSA-fc6f-cp96-6g5w
