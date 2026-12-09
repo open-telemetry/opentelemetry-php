@@ -11,8 +11,20 @@ error straight away, with no deprecation step.
 
 ### Breaking changes
 
+- `ConfigProvider` is removed, and nothing is registered through SPI under `ConfigProviderInterface`. Use
+  `Globals::configProvider()` to read the configuration the SDK was built from ([#2152]).
+- Requires `open-telemetry/api` 1.14, for the new `ConfigProviderInterface::getInstrumentationConfig()` signature
+  ([#2152]).
+- Requires `open-telemetry/sdk` 1.20, for `SdkBuilder::setConfigProvider()` ([#2152]).
 - Conflicts with `open-telemetry/exporter-otlp` below 1.8, whose `OtlpHttpTransportFactory` has no `withLogger()`.
   Upgrade it with this package ([#2179]).
+
+### Added
+
+- `Configuration::create()` gives the builder a config provider for the document's `instrumentation/development`
+  node, so `buildAndRegisterGlobal()` registers it with `Globals`. The node is processed when the provider is first
+  read. If it is invalid, the provider returns an empty configuration and logs a warning, which honours the
+  configured `log_level` ([#2152]).
 
 ### Changed
 
@@ -238,6 +250,7 @@ See the [GitHub releases](https://github.com/opentelemetry-php/config-sdk/releas
 [#2116]: https://github.com/open-telemetry/opentelemetry-php/pull/2116
 [#2145]: https://github.com/open-telemetry/opentelemetry-php/pull/2145
 [#2151]: https://github.com/open-telemetry/opentelemetry-php/pull/2151
+[#2152]: https://github.com/open-telemetry/opentelemetry-php/pull/2152
 [#2155]: https://github.com/open-telemetry/opentelemetry-php/pull/2155
 [#2160]: https://github.com/open-telemetry/opentelemetry-php/pull/2160
 [#2179]: https://github.com/open-telemetry/opentelemetry-php/pull/2179

@@ -6,6 +6,19 @@ upgraders can check them in one place.
 
 ## Unreleased
 
+### Breaking changes
+
+- Requires `open-telemetry/api` 1.14, for `Configurator::withConfigProvider()` and the new
+  `ConfigProviderInterface::getInstrumentationConfig()` signature ([#2152]).
+
+### Added
+
+- `ConfigProvider`, `SdkBuilder::setConfigProvider()` and `Sdk::getConfigProvider()`, experimental.
+  `buildAndRegisterGlobal()` registers the provider, so `Globals::configProvider()` returns it ([#2152]).
+- The SDK autoloader registers a `ConfigProvider` holding the same instrumentation configuration it passes to
+  `Instrumentation::register()`, whether configured from `OTEL_CONFIG_FILE` or from environment variables, and also
+  when `OTEL_SDK_DISABLED` is set ([#2152]).
+
 ### Fixed
 
 - An integer `OTEL_*` value below 0 or above 2147483647, such as `OTEL_BSP_SCHEDULE_DELAY=-1`, and a queue or batch
@@ -270,6 +283,7 @@ See the [GitHub releases](https://github.com/opentelemetry-php/sdk/releases).
 [#2142]: https://github.com/open-telemetry/opentelemetry-php/pull/2142
 [#2144]: https://github.com/open-telemetry/opentelemetry-php/pull/2144
 [#2145]: https://github.com/open-telemetry/opentelemetry-php/pull/2145
+[#2152]: https://github.com/open-telemetry/opentelemetry-php/pull/2152
 [#2154]: https://github.com/open-telemetry/opentelemetry-php/pull/2154
 [#2155]: https://github.com/open-telemetry/opentelemetry-php/pull/2155
 [#2160]: https://github.com/open-telemetry/opentelemetry-php/pull/2160
