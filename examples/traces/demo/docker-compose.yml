@@ -41,18 +41,18 @@ services:
       OTEL_SERVICE_NAME: service-three
 
   collector:
-    image: otel/opentelemetry-collector-contrib
+    image: otel/opentelemetry-collector-contrib:1.66.0
     volumes:
       - './collector:/etc/otel'
     ports:
       - '4317:4317'
 
   zipkin:
-    image: openzipkin/zipkin-slim
+    image: openzipkin/zipkin-slim:3.6.1
     ports:
       - '9411:9411'
 
   jaeger:
-    image: jaegertracing/jaeger:latest
+    image: jaegertracing/jaeger:2.23.0
     ports:
       - "16686:16686"
