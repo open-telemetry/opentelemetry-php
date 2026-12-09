@@ -72,12 +72,14 @@ jobs:
       contents: read
       issues: write # to untick the box on the dashboard issue
     steps:
-      # Without ref, checking out this repository on pull_request takes the pull request's merge ref
+      # Without ref, checking out this repository on pull_request takes the pull request's merge ref.
+      # release:prep reads the full history to find the pull request that added each changelog fragment.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: open-telemetry/${{ matrix.monorepo }}
           ref: main
           path: monorepo
+          fetch-depth: 0
           persist-credentials: false
 
       - name: Setup PHP

@@ -62,6 +62,7 @@ make deptrac        # Check architectural layer dependencies
 make phan           # Phan static analysis
 make psalm          # Psalm static analysis
 make phpstan        # PHPStan static analysis
+make changelog      # Check changelog fragments since origin/main
 make all            # Full CI suite (run before submitting PRs)
 make all-lowest     # Same but with lowest dependency versions
 ```
@@ -156,20 +157,37 @@ Files marked "DO NOT EDIT" are generated. Don't edit them by hand:
 
 ## Changelogs
 
-Each split package has a `CHANGELOG.md` in its directory. When a change affects a package's users, add an entry
-under `Unreleased` in that package's changelog, in the same PR. Follow the existing sections and end each entry with
-the PR link. A change to several packages gets an entry in each. A semconv or protobuf regeneration gets one line
-naming the new upstream version.
+Each split package has a `CHANGELOG.md` in its directory, but PRs don't edit it. When a change affects a package's
+users, add a changelog fragment to that package's `.changelog/` directory, in the same PR, named after the branch:
+`src/SDK/.changelog/psr3-logger.md`. A fragment holds the `###` sections and `- ` entries that would go under
+`Unreleased`, with no PR link:
 
-A release can land while a PR is open. It renames `Unreleased` to the version, and a rebase leaves the entry in that
-released section without a conflict. After rebasing, check that each entry is still under `Unreleased`.
+```markdown
+### Breaking changes
+
+- `MeterProviderBuilder::setLogger()` replaces `setErrorHandler()`.
+
+### Added
+
+- `MeterProvider` and `Meter` accept a PSR-3 logger for the SDK's internal errors.
+```
+
+The sections are `Breaking changes`, `Added`, `Changed`, `Deprecated`, `Removed`, `Fixed` and `Security`, each at most
+once and not empty. A change to several packages gets a fragment in each. A semconv or protobuf regeneration gets one
+line naming the new upstream version.
 
 Write for someone upgrading: what changed for them and what they must do. Put anything that can break code or
 configuration under `Breaking changes`, including a raised PHP or dependency minimum. Skip tests, CI, tooling and
 internal refactoring.
 
-`script/check_changelog.sh` lists the packages changed since `origin/main` whose changelogs didn't change. CI runs it
-on pull requests, unless the PR has the `skip-changelog` label.
+At release, `release:prep` moves each package's fragments into its `CHANGELOG.md` with the PR links, and deletes them.
+Entries already under `Unreleased` stay there and are released with them. Don't add or reword entries in a
+`CHANGELOG.md`, as the check fails it. A deliberate correction, such as a typo, needs the `skip-changelog` label.
+
+`make changelog` runs dev-tools' `changelog:check` on the changes since `origin/main`. CI runs the same check on pull
+requests, unless the PR has the `skip-changelog` label. It fails a package whose source changed without a fragment, a fragment
+that doesn't parse, and a new fragment in a package whose `.gitattributes` lacks `/.changelog export-ignore`. A new
+split package needs that line.
 
 ## CI Requirements
 
