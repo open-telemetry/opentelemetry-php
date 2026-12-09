@@ -95,9 +95,10 @@ workflow needs write access to core.
 
 The workflow runs `release:prep` on `main`. It moves each package's changelog fragments into its
 `CHANGELOG.md`, with a link to the pull request that added each one, and deletes them. Then it dates
-each changelog section and moves the branch aliases. It commits the result as `otelbot-php[bot]` to the branch `otelbot/release`, and opens a pull
-request in the monorepo. Contrib's pull request is in contrib. If one is already open, it is rebuilt
-instead. When there is nothing left to release, the open pull request is closed.
+each changelog section and moves the branch aliases. It commits the result as `otelbot-php[bot]` to
+the branch `otelbot/release`, and opens a pull request in the monorepo. Contrib's pull request is in
+contrib. If one is already open, it is rebuilt instead. When there is nothing left to release, the
+open pull request is closed.
 
 The description shows the versions, the tag order and the warnings. Review it, and the changelogs in
 the diff, as you would any release. An entry with no link came from a fragment whose pull request

@@ -17,11 +17,11 @@ on:
 permissions:
   contents: read
 
-# Two runs at once could both find an issue missing, and open it twice
 env:
   # renovate: datasource=packagist depName=open-telemetry/dev-tools
   DEV_TOOLS_VERSION: '0.4'
 
+# Two runs at once could both find an issue missing, and open it twice
 concurrency:
   group: ${{ github.workflow }}
   cancel-in-progress: false

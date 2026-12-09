@@ -185,9 +185,9 @@ Entries already under `Unreleased` stay there and are released with them. Don't 
 `CHANGELOG.md`, as the check fails it. A deliberate correction, such as a typo, needs the `skip-changelog` label.
 
 `make changelog` runs dev-tools' `changelog:check` on the changes since `origin/main`. CI runs the same check on pull
-requests, unless the PR has the `skip-changelog` label. It fails a package whose source changed without a fragment, a fragment
-that doesn't parse, and a new fragment in a package whose `.gitattributes` lacks `/.changelog export-ignore`. A new
-split package needs that line.
+requests, unless the PR has the `skip-changelog` label. It fails a package whose source changed without a fragment, a
+fragment that doesn't parse, and a new fragment in a package whose `.gitattributes` lacks `/.changelog export-ignore`.
+A new split package needs that line.
 
 ## CI Requirements
 
