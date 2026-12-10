@@ -19,6 +19,13 @@ upgraders can check them in one place.
   `Instrumentation::register()`, whether configured from `OTEL_CONFIG_FILE` or from environment variables, and also
   when `OTEL_SDK_DISABLED` is set ([#2152]).
 
+### Changed
+
+- The SDK autoloader no longer disables hooks itself while it builds the SDK from `OTEL_CONFIG_FILE`. `Globals` now
+  does this for every initializer, so environment-based configuration is covered too. Instrumentation registered
+  through the `Instrumentation` SPI, such as `open-telemetry/opentelemetry-auto-psr18` 1.5.0, no longer traces the
+  OTLP exporter's own requests with either ([#2186]).
+
 ### Fixed
 
 - An integer `OTEL_*` value below 0 or above 2147483647, such as `OTEL_BSP_SCHEDULE_DELAY=-1`, and a queue or batch
@@ -289,4 +296,5 @@ See the [GitHub releases](https://github.com/opentelemetry-php/sdk/releases).
 [#2160]: https://github.com/open-telemetry/opentelemetry-php/pull/2160
 [#2163]: https://github.com/open-telemetry/opentelemetry-php/pull/2163
 [#2171]: https://github.com/open-telemetry/opentelemetry-php/pull/2171
+[#2186]: https://github.com/open-telemetry/opentelemetry-php/issues/2186
 [GHSA-fc6f-cp96-6g5w]: https://github.com/open-telemetry/opentelemetry-php/security/advisories/GHSA-fc6f-cp96-6g5w
