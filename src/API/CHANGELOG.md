@@ -11,6 +11,11 @@ upgraders can check them in one place.
 - `ConfigProviderInterface::getInstrumentationConfig()` no longer takes a `Context`. A call that passes one by name
   fails, and one that passes it by position has it ignored. The interface is experimental ([#2152]).
 
+### Changed
+
+- The `LoggerInterface::isEnabled()` docblock says that calling it is optional, when it is worth calling, and that
+  its result can change over time ([#2131]).
+
 ### Added
 
 - `Globals::configProvider()` and `Configurator::withConfigProvider()`, experimental. An instrumentation that registers
@@ -94,6 +99,7 @@ See the [GitHub releases](https://github.com/opentelemetry-php/api/releases).
 [#2107]: https://github.com/open-telemetry/opentelemetry-php/pull/2107
 [#2119]: https://github.com/open-telemetry/opentelemetry-php/pull/2119
 [#2125]: https://github.com/open-telemetry/opentelemetry-php/pull/2125
+[#2131]: https://github.com/open-telemetry/opentelemetry-php/pull/2131
 [#2129]: https://github.com/open-telemetry/opentelemetry-php/pull/2129
 [#2151]: https://github.com/open-telemetry/opentelemetry-php/pull/2151
 [#2152]: https://github.com/open-telemetry/opentelemetry-php/pull/2152
