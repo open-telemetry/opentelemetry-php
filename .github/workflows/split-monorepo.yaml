@@ -24,3 +24,208 @@ jobs:
           args: gitsplit
         env:
           GH_TOKEN: ${{ secrets.GITSPLIT_TOKEN }}
+
+  # Once gitsplit has pushed the merge of a release pull request, lists on the pull request what
+  # release:run would tag. The release-tag job then waits for a reviewer to approve it.
+  release-plan:
+    name: Plan the release
+    needs: gitsplit
+    runs-on: ubuntu-latest
+    # A cheap filter, so ordinary pushes install nothing. The first step makes sure.
+    if: >-
+      github.repository == 'open-telemetry/opentelemetry-php' &&
+      github.event_name == 'push' &&
+      github.ref == 'refs/heads/main' &&
+      github.event.head_commit.author.name == 'otelbot-php[bot]'
+    permissions:
+      contents: read
+      pull-requests: write # to comment on the release pull request
+    outputs:
+      number: ${{ steps.pr.outputs.number }}
+      tag: ${{ steps.comment.outputs.tag }}
+    steps:
+      - name: Find the release pull request
+        id: pr
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          number=$(gh api "repos/$GH_REPO/commits/$GITHUB_SHA/pulls" --jq '
+            [.[] | select(
+              .merge_commit_sha == env.GITHUB_SHA and
+              .head.ref == "otelbot/release" and
+              .head.repo.full_name == env.GH_REPO and
+              .user.login == "otelbot-php[bot]"
+            ) | .number] | first // empty')
+          if [ -z "$number" ]; then
+            echo "::notice::$GITHUB_SHA is not the merge of a release pull request"
+          fi
+          echo "number=$number" >> "$GITHUB_OUTPUT"
+
+      # release:run refuses a shallow clone
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        if: steps.pr.outputs.number
+        with:
+          path: monorepo
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Setup PHP
+        if: steps.pr.outputs.number
+        uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # 2.40.0
+        with:
+          php-version: '8.4'
+          coverage: none
+
+      # release:run reads the tag order from the checkout's runtime dependencies. Core requires
+      # ext-grpc in require-dev.
+      - name: Install dependencies
+        if: steps.pr.outputs.number
+        working-directory: monorepo
+        run: composer install --no-dev --prefer-dist --no-progress --no-plugins --ignore-platform-req=ext-grpc
+
+      - name: Install dev-tools
+        if: steps.pr.outputs.number
+        run: composer create-project --no-dev --prefer-dist --no-progress open-telemetry/dev-tools "$RUNNER_TEMP/dev-tools" dev-main
+
+      # The JSON is printed however the run ends. A dry run reads only public data.
+      - name: List the releases
+        if: steps.pr.outputs.number
+        working-directory: monorepo
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          "$RUNNER_TEMP/dev-tools/bin/otel" release:run --no-interaction --dry-run --path=. "--sha=$GITHUB_SHA" \
+            --format=json > "$RUNNER_TEMP/release.json"
+
+      # A dry run carries on past a problem that a real run stops at, so any problem fails the plan.
+      # The tag job waits for approval only while the release environment has required reviewers,
+      # so it runs only when the environment still has some.
+      - name: Comment on the release pull request
+        id: comment
+        if: ${{ !cancelled() && steps.pr.outputs.number }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          NUMBER: ${{ steps.pr.outputs.number }}
+        run: |
+          json="$RUNNER_TEMP/release.json"
+          run="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
+          reviewers=$(gh api "repos/$GH_REPO/environments/release" \
+            --jq '[.protection_rules[] | select(.type == "required_reviewers")] | length' 2>/dev/null) || reviewers=0
+          tag=false
+          if ! jq -e .completed "$json" > /dev/null 2>&1; then
+            next="The dry run failed, so nothing will be tagged. Details in the [run]($run)."
+          elif ! jq -e '.problems == []' "$json" > /dev/null; then
+            next="The dry run found problems, so nothing will be tagged. Fix them, then tag by hand with \`release:run\`. Details in the [run]($run)."
+          elif jq -e '.releases == []' "$json" > /dev/null; then
+            next="Nothing to tag. Details in the [run]($run)."
+          elif [ "$reviewers" -gt 0 ]; then
+            tag=true
+            next="To make them, approve the tag job in the [run]($run)."
+          else
+            next="The \`release\` environment has no required reviewers, so nothing will be tagged. Tag by hand with \`release:run\`."
+            echo '::error::The release environment has no required reviewers'
+          fi
+          if jq -e .releases "$json" > /dev/null 2>&1; then
+            jq -r --arg next "$next" -f monorepo/.github/release-comment.jq "$json" > "$RUNNER_TEMP/comment.md"
+          else
+            echo "release:run gave no result. Details in the [run]($run)." > "$RUNNER_TEMP/comment.md"
+          fi
+          cat "$RUNNER_TEMP/comment.md" >> "$GITHUB_STEP_SUMMARY"
+          gh pr comment "$NUMBER" --body-file "$RUNNER_TEMP/comment.md"
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+          [ "$tag" = true ] || jq -e '.completed and .problems == [] and .releases == []' "$json" > /dev/null 2>&1
+
+  # The release environment's required reviewers approve the list that release-plan commented.
+  # release:run works the list out again, so packages tagged by hand since are skipped.
+  release-tag:
+    name: Tag the release
+    needs: release-plan
+    runs-on: ubuntu-latest
+    if: needs.release-plan.outputs.tag == 'true'
+    environment: release
+    concurrency:
+      group: release-tag
+      cancel-in-progress: false
+    permissions:
+      contents: read
+      pull-requests: write # to comment on the release pull request
+      actions: write # to refresh the release dashboard
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          path: monorepo
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Setup PHP
+        uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # 2.40.0
+        with:
+          php-version: '8.4'
+          coverage: none
+
+      - name: Install dependencies
+        working-directory: monorepo
+        run: composer install --no-dev --prefer-dist --no-progress --no-plugins --ignore-platform-req=ext-grpc
+
+      - name: Install dev-tools
+        run: composer create-project --no-dev --prefer-dist --no-progress open-telemetry/dev-tools "$RUNNER_TEMP/dev-tools" dev-main
+
+      - name: List the split repositories
+        id: splits
+        run: |
+          repositories=$(grep -o 'github\.com/opentelemetry-php/[^/"]*\.git' monorepo/.gitsplit.yml \
+            | sed 's|^github\.com/opentelemetry-php/||; s|\.git$||' | paste -sd, -)
+          echo "repositories=$repositories" >> "$GITHUB_OUTPUT"
+
+      # The key is a secret of the release environment, so only an approved run on main can read it.
+      # release:run is given only the token, which can do no more than create releases on the splits.
+      # But the runner holds the key for the rest of the job, where the unpinned dev-tools and
+      # dependencies installed above could read it.
+      - uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        id: app-token
+        with:
+          client-id: ${{ vars.OPENTELEMETRY_PHP_CLIENT_ID }}
+          private-key: ${{ secrets.OPENTELEMETRY_PHP_PRIVATE_KEY }}
+          owner: opentelemetry-php
+          repositories: ${{ steps.splits.outputs.repositories }}
+          permission-contents: write
+
+      - name: Tag the release
+        working-directory: monorepo
+        env:
+          GITHUB_TOKEN: ${{ steps.app-token.outputs.token }}
+        run: |
+          "$RUNNER_TEMP/dev-tools/bin/otel" release:run --no-interaction --path=. "--sha=$GITHUB_SHA" \
+            --format=json > "$RUNNER_TEMP/release.json"
+
+      - name: Comment on the release pull request
+        if: ${{ !cancelled() }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          NUMBER: ${{ needs.release-plan.outputs.number }}
+        run: |
+          json="$RUNNER_TEMP/release.json"
+          run="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
+          if jq -e .completed "$json" > /dev/null 2>&1; then
+            next="Details in the [run]($run)."
+          else
+            next="The run failed before it finished. Rerun the tag job, or tag the rest by hand. Details in the [run]($run)."
+          fi
+          if jq -e .releases "$json" > /dev/null 2>&1; then
+            jq -r --arg next "$next" -f monorepo/.github/release-comment.jq "$json" > "$RUNNER_TEMP/comment.md"
+          else
+            echo "release:run gave no result, so check the split repositories for tags. Details in the [run]($run)." > "$RUNNER_TEMP/comment.md"
+          fi
+          cat "$RUNNER_TEMP/comment.md" >> "$GITHUB_STEP_SUMMARY"
+          gh pr comment "$NUMBER" --body-file "$RUNNER_TEMP/comment.md"
+
+      # A dispatch from GITHUB_TOKEN starts a run, unlike most of its events
+      - name: Refresh the release dashboard
+        if: ${{ !cancelled() }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: gh workflow run release-dashboard.yml --ref main

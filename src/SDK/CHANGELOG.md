@@ -10,6 +10,43 @@ upgraders can check them in one place.
 
 - `ReadableLogRecord::$convertedAttributes` is nullable, and the attributes are built when first read. A subclass
   that redeclares the property, or sets it without calling the parent constructor, must change ([#2131]).
+- Requires `open-telemetry/api` 1.14, for `Configurator::withConfigProvider()` and the new
+  `ConfigProviderInterface::getInstrumentationConfig()` signature ([#2152]).
+
+### Added
+
+- `ConfigProvider`, `SdkBuilder::setConfigProvider()` and `Sdk::getConfigProvider()`, experimental.
+  `buildAndRegisterGlobal()` registers the provider, so `Globals::configProvider()` returns it ([#2152]).
+- The SDK autoloader registers a `ConfigProvider` holding the same instrumentation configuration it passes to
+  `Instrumentation::register()`, whether configured from `OTEL_CONFIG_FILE` or from environment variables, and also
+  when `OTEL_SDK_DISABLED` is set ([#2152]).
+- `ReadWriteLogRecord::setAttribute()` and `removeAttribute()`. A processor can add, change and remove attributes
+  of a record in `onEmit()`, and processors registered after it see the change. Added attributes are subject to the
+  attribute limits ([#2131]).
+- `ExtendedLogRecordProcessorInterface`, with `isEnabled()`. `Logger::isEnabled()` returns false when the processor
+  reports that it would drop the record. The batch, simple, multi and noop processors implement it. The interface is
+  experimental ([#2131]).
+
+### Fixed
+
+- An integer `OTEL_*` value below 0 or above 2147483647, such as `OTEL_BSP_SCHEDULE_DELAY=-1`, and a queue or batch
+  size of 0 for the batch span and log record processors, log a warning and are ignored, so the default is used. They
+  were passed through, and the batch processors aborted SDK initialization ([#2163]).
+- `Logger::isEnabled()` returns false when the provider has no processors. It used to return true ([#2131]).
+- The console log exporter writes the event name of a record, as `event_name`. Every record has the key, and it is
+  null when the record has no event name ([#2131]).
+- The deprecated `EventLogger` sets the event name of the record, as well as the `event.name` attribute ([#2131]).
+- `ReadWriteLogRecord::setContext()` changes the trace id, span id and trace flags of the record. A processor that
+  set the context used to leave them unchanged ([#2131]).
+
+## 1.19.0 - 2026-12-04
+
+### Breaking changes
+
+- `BatchSpanProcessor`, `SimpleSpanProcessor`, `ConsoleSpanExporter` and `ConsoleMetricExporter` no longer give
+  subclasses the `protected static` log helpers from `LogsMessagesTrait`. `logDebug()` to `logError()` are now private
+  instance methods, so a subclass that calls them gets an error, and one that redeclares them is no longer called. A
+  subclass that logs can use `LogsMessagesTrait` itself ([#2155], [#2160]).
 
 ### Added
 
@@ -19,12 +56,9 @@ upgraders can check them in one place.
   and its level ([#2155]).
 - `Configuration::getNullableInt()` and `getNullableFloat()`, which return `null` for a variable that is not set or
   is invalid, instead of the library default ([#2144]).
-- `ReadWriteLogRecord::setAttribute()` and `removeAttribute()`. A processor can add, change and remove attributes
-  of a record in `onEmit()`, and processors registered after it see the change. Added attributes are subject to the
-  attribute limits ([#2131]).
-- `ExtendedLogRecordProcessorInterface`, with `isEnabled()`. `Logger::isEnabled()` returns false when the processor
-  reports that it would drop the record. The batch, simple, multi and noop processors implement it. The interface is
-  experimental ([#2131]).
+- `PsrTransport`, `PsrTransportFactory`, `ConsoleSpanExporter` and `ConsoleMetricExporter` accept a PSR-3 logger
+  for their internal messages. Without one, messages still go to the global internal logger and its level
+  ([#2160]).
 
 ### Fixed
 
@@ -35,12 +69,10 @@ upgraders can check them in one place.
   `OTEL_BSP_SCHEDULE_DELAY`, where it threw ([#2144]).
 - A limit of 0 set through a `SpanLimitsBuilder` or `LogRecordLimitsBuilder` setter is kept. It was ignored and the
   default was used ([#2144]).
-- `Logger::isEnabled()` returns false when the provider has no processors. It used to return true ([#2131]).
-- The console log exporter writes the event name of a record, as `event_name`. Every record has the key, and it is
-  null when the record has no event name ([#2131]).
-- The deprecated `EventLogger` sets the event name of the record, as well as the `event.name` attribute ([#2131]).
-- `ReadWriteLogRecord::setContext()` changes the trace id, span id and trace flags of the record. A processor that
-  set the context used to leave them unchanged ([#2131]).
+- OTLP/HTTP and Zipkin exports stop retrying when the next wait would end at or past the export timeout, and fail at
+  once instead of sleeping. A collector that accepted connections but never answered used to hold an export for about
+  four times the timeout, and a long `Retry-After` for as long as it asked. An attempt already in progress still runs
+  until the HTTP client's own timeout ([#2171]).
 
 ### Fixed
 
@@ -266,6 +298,10 @@ See the [GitHub releases](https://github.com/opentelemetry-php/sdk/releases).
 [#2142]: https://github.com/open-telemetry/opentelemetry-php/pull/2142
 [#2144]: https://github.com/open-telemetry/opentelemetry-php/pull/2144
 [#2145]: https://github.com/open-telemetry/opentelemetry-php/pull/2145
+[#2152]: https://github.com/open-telemetry/opentelemetry-php/pull/2152
 [#2154]: https://github.com/open-telemetry/opentelemetry-php/pull/2154
 [#2155]: https://github.com/open-telemetry/opentelemetry-php/pull/2155
+[#2160]: https://github.com/open-telemetry/opentelemetry-php/pull/2160
+[#2163]: https://github.com/open-telemetry/opentelemetry-php/pull/2163
+[#2171]: https://github.com/open-telemetry/opentelemetry-php/pull/2171
 [GHSA-fc6f-cp96-6g5w]: https://github.com/open-telemetry/opentelemetry-php/security/advisories/GHSA-fc6f-cp96-6g5w

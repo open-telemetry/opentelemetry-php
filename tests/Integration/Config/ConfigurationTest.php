@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace OpenTelemetry\Tests\Integration\Config;
 
+use InvalidArgumentException;
 use Nevay\SPI\ServiceLoader;
 use OpenTelemetry\API\Baggage\Propagation\BaggagePropagator;
 use OpenTelemetry\API\Baggage\Propagation\Config\TextMapPropagatorBaggage;
@@ -24,6 +25,7 @@ use OpenTelemetry\Config\SDK\ComponentProvider\Metrics\MetricReaderPeriodic;
 use OpenTelemetry\Config\SDK\ComponentProvider\OpenTelemetrySdk;
 use OpenTelemetry\Config\SDK\ComponentProvider\OutputStreamParser;
 use OpenTelemetry\Config\SDK\ComponentProvider\Trace\SpanExporterConsole;
+use OpenTelemetry\Config\SDK\ComponentProvider\Trace\SpanExporterOtlpHttp;
 use OpenTelemetry\Config\SDK\ComponentProvider\Trace\SpanProcessorBatch;
 use OpenTelemetry\Config\SDK\ComponentProvider\Trace\SpanProcessorSimple;
 use OpenTelemetry\Config\SDK\Configuration;
@@ -40,6 +42,8 @@ use OpenTelemetry\Extension\Propagator\B3\B3Propagator;
 use OpenTelemetry\Extension\Propagator\B3\Config\TextMapPropagatorB3;
 use OpenTelemetry\Extension\Propagator\B3\Config\TextMapPropagatorB3Multi;
 use OpenTelemetry\SDK\Common\Attribute\Attributes;
+use OpenTelemetry\SDK\Common\Http\Psr\Client\Discovery;
+use OpenTelemetry\SDK\Common\Http\Psr\Client\Discovery\DiscoveryInterface;
 use OpenTelemetry\SDK\Common\Instrumentation\InstrumentationScope;
 use OpenTelemetry\SDK\Logs\EventLoggerProvider;
 use OpenTelemetry\SDK\Logs\LoggerProvider;
@@ -80,6 +84,7 @@ use PHPUnit\Framework\Attributes\PreserveGlobalState;
 use PHPUnit\Framework\Attributes\RequiresPhpExtension;
 use PHPUnit\Framework\Attributes\RunInSeparateProcess;
 use PHPUnit\Framework\TestCase;
+use Psr\Http\Client\ClientInterface;
 use Psr\Log\LoggerInterface;
 use Psr\Log\LogLevel;
 use Psr\Log\NullLogger;
@@ -145,6 +150,63 @@ final class ConfigurationTest extends TestCase
             HttpConfig::class,
             $config->getInstrumentationConfig()->get(HttpConfig::class),
         );
+    }
+
+    /**
+     * @see https://github.com/open-telemetry/opentelemetry-specification/blob/v1.61.0/specification/configuration/sdk.md#create
+     */
+    public function test_create_sets_config_provider(): void
+    {
+        $sdk = Configuration::parseFile(__DIR__ . '/../../Unit/SDK/fixtures/otel-sdk.yaml')->create()->build();
+
+        $configuration = $sdk->getConfigProvider()->getInstrumentationConfig();
+        $this->assertInstanceOf(HttpConfig::class, $configuration->get(HttpConfig::class));
+        $this->assertSame($configuration, $sdk->getConfigProvider()->getInstrumentationConfig());
+    }
+
+    public function test_create_with_unusable_instrumentation_config(): void
+    {
+        $logWriter = $this->createMock(LogWriterInterface::class);
+        $logWriter->expects($this->once())->method('write')->with(
+            LogLevel::WARNING,
+            $this->stringContains('Error during opentelemetry initialization'),
+            $this->anything(),
+        );
+        Logging::setLogWriter($logWriter);
+
+        $sdk = Configuration::parseFile(__DIR__ . '/../../Unit/SDK/fixtures/otel-sdk-invalid-instrumentation.yaml')
+            ->create()
+            ->build();
+
+        $this->assertInstanceOf(TracerProvider::class, $sdk->getTracerProvider());
+        $this->assertNull($sdk->getConfigProvider()->getInstrumentationConfig()->get(HttpConfig::class));
+        $this->assertNull($sdk->getConfigProvider()->getInstrumentationConfig()->get(HttpConfig::class));
+    }
+
+    public function test_create_honours_log_level_for_unusable_instrumentation_config(): void
+    {
+        $logWriter = $this->createMock(LogWriterInterface::class);
+        $logWriter->expects($this->never())->method('write');
+        Logging::setLogWriter($logWriter);
+
+        $sdk = Configuration::parseFile(__DIR__ . '/configurations/instrumentation-invalid-log-level-error.yaml')
+            ->create()
+            ->build();
+
+        $this->assertNull($sdk->getConfigProvider()->getInstrumentationConfig()->get(HttpConfig::class));
+    }
+
+    public function test_create_honours_log_level_for_instrumentation_components(): void
+    {
+        $logWriter = $this->createMock(LogWriterInterface::class);
+        $logWriter->expects($this->never())->method('write');
+        Logging::setLogWriter($logWriter);
+
+        $sdk = Configuration::parseFile(__DIR__ . '/configurations/instrumentation-skipped-log-level-error.yaml')
+            ->create()
+            ->build();
+
+        $this->assertInstanceOf(HttpConfig::class, $sdk->getConfigProvider()->getInstrumentationConfig()->get(HttpConfig::class));
     }
 
     /**
@@ -466,8 +528,8 @@ final class ConfigurationTest extends TestCase
 
     /**
      * The `Context` passed to {@see Configuration::getInstrumentationConfig()} must reach
-     * {@see SkippedComponentPlugin}, which is how
-     * a file-configured `log_level` will be honoured once the caller has one.
+     * {@see SkippedComponentPlugin}, which is how {@see Configuration::create()} honours a
+     * file-configured `log_level`.
      */
     public function test_context_logger_receives_skipped_component_warning(): void
     {
@@ -568,6 +630,57 @@ final class ConfigurationTest extends TestCase
     {
         yield 'simple' => ['simple'];
         yield 'batch' => ['batch'];
+    }
+
+    /**
+     * @param 'debug'|'error' $globalLevel
+     */
+    #[DataProvider('otlpHttpLogLevelProvider')]
+    public function test_otlp_http_transport_honours_log_level(string $logLevel, string $globalLevel, int $expected): void
+    {
+        $discoverer = $this->createMock(DiscoveryInterface::class);
+        $discoverer->method('available')->willReturn(true);
+        $discoverer->method('create')->willReturnCallback(
+            fn (array $options): ClientInterface => isset($options['cafile'])
+                ? throw new InvalidArgumentException('unsupported option')
+                : $this->createStub(ClientInterface::class),
+        );
+        Discovery::setDiscoverers([$discoverer]);
+
+        $messages = [];
+        $logWriter = $this->createMock(LogWriterInterface::class);
+        $logWriter->method('write')->willReturnCallback(
+            static function (mixed $level, string $message) use (&$messages): void {
+                $messages[] = $message;
+            },
+        );
+
+        try {
+            Logging::setLogWriter($logWriter);
+            Logging::setLogLevel($globalLevel);
+            $factory = new ConfigurationFactory([new SpanProcessorSimple(), new SpanExporterOtlpHttp()], new OpenTelemetrySdk(), new EnvSourceReader([]));
+            $factory->process([Yaml::parse(<<<YAML
+                file_format: "1.0"
+                log_level: $logLevel
+                tracer_provider:
+                  processors:
+                  - simple:
+                      exporter:
+                        otlp_http:
+                          tls:
+                            ca_file: /ca.pem
+                YAML)])->create(new Context())->build();
+        } finally {
+            Logging::reset();
+        }
+
+        $this->assertCount($expected, array_filter($messages, static fn (string $message): bool => str_contains($message, 'HTTP client rejected TLS options')));
+    }
+
+    public static function otlpHttpLogLevelProvider(): iterable
+    {
+        yield 'configured level lets the warning through' => ['warn', LogLevel::ERROR, 1];
+        yield 'configured level filters the warning' => ['error', LogLevel::DEBUG, 0];
     }
 
     private static function instrumentationFactory(): ConfigurationFactory

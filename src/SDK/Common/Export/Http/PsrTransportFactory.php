@@ -9,22 +9,25 @@ use function filter_var;
 use Http\Discovery\Psr17FactoryDiscovery;
 use Http\Discovery\Psr18ClientDiscovery;
 use InvalidArgumentException;
-use OpenTelemetry\API\Behavior\LogsMessagesTrait;
+use OpenTelemetry\API\Behavior\Internal\ConfiguredLogger;
 use OpenTelemetry\SDK\Common\Export\TransportFactoryInterface;
 use OpenTelemetry\SDK\Common\Export\TransportInterface;
 use OpenTelemetry\SDK\Common\Http\Psr\Client\Discovery;
+use OpenTelemetry\SDK\Common\Util\LogsToLoggerTrait;
 use Psr\Http\Client\ClientInterface;
 use Psr\Http\Message\RequestFactoryInterface;
 use Psr\Http\Message\StreamFactoryInterface;
+use Psr\Log\LoggerInterface;
 
 final class PsrTransportFactory implements TransportFactoryInterface
 {
-    use LogsMessagesTrait;
+    use LogsToLoggerTrait;
 
     public function __construct(
         private ?ClientInterface $client = null,
         private ?RequestFactoryInterface $requestFactory = null,
         private ?StreamFactoryInterface $streamFactory = null,
+        private readonly LoggerInterface $logger = new ConfiguredLogger(),
     ) {
     }
 
@@ -49,7 +52,7 @@ final class PsrTransportFactory implements TransportFactoryInterface
         }
         assert(!empty($endpoint));
 
-        $this->client ??= self::findClient($timeout, $cacert, $cert, $key);
+        $this->client ??= $this->findClient($timeout, $cacert, $cert, $key);
         $this->requestFactory ??= Psr17FactoryDiscovery::findRequestFactory();
         $this->streamFactory ??= Psr17FactoryDiscovery::findStreamFactory();
 
@@ -63,10 +66,12 @@ final class PsrTransportFactory implements TransportFactoryInterface
             PsrUtils::compression($compression),
             $retryDelay,
             $maxRetries,
+            logger: $this->logger,
+            timeout: $timeout,
         );
     }
 
-    private static function findClient(
+    private function findClient(
         float $timeout,
         ?string $cacert,
         ?string $cert,
@@ -92,7 +97,7 @@ final class PsrTransportFactory implements TransportFactoryInterface
         try {
             return Discovery::find($options);
         } catch (InvalidArgumentException $e) {
-            self::logWarning('HTTP client rejected TLS options, they will be ignored: ' . $e->getMessage());
+            $this->logWarning('HTTP client rejected TLS options, they will be ignored: ' . $e->getMessage());
         }
 
         return Discovery::find([
@@ -110,5 +115,11 @@ final class PsrTransportFactory implements TransportFactoryInterface
             Psr17FactoryDiscovery::findRequestFactory(),
             Psr17FactoryDiscovery::findStreamFactory(),
         );
+    }
+
+    #[\Override]
+    protected function logger(): LoggerInterface
+    {
+        return $this->logger;
     }
 }
