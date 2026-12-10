@@ -22,8 +22,9 @@ upgraders can check them in one place.
 
 - With environment-based configuration, an instrumentation registered through the `Instrumentation` SPI, such as
   `open-telemetry/opentelemetry-auto-psr18` 1.5.0, no longer traces the OTLP exporter's own requests. `Globals` now
-  disables hooks while it runs the initializers, so the span and log record processors export with hooks disabled.
-  File-based configuration already did this ([#2186]).
+  disables hooks while it runs the initializers, so the span processors and the batch log record processor export with
+  hooks disabled. File-based configuration already did this. The simple log record processor still exports in the
+  caller's context ([#2186]).
 
 ## 1.13.0 - 2026-11-26
 

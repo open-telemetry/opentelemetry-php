@@ -120,9 +120,9 @@ final class Globals
             return self::$globals;
         }
 
-        // Processors keep this context and export in it, so the SDK's own exports are never
-        // traced: the noop providers cover instrumentation that reads Globals, and disabling
-        // hooks covers instrumentation that was given a provider at registration.
+        // A processor that keeps this context and exports in it doesn't trace its own exports:
+        // the noop providers cover instrumentation that reads Globals, and disabling hooks
+        // covers instrumentation that was given a provider at registration.
         $configurator = Configurator::createNoop();
         $scope = HookManager::disable($configurator->storeInContext())->activate();
 

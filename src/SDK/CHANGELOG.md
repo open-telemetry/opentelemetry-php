@@ -24,7 +24,7 @@ upgraders can check them in one place.
 - The SDK autoloader no longer disables hooks itself while it builds the SDK from `OTEL_CONFIG_FILE`. `Globals` now
   does this for every initializer, so environment-based configuration is covered too. Instrumentation registered
   through the `Instrumentation` SPI, such as `open-telemetry/opentelemetry-auto-psr18` 1.5.0, no longer traces the
-  OTLP exporter's own requests with either ([#2186]).
+  exports of the span processors or the batch log record processor with either ([#2186]).
 
 ### Fixed
 
