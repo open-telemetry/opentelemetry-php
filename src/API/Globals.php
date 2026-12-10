@@ -9,6 +9,7 @@ use Closure;
 use OpenTelemetry\API\Behavior\LogsMessagesTrait;
 use OpenTelemetry\API\Configuration\ConfigProviderInterface;
 use OpenTelemetry\API\Configuration\Noop\NoopConfigProvider;
+use OpenTelemetry\API\Instrumentation\AutoInstrumentation\HookManager;
 use OpenTelemetry\API\Instrumentation\Configurator;
 use OpenTelemetry\API\Instrumentation\ContextKeys;
 use OpenTelemetry\API\Logs\EventLoggerProviderInterface;
@@ -119,8 +120,11 @@ final class Globals
             return self::$globals;
         }
 
+        // Processors keep this context and export in it, so the SDK's own exports are never
+        // traced: the noop providers cover instrumentation that reads Globals, and disabling
+        // hooks covers instrumentation that was given a provider at registration.
         $configurator = Configurator::createNoop();
-        $scope = $configurator->activate();
+        $scope = HookManager::disable($configurator->storeInContext())->activate();
 
         try {
             foreach (self::$initializers as $initializer) {
