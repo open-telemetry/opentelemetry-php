@@ -9,6 +9,67 @@ error straight away, with no deprecation step.
 
 ## Unreleased
 
+### Breaking changes
+
+- `ConfigProvider` is removed, and nothing is registered through SPI under `ConfigProviderInterface`. Use
+  `Globals::configProvider()` to read the configuration the SDK was built from ([#2152]).
+- Requires `open-telemetry/api` 1.14, for the new `ConfigProviderInterface::getInstrumentationConfig()` signature
+  ([#2152]).
+- Requires `open-telemetry/sdk` 1.20, for `SdkBuilder::setConfigProvider()` ([#2152]).
+- Conflicts with `open-telemetry/exporter-otlp` below 1.8, whose `OtlpHttpTransportFactory` has no `withLogger()`.
+  Upgrade it with this package ([#2179]).
+
+### Added
+
+- `Configuration::create()` gives the builder a config provider for the document's `instrumentation/development`
+  node, so `buildAndRegisterGlobal()` registers it with `Globals`. The node is processed when the provider is first
+  read. If it is invalid, the provider returns an empty configuration and logs a warning, which honours the
+  configured `log_level` ([#2152]).
+
+### Changed
+
+- The internal messages of the HTTP transport that `otlp_http` uses honour the configured `log_level`. They used to
+  follow the global log level. A custom transport factory registered for `http` is used as it is, and keeps the
+  global log level ([#2179]).
+
+## 0.12.0 - 2026-12-04
+
+### Breaking changes
+
+- Requires `open-telemetry/sdk` 1.19, for the tracer provider's and the console exporters' loggers ([#2155],
+  [#2160]).
+- Conflicts with `open-telemetry/exporter-otlp` below 1.7, whose exporters don't accept a logger. Upgrade it with
+  this package ([#2160]).
+
+### Changed
+
+- The tracer provider's and the `simple` and `batch` span processors' internal messages honour the
+  configured `log_level`. They used to follow the global log level ([#2155]).
+- The `otlp_http`, `otlp_grpc` and `otlp_file/development` exporters' own internal messages, and those of the span
+  and metric `console` exporters, honour the configured `log_level`. They used to follow the global log level. The
+  HTTP transport that `otlp_http` uses still follows the global log level ([#2160]).
+
+## 0.11.0 - 2026-11-26
+
+### Breaking changes
+
+- The top-level `response_propagator/development` key is ignored, with a warning. Move it under
+  `distribution.opentelemetry_php/development` ([#2151]).
+- Providers registered under the `OpenTelemetry\Config\SDK\Configuration\ComponentProvider` SPI
+  key are not loaded, and a file naming one fails with `unknown provider`. Register them under
+  `OpenTelemetry\API\Configuration\Config\ComponentProvider` ([#2151]).
+- `OpenTelemetry\Config\SDK\Configuration\ComponentPlugin`, `ComponentProvider`,
+  `ComponentProviderRegistry` and `Context` are removed. Use their equivalents in
+  `OpenTelemetry\API\Configuration\Config` and `OpenTelemetry\API\Configuration\Context` ([#2151]).
+- `OpenTelemetry\Config\SDK\Instrumentation` is removed. Use `Configuration::parseFile()` and
+  `getInstrumentationConfig()` ([#2151]).
+- Requires `open-telemetry/sdk` 1.18, for the meter provider's logger ([#2145]).
+
+### Changed
+
+- The meter provider's internal messages honour the configured `log_level`. They used to follow
+  the global log level ([#2145]).
+
 ## 0.10.0 - 2026-11-06
 
 ### Breaking changes
@@ -187,3 +248,9 @@ See the [GitHub releases](https://github.com/opentelemetry-php/config-sdk/releas
 [#2105]: https://github.com/open-telemetry/opentelemetry-php/pull/2105
 [#2107]: https://github.com/open-telemetry/opentelemetry-php/pull/2107
 [#2116]: https://github.com/open-telemetry/opentelemetry-php/pull/2116
+[#2145]: https://github.com/open-telemetry/opentelemetry-php/pull/2145
+[#2151]: https://github.com/open-telemetry/opentelemetry-php/pull/2151
+[#2152]: https://github.com/open-telemetry/opentelemetry-php/pull/2152
+[#2155]: https://github.com/open-telemetry/opentelemetry-php/pull/2155
+[#2160]: https://github.com/open-telemetry/opentelemetry-php/pull/2160
+[#2179]: https://github.com/open-telemetry/opentelemetry-php/pull/2179

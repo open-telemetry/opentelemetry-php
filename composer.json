@@ -40,15 +40,15 @@
         }
     ],
     "replace": {
-        "open-telemetry/api": "1.11.x-dev",
-        "open-telemetry/context": "1.6.x-dev",
-        "open-telemetry/exporter-otlp": "1.6.x-dev",
-        "open-telemetry/exporter-zipkin": "1.5.x-dev",
+        "open-telemetry/api": "1.13.x-dev",
+        "open-telemetry/context": "1.7.x-dev",
+        "open-telemetry/exporter-otlp": "1.8.x-dev",
+        "open-telemetry/exporter-zipkin": "1.6.x-dev",
         "open-telemetry/extension-propagator-b3": "1.4.x-dev",
         "open-telemetry/extension-propagator-cloudtrace": "1.0.x-dev",
         "open-telemetry/gen-otlp-protobuf": "1.x-dev",
-        "open-telemetry/sdk": "1.17.x-dev",
-        "open-telemetry/sdk-configuration": "0.10.x-dev",
+        "open-telemetry/sdk": "1.19.x-dev",
+        "open-telemetry/sdk-configuration": "0.12.x-dev",
         "open-telemetry/sdk-contrib": "1.0.x-dev",
         "open-telemetry/sem-conv": "1.x-dev",
         "open-telemetry/transport-grpc": "1.4.x-dev"
@@ -94,8 +94,6 @@
         "open-telemetry/dev-tools": "dev-main",
         "php-http/mock-client": "^1.5",
         "phpdocumentor/reflection-docblock": "^5.3",
-        "phpspec/prophecy": "^1.22",
-        "phpspec/prophecy-phpunit": "^2",
         "phpstan/phpstan": "^2.1",
         "phpstan/phpstan-mockery": "^2.0",
         "phpstan/phpstan-phpunit": "^2.0",
@@ -201,9 +199,6 @@
                 "OpenTelemetry\\SDK\\ConfigEnv\\Distribution\\DistributionConfigurationSdk",
 
                 "OpenTelemetry\\Example\\ExampleConfigLoader"
-            ],
-            "OpenTelemetry\\API\\Configuration\\ConfigProviderInterface": [
-                "OpenTelemetry\\Config\\SDK\\ConfigProvider"
             ],
             "OpenTelemetry\\API\\Instrumentation\\AutoInstrumentation\\HookManagerInterface": [
               "OpenTelemetry\\API\\Instrumentation\\AutoInstrumentation\\ExtensionHookManager"

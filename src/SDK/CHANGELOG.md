@@ -8,6 +8,75 @@ upgraders can check them in one place.
 
 ### Breaking changes
 
+- Requires `open-telemetry/api` 1.14, for `Configurator::withConfigProvider()` and the new
+  `ConfigProviderInterface::getInstrumentationConfig()` signature ([#2152]).
+
+### Added
+
+- `ConfigProvider`, `SdkBuilder::setConfigProvider()` and `Sdk::getConfigProvider()`, experimental.
+  `buildAndRegisterGlobal()` registers the provider, so `Globals::configProvider()` returns it ([#2152]).
+- The SDK autoloader registers a `ConfigProvider` holding the same instrumentation configuration it passes to
+  `Instrumentation::register()`, whether configured from `OTEL_CONFIG_FILE` or from environment variables, and also
+  when `OTEL_SDK_DISABLED` is set ([#2152]).
+
+### Fixed
+
+- An integer `OTEL_*` value below 0 or above 2147483647, such as `OTEL_BSP_SCHEDULE_DELAY=-1`, and a queue or batch
+  size of 0 for the batch span and log record processors, log a warning and are ignored, so the default is used. They
+  were passed through, and the batch processors aborted SDK initialization ([#2163]).
+
+## 1.19.0 - 2026-12-04
+
+### Breaking changes
+
+- `BatchSpanProcessor`, `SimpleSpanProcessor`, `ConsoleSpanExporter` and `ConsoleMetricExporter` no longer give
+  subclasses the `protected static` log helpers from `LogsMessagesTrait`. `logDebug()` to `logError()` are now private
+  instance methods, so a subclass that calls them gets an error, and one that redeclares them is no longer called. A
+  subclass that logs can use `LogsMessagesTrait` itself ([#2155], [#2160]).
+
+### Added
+
+- `TracerProvider`, `TracerProviderBuilder::setLogger()`, `BatchSpanProcessor`,
+  `BatchSpanProcessorBuilder::setLogger()` and `SimpleSpanProcessor` accept a PSR-3 logger for the SDK's internal
+  messages. Spans log through their provider's logger. Without one, messages still go to the global internal logger
+  and its level ([#2155]).
+- `Configuration::getNullableInt()` and `getNullableFloat()`, which return `null` for a variable that is not set or
+  is invalid, instead of the library default ([#2144]).
+- `PsrTransport`, `PsrTransportFactory`, `ConsoleSpanExporter` and `ConsoleMetricExporter` accept a PSR-3 logger
+  for their internal messages. Without one, messages still go to the global internal logger and its level
+  ([#2160]).
+
+### Fixed
+
+- An invalid numeric `OTEL_*` value, such as `OTEL_ATTRIBUTE_COUNT_LIMIT=abc`, logs a warning and is ignored, so the
+  default is used. It used to abort SDK initialization with `Value has invalid type "string"` ([#2144]).
+- `EnvResolver::int()` and `numeric()` return `null` for an invalid value, as documented, instead of the library
+  default. An out-of-range value logs a warning. `numeric()` accepts integer variables, such as
+  `OTEL_BSP_SCHEDULE_DELAY`, where it threw ([#2144]).
+- A limit of 0 set through a `SpanLimitsBuilder` or `LogRecordLimitsBuilder` setter is kept. It was ignored and the
+  default was used ([#2144]).
+- OTLP/HTTP and Zipkin exports stop retrying when the next wait would end at or past the export timeout, and fail at
+  once instead of sleeping. A collector that accepted connections but never answered used to hold an export for about
+  four times the timeout, and a long `Retry-After` for as long as it asked. An attempt already in progress still runs
+  until the HTTP client's own timeout ([#2171]).
+
+### Fixed
+
+- Sum, Gauge and Histogram metrics with an empty data-point array, such as an asynchronous instrument whose callback
+  observed nothing, are no longer exported. Receivers like Prometheus rejected the whole batch because of them.
+  Metrics with other data-point iterables are still exported ([#2154]).
+
+## 1.18.0 - 2026-11-26
+
+### Added
+
+- `MeterProvider`, `Meter` and `MeterProviderBuilder::setLogger()` accept a PSR-3 logger for the SDK's internal
+  messages. Without one, messages still go to the global internal logger and its level ([#2145]).
+
+## 1.17.0 - 2026-11-19
+
+### Breaking changes
+
 - `Configuration::getEnum()` now returns lowercase values. Callers outside the SDK that compare its result with
   uppercase or mixed-case strings must update their comparisons to use lowercase ([#2142]).
 - `Registry` now gets its built-in and package components from `RegistrarInterface` providers (SPI) when it is first
@@ -212,4 +281,12 @@ See the [GitHub releases](https://github.com/opentelemetry-php/sdk/releases).
 [#2129]: https://github.com/open-telemetry/opentelemetry-php/pull/2129
 [#2140]: https://github.com/open-telemetry/opentelemetry-php/pull/2140
 [#2142]: https://github.com/open-telemetry/opentelemetry-php/pull/2142
+[#2144]: https://github.com/open-telemetry/opentelemetry-php/pull/2144
+[#2145]: https://github.com/open-telemetry/opentelemetry-php/pull/2145
+[#2152]: https://github.com/open-telemetry/opentelemetry-php/pull/2152
+[#2154]: https://github.com/open-telemetry/opentelemetry-php/pull/2154
+[#2155]: https://github.com/open-telemetry/opentelemetry-php/pull/2155
+[#2160]: https://github.com/open-telemetry/opentelemetry-php/pull/2160
+[#2163]: https://github.com/open-telemetry/opentelemetry-php/pull/2163
+[#2171]: https://github.com/open-telemetry/opentelemetry-php/pull/2171
 [GHSA-fc6f-cp96-6g5w]: https://github.com/open-telemetry/opentelemetry-php/security/advisories/GHSA-fc6f-cp96-6g5w

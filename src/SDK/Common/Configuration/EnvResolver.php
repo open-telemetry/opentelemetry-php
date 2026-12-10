@@ -47,33 +47,19 @@ final class EnvResolver implements \OpenTelemetry\API\Configuration\ConfigEnv\En
     }
 
     #[\Override]
-    public function int(string $name, ?int $min = 0, ?int $max = ~(-1 << 31)): int|null
+    public function int(string $name, ?int $min = 0, ?int $max = Configuration::MAXIMUM_INTEGER): int|null
     {
-        if (!Configuration::has($name)) {
-            return null;
-        }
+        $value = Configuration::resolveNumeric($name, VariableTypes::INTEGER, $min, $max);
 
-        $value = Configuration::getInt($name);
-        if ($value < $min || $value > $max) {
-            return null;
-        }
-
-        return $value;
+        return $value === null ? null : (int) $value;
     }
 
     #[\Override]
-    public function numeric(string $name, float|int|null $min = 0, float|int|null $max = ~(-1 << 31)): float|int|null
+    public function numeric(string $name, float|int|null $min = 0, float|int|null $max = Configuration::MAXIMUM_INTEGER): float|int|null
     {
-        if (!Configuration::has($name)) {
-            return null;
-        }
-
-        $value = Configuration::getFloat($name);
-        if ($value < $min || $value > $max) {
-            return null;
-        }
-
-        return $value;
+        return Configuration::getType($name) === VariableTypes::INTEGER
+            ? Configuration::resolveNumeric($name, VariableTypes::INTEGER, $min, $max)
+            : Configuration::resolveNumeric($name, VariableTypes::FLOAT, $min, $max);
     }
 
     #[\Override]

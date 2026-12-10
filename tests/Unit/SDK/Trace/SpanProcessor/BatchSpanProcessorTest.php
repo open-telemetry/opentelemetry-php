@@ -305,17 +305,14 @@ class BatchSpanProcessorTest extends MockeryTestCase
         $processor->forceFlush();
     }
 
-    /**
-     * @psalm-suppress UndefinedVariable
-     * @psalm-suppress RedundantCondition
-     */
     public function test_queue_size_exceeded_drops_spans(): void
     {
         $exporter = $this->createMock(SpanExporterInterface::class);
         $processor = new BatchSpanProcessor($exporter, $this->testClock, 5, 5000, 30000, 5);
 
-        $exporter->expects($this->exactly(2))->method('export')->willReturnCallback(function (iterable $batch) use ($processor, &$i) {
-            if ($i) {
+        $matcher = $this->exactly(2);
+        $exporter->expects($matcher)->method('export')->willReturnCallback(function (iterable $batch) use ($processor, $matcher) {
+            if ($matcher->numberOfInvocations() > 1) {
                 $this->assertCount(3, $batch);
             } else {
                 for ($i = 0; $i < 5; $i++) {
@@ -471,6 +468,9 @@ class BatchSpanProcessorTest extends MockeryTestCase
             false,
             $meterProvider,
         );
+
+        $processor->onEnd($this->createSampledSpanMock());
+        $processor->forceFlush();
 
         $reader->collect();
         $this->assertEquals(

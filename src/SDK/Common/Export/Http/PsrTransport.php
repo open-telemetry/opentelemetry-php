@@ -10,17 +10,21 @@ use function count;
 use function explode;
 use function in_array;
 use InvalidArgumentException;
-use OpenTelemetry\API\Behavior\LogsMessagesTrait;
+use OpenTelemetry\API\Behavior\Internal\ConfiguredLogger;
+use OpenTelemetry\API\Common\Time\Clock;
+use OpenTelemetry\API\Common\Time\ClockInterface;
 use OpenTelemetry\SDK\Common\Export\TransportInterface;
 use OpenTelemetry\SDK\Common\Future\CancellationInterface;
 use OpenTelemetry\SDK\Common\Future\CompletedFuture;
 use OpenTelemetry\SDK\Common\Future\ErrorFuture;
 use OpenTelemetry\SDK\Common\Future\FutureInterface;
+use OpenTelemetry\SDK\Common\Util\LogsToLoggerTrait;
 use Psr\Http\Client\ClientInterface;
 use Psr\Http\Client\NetworkExceptionInterface;
 use Psr\Http\Message\RequestFactoryInterface;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\StreamFactoryInterface;
+use Psr\Log\LoggerInterface;
 use RuntimeException;
 use function strtolower;
 use Throwable;
@@ -33,7 +37,7 @@ use function trim;
  */
 final class PsrTransport implements TransportInterface
 {
-    use LogsMessagesTrait;
+    use LogsToLoggerTrait;
 
     /**
      * Default limit for the response body, also after decompression.
@@ -55,6 +59,8 @@ final class PsrTransport implements TransportInterface
     /** @var positive-int */
     private readonly int $maxResponseBodySize;
 
+    private readonly ClockInterface $clock;
+
     /**
      * @param CONTENT_TYPE $contentType
      */
@@ -69,11 +75,15 @@ final class PsrTransport implements TransportInterface
         private readonly int $retryDelay,
         private readonly int $maxRetries,
         int $maxResponseBodySize = self::DEFAULT_MAX_RESPONSE_BODY_SIZE,
+        private readonly LoggerInterface $logger = new ConfiguredLogger(),
+        private readonly float $timeout = 0.,
+        ?ClockInterface $clock = null,
     ) {
         if ($maxResponseBodySize < 1) {
             throw new InvalidArgumentException('The maximum response body size must be positive');
         }
         $this->maxResponseBodySize = $maxResponseBodySize;
+        $this->clock = $clock ?? Clock::getDefault();
     }
 
     #[\Override]
@@ -83,6 +93,10 @@ final class PsrTransport implements TransportInterface
     }
 
     /**
+     * Only the waits between attempts are bounded by the timeout. An attempt runs until the client's own timeout,
+     * since PSR-18 has no per-request timeout. `$cancellation` isn't checked yet.
+     *
+     * @see https://github.com/open-telemetry/opentelemetry-specification/blob/v1.63.0/specification/protocol/exporter.md#retry
      * @psalm-suppress ArgumentTypeCoercion
      */
     #[\Override]
@@ -91,6 +105,8 @@ final class PsrTransport implements TransportInterface
         if ($this->closed) {
             return new ErrorFuture(new BadMethodCallException('Transport closed'));
         }
+
+        $start = $this->clock->now();
 
         $body = PsrUtils::encode($payload, $this->compression, $appliedEncodings);
         $request = $this->requestFactory
@@ -123,8 +139,9 @@ final class PsrTransport implements TransportInterface
                 // An oversized response is not retried, whatever its status.
                 $this->checkBodySize($response);
 
+                $e = new RuntimeException($response->getReasonPhrase(), $response->getStatusCode());
                 if ($response->getStatusCode() >= 400 && $response->getStatusCode() < 600 && !in_array($response->getStatusCode(), [429, 502, 503, 504], true)) {
-                    throw new RuntimeException($response->getReasonPhrase(), $response->getStatusCode());
+                    throw $e;
                 }
             } catch (NetworkExceptionInterface $e) {
             } catch (Throwable $e) {
@@ -136,6 +153,11 @@ final class PsrTransport implements TransportInterface
             }
 
             $delay = PsrUtils::retryDelay($retries, $this->retryDelay, $response);
+            $elapsed = (float) ($this->clock->now() - $start) / (float) ClockInterface::NANOS_PER_SECOND;
+            if ($this->timeout > 0 && $elapsed + $delay >= $this->timeout) {
+                return new ErrorFuture(new RuntimeException('Export timeout exceeded', 0, $e));
+            }
+
             $sec = (int) $delay;
             $nsec = (int) (($delay - (float) $sec) * 1e9);
 
@@ -177,13 +199,13 @@ final class PsrTransport implements TransportInterface
         $context = ['status_code' => $response->getStatusCode()];
 
         if (isset($this->reportedBodyErrors[$message]) || count($this->reportedBodyErrors) >= self::MAX_REPORTED_BODY_ERRORS) {
-            self::logDebug($message, $context);
+            $this->logDebug($message, $context);
 
             return;
         }
 
         $this->reportedBodyErrors[$message] = true;
-        self::logWarning($message, $context);
+        $this->logWarning($message, $context);
     }
 
     /**
@@ -199,7 +221,7 @@ final class PsrTransport implements TransportInterface
         } catch (ResponseBodyTooLargeException $e) {
             throw $e;
         } catch (RuntimeException $e) {
-            self::logDebug('OTLP/HTTP error response body could not be checked: ' . $e->getMessage());
+            $this->logDebug('OTLP/HTTP error response body could not be checked: ' . $e->getMessage());
         }
     }
 
@@ -216,7 +238,7 @@ final class PsrTransport implements TransportInterface
                 $this->maxResponseBodySize,
             );
         } catch (ResponseBodyTooLargeException $e) {
-            self::logWarning('OTLP/HTTP response body discarded, it exceeds the size limit', [
+            $this->logWarning('OTLP/HTTP response body discarded, it exceeds the size limit', [
                 'limit' => $e->limit,
                 'status_code' => $response->getStatusCode(),
             ]);
@@ -256,5 +278,11 @@ final class PsrTransport implements TransportInterface
     public function forceFlush(?CancellationInterface $cancellation = null): bool
     {
         return !$this->closed;
+    }
+
+    #[\Override]
+    protected function logger(): LoggerInterface
+    {
+        return $this->logger;
     }
 }

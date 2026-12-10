@@ -24,6 +24,15 @@ class Configuration
 {
     use LogsMessagesTrait;
 
+    public const MAXIMUM_INTEGER = 2147483647;
+
+    private const MINIMUM_VALUES = [
+        Variables::OTEL_BSP_MAX_QUEUE_SIZE => 1,
+        Variables::OTEL_BSP_MAX_EXPORT_BATCH_SIZE => 1,
+        Variables::OTEL_BLRP_MAX_QUEUE_SIZE => 1,
+        Variables::OTEL_BLRP_MAX_EXPORT_BATCH_SIZE => 1,
+    ];
+
     public static function has(string $name): bool
     {
         return CompositeResolver::instance()->hasVariable($name);
@@ -32,12 +41,16 @@ class Configuration
     public static function getInt(string $key, ?int $default = null): int
     {
         return (int) self::validateVariableValue(
-            CompositeResolver::instance()->resolve(
-                self::validateVariableType($key, VariableTypes::INTEGER),
-                $default
-            ),
+            self::getNullableInt($key) ?? $default ?? self::getDefault($key),
             FILTER_VALIDATE_INT
         );
+    }
+
+    public static function getNullableInt(string $key): ?int
+    {
+        $value = self::resolveNumeric($key, VariableTypes::INTEGER, ...self::defaultRange($key));
+
+        return $value === null ? null : (int) $value;
     }
 
     public static function getString(string $key, ?string $default = null): string
@@ -117,12 +130,16 @@ class Configuration
     public static function getFloat(string $key, ?float $default = null): float
     {
         return (float) self::validateVariableValue(
-            CompositeResolver::instance()->resolve(
-                self::validateVariableType($key, VariableTypes::FLOAT),
-                $default
-            ),
+            self::getNullableFloat($key) ?? $default ?? self::getDefault($key),
             FILTER_VALIDATE_FLOAT
         );
+    }
+
+    public static function getNullableFloat(string $key): ?float
+    {
+        $value = self::resolveNumeric($key, VariableTypes::FLOAT, ...self::defaultRange($key));
+
+        return $value === null ? null : (float) $value;
     }
 
     public static function getRatio(string $key, ?float $default = null): float
@@ -169,6 +186,53 @@ class Configuration
         }
 
         return $variableName;
+    }
+
+    /**
+     * @internal
+     * @see https://github.com/open-telemetry/opentelemetry-specification/blob/v1.62.0/specification/configuration/sdk-environment-variables.md#numeric
+     * @see https://github.com/open-telemetry/opentelemetry-specification/blob/v1.62.0/specification/configuration/common.md#numeric
+     */
+    public static function resolveNumeric(string $key, string $type, int|float|null $minimum, int|float|null $maximum): int|float|null
+    {
+        $key = self::validateVariableType($key, $type);
+        if (!self::has($key)) {
+            return null;
+        }
+
+        $value = CompositeResolver::instance()->resolve($key);
+        $number = filter_var($value, $type === VariableTypes::INTEGER ? FILTER_VALIDATE_INT : FILTER_VALIDATE_FLOAT);
+        if ($number === false) {
+            self::logWarning(sprintf(
+                'Invalid %s value "%s" for %s, ignoring it',
+                $type,
+                is_string($value) ? $value : get_debug_type($value),
+                $key,
+            ));
+
+            return null;
+        }
+
+        if (($minimum !== null && $number < $minimum) || ($maximum !== null && $number > $maximum)) {
+            self::logWarning(sprintf('Out of range value "%s" for %s, ignoring it', $number, $key));
+
+            return null;
+        }
+
+        return $number;
+    }
+
+    /**
+     * @return array{int|null, int|null}
+     */
+    private static function defaultRange(string $key): array
+    {
+        $isInteger = self::getType($key) === VariableTypes::INTEGER;
+
+        return [
+            self::MINIMUM_VALUES[$key] ?? ($isInteger ? 0 : null),
+            $isInteger ? self::MAXIMUM_INTEGER : null,
+        ];
     }
 
     private static function validateVariableValue($value, ?int $filterType = null)

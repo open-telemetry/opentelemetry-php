@@ -12,6 +12,7 @@ use OpenTelemetry\API\Configuration\Context;
 use OpenTelemetry\Config\SDK\ComponentProvider\OtlpExporterNodes;
 use OpenTelemetry\Contrib\Otlp\ContentTypes;
 use OpenTelemetry\Contrib\Otlp\MetricExporter;
+use OpenTelemetry\Contrib\Otlp\OtlpHttpTransportFactory;
 use OpenTelemetry\Contrib\Otlp\OtlpUtil;
 use OpenTelemetry\SDK\Metrics\MetricExporterInterface;
 use OpenTelemetry\SDK\Metrics\TemporalityPreference;
@@ -23,7 +24,7 @@ use Symfony\Component\Config\Definition\Builder\NodeBuilder;
  * @internal
  * @implements ComponentProvider<MetricExporterInterface>
  */
-#[PackageDependency('open-telemetry/exporter-otlp', '^1.5')]
+#[PackageDependency('open-telemetry/exporter-otlp', '^1.8')]
 final class MetricExporterOtlpHttp implements ComponentProvider
 {
     /**
@@ -49,8 +50,12 @@ final class MetricExporterOtlpHttp implements ComponentProvider
         $headers = OtlpUtil::headers($properties['headers'], $properties['headers_list']);
 
         $temporality = TemporalityPreference::fromName($properties['temporality_preference']);
+        $transportFactory = Registry::transportFactory('http');
+        if ($transportFactory instanceof OtlpHttpTransportFactory) {
+            $transportFactory = $transportFactory->withLogger($context->logger);
+        }
 
-        return new MetricExporter(Registry::transportFactory('http')->create(
+        return new MetricExporter($transportFactory->create(
             endpoint: $properties['endpoint'],
             contentType: match ($properties['encoding']) {
                 'protobuf' => ContentTypes::PROTOBUF,
@@ -62,7 +67,7 @@ final class MetricExporterOtlpHttp implements ComponentProvider
             cacert: $properties['tls']['ca_file'],
             cert: $properties['tls']['cert_file'],
             key: $properties['tls']['key_file'],
-        ), $temporality);
+        ), $temporality, logger: $context->logger);
     }
 
     #[\Override]
