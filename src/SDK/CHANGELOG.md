@@ -32,6 +32,13 @@ upgraders can check them in one place.
 - `FixedSizeReservoir` keeps 1 exemplar per series by default instead of 4, as the spec recommends when there are no
   threads to size it by ([#2180]).
 
+### Changed
+
+- The SDK autoloader no longer disables hooks itself while it builds the SDK from `OTEL_CONFIG_FILE`. `Globals` now
+  does this for every initializer, so environment-based configuration is covered too. Instrumentation registered
+  through the `Instrumentation` SPI, such as `open-telemetry/opentelemetry-auto-psr18` 1.5.0, no longer traces the
+  exports of the span processors or the batch log record processor with either ([#2186]).
+
 ### Fixed
 
 - An integer `OTEL_*` value below 0 or above 2147483647, such as `OTEL_BSP_SCHEDULE_DELAY=-1`, and a queue or batch
@@ -312,5 +319,6 @@ See the [GitHub releases](https://github.com/opentelemetry-php/sdk/releases).
 [#2160]: https://github.com/open-telemetry/opentelemetry-php/pull/2160
 [#2163]: https://github.com/open-telemetry/opentelemetry-php/pull/2163
 [#2171]: https://github.com/open-telemetry/opentelemetry-php/pull/2171
+[#2186]: https://github.com/open-telemetry/opentelemetry-php/issues/2186
 [#2180]: https://github.com/open-telemetry/opentelemetry-php/pull/2180
 [GHSA-fc6f-cp96-6g5w]: https://github.com/open-telemetry/opentelemetry-php/security/advisories/GHSA-fc6f-cp96-6g5w
