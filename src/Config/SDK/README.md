@@ -51,8 +51,9 @@ Within that major version, the
 apply:
 
 - a `MINOR` version at or below the implemented one is used as-is;
-- a higher `MINOR` version is accepted with a warning, since minor schema changes are additive, but
-  properties it introduces may not be acted on yet;
+- a higher `MINOR` version is accepted with a warning, since minor schema changes are additive.
+  Properties it introduces that this SDK doesn't know are dropped, and the warning names them. See
+  [Unknown properties in a newer minor](#unknown-properties-in-a-newer-minor);
 - a different `MAJOR` version is an error, as it may reinterpret existing properties.
 
 The `1.0-rc.*` release candidates and the superseded `0.x` formats are rejected.
@@ -60,7 +61,7 @@ The `1.0-rc.*` release candidates and the superseded `0.x` formats are rejected.
 Quote the version: an unquoted `1.0` is YAML for a float, not the string `"1.0"`.
 
 Not every property of the schema is acted on yet; unimplemented ones are validated and
-ignored, so a valid file always parses. See
+ignored, so a valid `1.0` file always parses. See
 [Settings that parse but have no effect](#settings-that-parse-but-have-no-effect).
 
 #### Distribution-specific settings
@@ -134,6 +135,29 @@ These are validated, so a file that sets them still parses, but the SDK doesn't 
 - The periodic reader's `interval` and `timeout`.
 - `default_histogram_aggregation` on the metric exporters.
 - `minimum_severity` and `trace_based` in `logger_configurator/development`.
+
+### Unknown properties in a newer minor
+
+Parse [SHOULD return an error](https://github.com/open-telemetry/opentelemetry-specification/blob/v1.63.0/specification/configuration/sdk.md#parse)
+for content that doesn't conform to the schema. This SDK checks against the `1.0` schema, so a file
+with a newer `MINOR` would fail on the first property that minor added. Instead, when `file_format`
+is a newer minor, unknown properties are dropped, and the newer-minor warning lists each one by
+path, such as `tracer_provider.id_generator`. A `1.0` file is checked strictly.
+
+The tolerance has limits:
+
+- Only new properties are tolerated. A newer minor that adds an enum value, allows `null` for a
+  property, lowers a `minimum` or drops a required property still fails to parse.
+- A new built-in component, such as the `always_record` sampler, still fails as an unknown provider.
+  See [Components that are not provided](#components-that-are-not-provided).
+- A misspelt property only warns, in any component, including those from other packages.
+- Dropping a property can change what the file means, such as a new property that turns something
+  off. The warning is the only sign.
+- `file_format` has to be a quoted string in the file itself. It is read before substitution, so
+  `"${FILE_FORMAT}"` is checked strictly, as is an unquoted `1.2`.
+- `instrumentation/development` is unaffected. Its shared nodes, such as `general`, already ignore
+  unknown properties, and each instrumentation's own properties are checked strictly.
+- Unknown top-level properties are ignored whatever the version, and aren't listed in the warning.
 
 ### View aggregations
 

@@ -4,9 +4,12 @@ declare(strict_types=1);
 
 namespace OpenTelemetry\Config\SDK\Configuration\Internal\Node;
 
+use function array_diff_key;
 use function get_object_vars;
+use function is_array;
 use OpenTelemetry\Config\SDK\Configuration\Internal\Normalization;
 use OpenTelemetry\Config\SDK\Configuration\Internal\NormalizationsAware;
+use OpenTelemetry\Config\SDK\Configuration\Internal\UnknownKeys;
 
 /**
  * @internal
@@ -15,6 +18,7 @@ final class ArrayNode extends \Symfony\Component\Config\Definition\ArrayNode imp
 {
     use NodeTrait {
         preNormalize as private preNormalizeNode;
+        normalizeValue as private normalizeValueNode;
     }
 
     private bool $defaultValueSet = false;
@@ -22,6 +26,7 @@ final class ArrayNode extends \Symfony\Component\Config\Definition\ArrayNode imp
     private bool $allowEmptyValue = true;
     /** @var list<Normalization> */
     private array $normalizations = [];
+    private ?UnknownKeys $unknownKeys = null;
 
     public static function fromNode(\Symfony\Component\Config\Definition\ArrayNode $node): ArrayNode
     {
@@ -78,5 +83,24 @@ final class ArrayNode extends \Symfony\Component\Config\Definition\ArrayNode imp
         }
 
         return $this->preNormalizeNode($value);
+    }
+
+    public function setUnknownKeys(UnknownKeys $unknownKeys): void
+    {
+        $this->unknownKeys = $unknownKeys;
+    }
+
+    #[\Override]
+    protected function normalizeValue(mixed $value): mixed
+    {
+        // Nodes that ignore extra keys are left alone: a plugin node keeps them as its provider name.
+        if (is_array($value) && !$this->ignoreExtraKeys && $this->unknownKeys?->drops()) {
+            foreach (array_diff_key($value, $this->children) as $key => $_) {
+                $this->unknownKeys->drop($this->getPath() . '.' . $key);
+                unset($value[$key]);
+            }
+        }
+
+        return $this->normalizeValueNode($value);
     }
 }

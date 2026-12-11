@@ -28,6 +28,9 @@ error straight away, with no deprecation step.
 
 ### Changed
 
+- A file whose `file_format` is a newer minor, such as `"1.2"`, parses when it sets properties that minor added.
+  Unknown properties are dropped, and the newer-minor warning names each one. A misspelt property in such a file
+  only warns. A `1.0` file is still checked strictly, and an unknown component still fails to parse.
 - The internal messages of the HTTP transport that `otlp_http` uses honour the configured `log_level`. They used to
   follow the global log level. A custom transport factory registered for `http` is used as it is, and keeps the
   global log level ([#2179]).

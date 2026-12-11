@@ -13,6 +13,7 @@ use OpenTelemetry\API\Behavior\Internal\LogWriter\LogWriterInterface;
 use OpenTelemetry\API\Configuration\Config\ComponentProvider;
 use OpenTelemetry\API\Configuration\Config\ComponentProviderRegistry;
 use OpenTelemetry\API\Configuration\Context;
+use OpenTelemetry\API\Instrumentation\AutoInstrumentation\InstrumentationConfiguration;
 use OpenTelemetry\API\Instrumentation\Configuration\General\HttpConfig;
 use OpenTelemetry\API\Logs\NoopEventLoggerProvider;
 use OpenTelemetry\API\Metrics\Noop\NoopCounter;
@@ -117,8 +118,14 @@ final class ConfigurationTest extends TestCase
     #[DataProvider('openTelemetryConfigurationDataProvider')]
     public function test_open_telemetry_configuration(string $file): void
     {
-        $this->expectNotToPerformAssertions();
+        $warnings = $this->collectWarnings();
         Configuration::parseFile($file)->create();
+
+        // A file declaring a newer MINOR would otherwise pass with keys this SDK doesn't implement.
+        $this->assertSame([], array_values(array_filter(
+            $warnings->getArrayCopy(),
+            static fn (string $warning): bool => str_contains($warning, 'Ignored unrecognized options'),
+        )));
     }
 
     #[DataProvider('openTelemetryConfigurationDataProvider')]
@@ -2072,6 +2079,219 @@ final class ConfigurationTest extends TestCase
         } finally {
             array_map(unlink(...), array_filter([$cacheFile, $cacheFile . '.meta', $cacheFile . '.meta.json'], is_file(...)));
         }
+    }
+
+    /**
+     * A newer MINOR may add properties to any type, so a file using them could never parse against
+     * this SDK's schema. They are dropped instead, and named in the newer-minor warning.
+     *
+     * @see https://github.com/open-telemetry/opentelemetry-configuration/blob/v1.0.0/VERSIONING.md#file-format
+     */
+    public function test_newer_minor_file_format_drops_unknown_keys(): void
+    {
+        $warnings = $this->collectWarnings();
+
+        $factory = new ConfigurationFactory(self::spiComponentProviders(), new OpenTelemetrySdk(), new EnvSourceReader([]));
+        $factory->process([Yaml::parseFile(__DIR__ . '/configurations/newer-minor-unknown-keys.yaml')])->create(new Context());
+
+        $this->assertCount(1, $warnings);
+        $this->assertStringContainsString('file_format "1.2" is newer', $warnings[0]);
+        foreach (self::NEWER_MINOR_DROPPED_KEYS as $path) {
+            $this->assertStringContainsString(sprintf('"%s"', $path), $warnings[0]);
+        }
+    }
+
+    private const NEWER_MINOR_DROPPED_KEYS = [
+        'attribute_limits.attribute_value_depth_limit',
+        'tracer_provider.id_generator',
+        'tracer_provider.limits.attribute_value_depth_limit',
+        'tracer_provider.processors.0.batch.exporter.otlp_http.max_request_size',
+        'tracer_provider.processors.0.batch.exporter.otlp_http.max_response_size',
+        'meter_provider.view_matching_mode/development',
+        'meter_provider.readers.0.periodic.max_export_batch_size/development',
+        'logger_provider.limits.attribute_value_depth_limit',
+    ];
+
+    public function test_newer_minor_file_format_warns_about_dropped_keys_when_disabled(): void
+    {
+        $warnings = $this->collectWarnings();
+
+        $factory = new ConfigurationFactory(self::spiComponentProviders(), new OpenTelemetrySdk(), new EnvSourceReader([]));
+        $factory->process([
+            Yaml::parseFile(__DIR__ . '/configurations/newer-minor-unknown-keys.yaml'),
+            ['disabled' => true],
+        ])->create(new Context());
+
+        $this->assertCount(1, $warnings);
+        $this->assertStringContainsString('"tracer_provider.id_generator"', $warnings[0]);
+    }
+
+    /**
+     * New built-in plugins are not new properties, and the spec wants an unregistered provider to
+     * be an error.
+     *
+     * @see https://github.com/open-telemetry/opentelemetry-specification/blob/v1.63.0/specification/configuration/sdk.md#create
+     */
+    #[DataProvider('newerMinorUnknownProviderProvider')]
+    public function test_newer_minor_file_format_rejects_unknown_providers(string $yaml): void
+    {
+        $factory = new ConfigurationFactory(self::spiComponentProviders(), new OpenTelemetrySdk(), new EnvSourceReader([]));
+
+        $this->expectException(InvalidConfigurationException::class);
+        $this->expectExceptionMessageMatches('/uses unknown provider/');
+
+        $factory->process([Yaml::parse($yaml)]);
+    }
+
+    public static function newerMinorUnknownProviderProvider(): iterable
+    {
+        yield 'always_record sampler' => [<<<'YAML'
+            file_format: "1.2"
+            tracer_provider:
+              sampler:
+                always_record:
+                  root:
+                    always_on:
+              processors:
+                - simple:
+                    exporter:
+                      console:
+            YAML];
+        yield 'event to span event bridge' => [<<<'YAML'
+            file_format: "1.2"
+            logger_provider:
+              processors:
+                - event_to_span_event_bridge/development:
+            YAML];
+        yield 'misspelt provider' => [<<<'YAML'
+            file_format: "1.2"
+            tracer_provider:
+              processors:
+                - simple:
+                    exporter:
+                      consol:
+            YAML];
+    }
+
+    /**
+     * @param list<array> $configs
+     */
+    #[DataProvider('strictUnknownKeysProvider')]
+    public function test_unknown_keys_are_rejected_unless_file_format_is_a_newer_minor(array $configs, array $env = []): void
+    {
+        $factory = new ConfigurationFactory(self::spiComponentProviders(), new OpenTelemetrySdk(), new EnvSourceReader([new ArrayEnvSource($env)]));
+
+        $this->expectException(InvalidConfigurationException::class);
+        $this->expectExceptionMessageMatches('/Unrecognized option/');
+
+        $factory->process($configs);
+    }
+
+    public static function strictUnknownKeysProvider(): iterable
+    {
+        yield '1.0' => [[['file_format' => '1.0'] + Yaml::parseFile(__DIR__ . '/configurations/newer-minor-unknown-keys.yaml')]];
+
+        $idGenerator = Yaml::parse(<<<'YAML'
+            tracer_provider:
+              id_generator:
+                random:
+              processors:
+                - simple:
+                    exporter:
+                      console:
+            YAML);
+        yield 'substitution' => [[['file_format' => '${FILE_FORMAT}'] + $idGenerator], ['FILE_FORMAT' => '1.2']];
+        yield 'unquoted' => [[['file_format' => 1.2] + $idGenerator]];
+        yield 'last file_format is 1.0' => [[['file_format' => '1.2'], ['file_format' => '1.0'] + $idGenerator]];
+    }
+
+    public function test_last_file_format_decides_whether_unknown_keys_are_dropped(): void
+    {
+        $warnings = $this->collectWarnings();
+
+        $factory = new ConfigurationFactory(self::spiComponentProviders(), new OpenTelemetrySdk(), new EnvSourceReader([]));
+        $factory->process([
+            ['file_format' => '1.0', 'tracer_provider' => [
+                'id_generator' => ['random' => null],
+                'processors' => [['simple' => ['exporter' => ['console' => null]]]],
+            ]],
+            ['file_format' => '1.2'],
+        ])->create(new Context());
+
+        $this->assertCount(1, $warnings);
+        $this->assertStringContainsString('"tracer_provider.id_generator"', $warnings[0]);
+    }
+
+    public function test_newer_minor_file_format_warns_about_dropped_keys_on_cache_hit(): void
+    {
+        $file = __DIR__ . '/configurations/newer-minor-unknown-keys.yaml';
+        $cacheFile = sys_get_temp_dir() . '/' . uniqid('otel-config-', true) . '.cache';
+        Logging::disable();
+
+        try {
+            Configuration::parseFile($file, $cacheFile)->create();
+            $this->assertFileExists($cacheFile);
+
+            $warnings = $this->collectWarnings();
+            Configuration::parseFile($file, $cacheFile)->create();
+
+            $this->assertCount(1, $warnings);
+            $this->assertStringContainsString('"tracer_provider.id_generator"', $warnings[0]);
+        } finally {
+            array_map(unlink(...), array_filter([$cacheFile, $cacheFile . '.meta', $cacheFile . '.meta.json'], is_file(...)));
+        }
+    }
+
+    public function test_instrumentation_config_rejects_unknown_keys_on_a_newer_minor(): void
+    {
+        $instrumentationProvider = new /** @implements ComponentProvider<InstrumentationConfiguration> */ class() implements ComponentProvider {
+            #[Override]
+            public function createPlugin(array $properties, Context $context): InstrumentationConfiguration
+            {
+                return new class() implements InstrumentationConfiguration {
+                };
+            }
+
+            #[Override]
+            public function getConfig(ComponentProviderRegistry $registry, NodeBuilder $builder): ArrayNodeDefinition
+            {
+                $node = $builder->arrayNode('closed_instrumentation');
+                $node->children()->scalarNode('span_name')->end()->end();
+
+                return $node;
+            }
+        };
+        $factory = new ConfigurationFactory([$instrumentationProvider], new InstrumentationConfigurationRegistry(), new EnvSourceReader([]));
+
+        $this->expectException(InvalidConfigurationException::class);
+        $this->expectExceptionMessageMatches('/Unrecognized option "brand_new"/');
+
+        $factory->process([Yaml::parse(<<<'YAML'
+            file_format: "1.2"
+            instrumentation/development:
+              php:
+                closed_instrumentation:
+                  span_name: whatever
+                  brand_new: true
+            YAML)]);
+    }
+
+    /**
+     * @return \ArrayObject<int, string>
+     */
+    private function collectWarnings(): \ArrayObject
+    {
+        /** @var \ArrayObject<int, string> $warnings */
+        $warnings = new \ArrayObject();
+        $logWriter = $this->createStub(LogWriterInterface::class);
+        $logWriter->method('write')->willReturnCallback(static function (mixed $level, string $message) use ($warnings): void {
+            if ($level === LogLevel::WARNING) {
+                $warnings->append($message);
+            }
+        });
+        Logging::setLogWriter($logWriter);
+
+        return $warnings;
     }
 
     public function test_resource_attributes_take_precedence_over_default_attributes(): void
