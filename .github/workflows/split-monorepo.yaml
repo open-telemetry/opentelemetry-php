@@ -3,10 +3,6 @@ on:
   push:
     branches:
       - main
-      - split
-  release:
-    types: [published]
-  create:
   workflow_dispatch:
 
 permissions:
@@ -15,15 +11,38 @@ permissions:
 jobs:
   gitsplit:
     runs-on: ubuntu-latest
+    # The key is a secret of the split environment, which only runs on main can use.
+    environment:
+      name: split
+      deployment: false
     steps:
-      - name: checkout
-        run: git clone "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" "$GITHUB_WORKSPACE" && cd "$GITHUB_WORKSPACE" && git checkout $GITHUB_SHA
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+
+      - name: List the split repositories
+        id: splits
+        run: |
+          repositories=$(yq -r '[.splits[].target | select(. != null) | sub("^.*github\\.com/opentelemetry-php/|\\.git$"; "")] | join(",")' .gitsplit.yml)
+          echo "repositories=$repositories" >> "$GITHUB_OUTPUT"
+
+      - name: Generate App Token
+        id: app-token
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        with:
+          client-id: ${{ vars.OPENTELEMETRY_PHP_CLIENT_ID }}
+          private-key: ${{ secrets.OPENTELEMETRY_PHP_PRIVATE_KEY }}
+          owner: opentelemetry-php
+          repositories: ${{ steps.splits.outputs.repositories }}
+          permission-contents: write
+
       - name: Split repositories
         uses: docker://jderusse/gitsplit:latest@sha256:ca619e08d0608d7ab8067be02db13409ec63a0e241c6308be42593f0c0ac705d
-        with:
-          args: gitsplit
         env:
-          GH_TOKEN: ${{ secrets.GITSPLIT_TOKEN }}
+          # https://docs.github.com/en/apps/creating-github-apps/authenticating-with-a-github-app/authenticating-as-a-github-app-installation
+          GH_TOKEN: "x-access-token:${{ steps.app-token.outputs.token }}"
 
   # Once gitsplit has pushed the merge of a release pull request, lists on the pull request what
   # release:run would tag. The release-tag job then waits for a reviewer to approve it.
@@ -175,8 +194,7 @@ jobs:
       - name: List the split repositories
         id: splits
         run: |
-          repositories=$(grep -o 'github\.com/opentelemetry-php/[^/"]*\.git' monorepo/.gitsplit.yml \
-            | sed 's|^github\.com/opentelemetry-php/||; s|\.git$||' | paste -sd, -)
+          repositories=$(yq -r '[.splits[].target | select(. != null) | sub("^.*github\\.com/opentelemetry-php/|\\.git$"; "")] | join(",")' monorepo/.gitsplit.yml)
           echo "repositories=$repositories" >> "$GITHUB_OUTPUT"
 
       # The key is a secret of the release environment, so only an approved run on main can read it.
