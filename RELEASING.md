@@ -228,10 +228,9 @@ repository administrator set up under Settings, Environments, with:
 - Required reviewers: the maintainers who may approve a tag. Leave Prevent self-review off, so the
   maintainer who merged can approve.
 - Deployment branches and tags: `main` only.
-- In core, the `OPENTELEMETRY_PHP_CLIENT_ID` variable and `OPENTELEMETRY_PHP_PRIVATE_KEY` secret of
-  the `opentelemetry-php` GitHub App, which an administrator of the opentelemetry-php organization
-  can create a key for. Contrib has them as repository settings already, for gitsplit, and the tag
-  job reads those.
+- The `OPENTELEMETRY_PHP_CLIENT_ID` variable and `OPENTELEMETRY_PHP_PRIVATE_KEY` secret of the
+  `opentelemetry-php` GitHub App, which an administrator of the opentelemetry-php organization can
+  create a key for.
 
 The tag job waits for approval only while the environment has required reviewers. So the plan job
 checks for them first, and without them it fails and tags nothing.
@@ -243,3 +242,9 @@ repository in the organization, so a new split needs nothing more.
 The key itself can do more than the token, and the runner holds it for the rest of the job. The job
 installs dev-tools from `dev-main` and the monorepo's dependencies without a lock file, so a
 compromised package could read the key.
+
+gitsplit pushes with a token from the same app. Its job runs in a `split` environment, with no
+reviewers, deployment branches `main` only, and the same variable and secret as `release`. Give it a
+key of its own, so either can be revoked alone. The job sets `deployment: false`, so pushes record
+no deployments. In core the token can only write contents on the split repositories. Contrib's can
+also create a missing split repository.
