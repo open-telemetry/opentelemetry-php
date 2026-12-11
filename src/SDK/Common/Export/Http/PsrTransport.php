@@ -56,6 +56,9 @@ final class PsrTransport implements TransportInterface
     /** @var array<string, true> */
     private array $reportedBodyErrors = [];
 
+    /** @var positive-int */
+    private readonly int $maxResponseBodySize;
+
     private readonly ClockInterface $clock;
 
     /**
@@ -71,7 +74,7 @@ final class PsrTransport implements TransportInterface
         private readonly array $compression,
         private readonly int $retryDelay,
         private readonly int $maxRetries,
-        private readonly int $maxResponseBodySize = self::DEFAULT_MAX_RESPONSE_BODY_SIZE,
+        int $maxResponseBodySize = self::DEFAULT_MAX_RESPONSE_BODY_SIZE,
         private readonly LoggerInterface $logger = new ConfiguredLogger(),
         private readonly float $timeout = 0.,
         ?ClockInterface $clock = null,
@@ -79,6 +82,7 @@ final class PsrTransport implements TransportInterface
         if ($maxResponseBodySize < 1) {
             throw new InvalidArgumentException('The maximum response body size must be positive');
         }
+        $this->maxResponseBodySize = $maxResponseBodySize;
         $this->clock = $clock ?? Clock::getDefault();
     }
 
