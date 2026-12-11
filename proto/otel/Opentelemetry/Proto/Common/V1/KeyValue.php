@@ -19,7 +19,7 @@ class KeyValue extends \Google\Protobuf\Internal\Message
 {
     /**
      * The key name of the pair.
-     * key_strindex MUST NOT be set if key is used.
+     * key_strindex MUST be zero if key is non-empty.
      *
      * Generated from protobuf field <code>string key = 1;</code>
      */
@@ -32,7 +32,7 @@ class KeyValue extends \Google\Protobuf\Internal\Message
     protected $value = null;
     /**
      * Reference to the string key in ProfilesDictionary.string_table.
-     * key MUST NOT be set if key_strindex is used.
+     * key MUST be empty if key_strindex is non-zero.
      * Note: This is currently used exclusively in the Profiling signal.
      * Implementers of OTLP receivers for signals other than Profiling should
      * treat the presence of this key as a non-fatal issue.
@@ -54,12 +54,12 @@ class KeyValue extends \Google\Protobuf\Internal\Message
      *
      *     @type string $key
      *           The key name of the pair.
-     *           key_strindex MUST NOT be set if key is used.
+     *           key_strindex MUST be zero if key is non-empty.
      *     @type \Opentelemetry\Proto\Common\V1\AnyValue $value
      *           The value of the pair.
      *     @type int $key_strindex
      *           Reference to the string key in ProfilesDictionary.string_table.
-     *           key MUST NOT be set if key_strindex is used.
+     *           key MUST be empty if key_strindex is non-zero.
      *           Note: This is currently used exclusively in the Profiling signal.
      *           Implementers of OTLP receivers for signals other than Profiling should
      *           treat the presence of this key as a non-fatal issue.
@@ -77,7 +77,7 @@ class KeyValue extends \Google\Protobuf\Internal\Message
 
     /**
      * The key name of the pair.
-     * key_strindex MUST NOT be set if key is used.
+     * key_strindex MUST be zero if key is non-empty.
      *
      * Generated from protobuf field <code>string key = 1;</code>
      * @return string
@@ -89,7 +89,7 @@ class KeyValue extends \Google\Protobuf\Internal\Message
 
     /**
      * The key name of the pair.
-     * key_strindex MUST NOT be set if key is used.
+     * key_strindex MUST be zero if key is non-empty.
      *
      * Generated from protobuf field <code>string key = 1;</code>
      * @param string $var
@@ -140,7 +140,7 @@ class KeyValue extends \Google\Protobuf\Internal\Message
 
     /**
      * Reference to the string key in ProfilesDictionary.string_table.
-     * key MUST NOT be set if key_strindex is used.
+     * key MUST be empty if key_strindex is non-zero.
      * Note: This is currently used exclusively in the Profiling signal.
      * Implementers of OTLP receivers for signals other than Profiling should
      * treat the presence of this key as a non-fatal issue.
@@ -160,7 +160,7 @@ class KeyValue extends \Google\Protobuf\Internal\Message
 
     /**
      * Reference to the string key in ProfilesDictionary.string_table.
-     * key MUST NOT be set if key_strindex is used.
+     * key MUST be empty if key_strindex is non-zero.
      * Note: This is currently used exclusively in the Profiling signal.
      * Implementers of OTLP receivers for signals other than Profiling should
      * treat the presence of this key as a non-fatal issue.

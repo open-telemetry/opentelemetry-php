@@ -8,6 +8,8 @@ upgraders can check them in one place.
 
 ### Breaking changes
 
+- `ReadableLogRecord::$convertedAttributes` is nullable, and the attributes are built when first read. A subclass
+  that redeclares the property, or sets it without calling the parent constructor, must change ([#2131]).
 - Requires `open-telemetry/api` 1.14, for `Configurator::withConfigProvider()` and the new
   `ConfigProviderInterface::getInstrumentationConfig()` signature ([#2152]).
 
@@ -18,6 +20,17 @@ upgraders can check them in one place.
 - The SDK autoloader registers a `ConfigProvider` holding the same instrumentation configuration it passes to
   `Instrumentation::register()`, whether configured from `OTEL_CONFIG_FILE` or from environment variables, and also
   when `OTEL_SDK_DISABLED` is set ([#2152]).
+- `ReadWriteLogRecord::setAttribute()` and `removeAttribute()`. A processor can add, change and remove attributes
+  of a record in `onEmit()`, and processors registered after it see the change. Added attributes are subject to the
+  attribute limits ([#2131]).
+- `ExtendedLogRecordProcessorInterface`, with `isEnabled()`. `Logger::isEnabled()` returns false when the processor
+  reports that it would drop the record. The batch, simple, multi and noop processors implement it. The interface is
+  experimental ([#2131]).
+
+### Changed
+
+- `FixedSizeReservoir` keeps 1 exemplar per series by default instead of 4, as the spec recommends when there are no
+  threads to size it by ([#2180]).
 
 ### Changed
 
@@ -31,6 +44,15 @@ upgraders can check them in one place.
 - An integer `OTEL_*` value below 0 or above 2147483647, such as `OTEL_BSP_SCHEDULE_DELAY=-1`, and a queue or batch
   size of 0 for the batch span and log record processors, log a warning and are ignored, so the default is used. They
   were passed through, and the batch processors aborted SDK initialization ([#2163]).
+- `Logger::isEnabled()` returns false when the provider has no processors. It used to return true ([#2131]).
+- The console log exporter writes the event name of a record, as `event_name`. Every record has the key, and it is
+  null when the record has no event name ([#2131]).
+- The deprecated `EventLogger` sets the event name of the record, as well as the `event.name` attribute ([#2131]).
+- `ReadWriteLogRecord::setContext()` changes the trace id, span id and trace flags of the record. A processor that
+  set the context used to leave them unchanged ([#2131]).
+- Each series of a metric stream keeps its own exemplars. They shared one reservoir, so one series' measurements
+  replaced another's exemplars, and a histogram could export an exemplar for only one of its series. A fixed-size
+  reservoir also fills its empty slots before it starts sampling ([#2180]).
 
 ## 1.19.0 - 2026-12-04
 
@@ -284,6 +306,7 @@ See the [GitHub releases](https://github.com/opentelemetry-php/sdk/releases).
 [#2113]: https://github.com/open-telemetry/opentelemetry-php/pull/2113
 [#2115]: https://github.com/open-telemetry/opentelemetry-php/pull/2115
 [#2120]: https://github.com/open-telemetry/opentelemetry-php/pull/2120
+[#2131]: https://github.com/open-telemetry/opentelemetry-php/pull/2131
 [#2140]: https://github.com/open-telemetry/opentelemetry-php/pull/2140
 [#2129]: https://github.com/open-telemetry/opentelemetry-php/pull/2129
 [#2140]: https://github.com/open-telemetry/opentelemetry-php/pull/2140
@@ -297,4 +320,5 @@ See the [GitHub releases](https://github.com/opentelemetry-php/sdk/releases).
 [#2163]: https://github.com/open-telemetry/opentelemetry-php/pull/2163
 [#2171]: https://github.com/open-telemetry/opentelemetry-php/pull/2171
 [#2186]: https://github.com/open-telemetry/opentelemetry-php/issues/2186
+[#2180]: https://github.com/open-telemetry/opentelemetry-php/pull/2180
 [GHSA-fc6f-cp96-6g5w]: https://github.com/open-telemetry/opentelemetry-php/security/advisories/GHSA-fc6f-cp96-6g5w
