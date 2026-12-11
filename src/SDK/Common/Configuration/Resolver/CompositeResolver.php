@@ -57,6 +57,20 @@ class CompositeResolver
             : $default;
     }
 
+    /**
+     * @return iterable<mixed>
+     */
+    public function values(string $variableName): iterable
+    {
+        foreach ($this->resolvers as $resolver) {
+            if ($resolver instanceof SdkConfigurationResolver) {
+                yield from $resolver->values($variableName);
+            } elseif ($resolver->hasVariable($variableName)) {
+                yield $resolver->retrieveValue($variableName);
+            }
+        }
+    }
+
     public function hasVariable(string $variableName): bool
     {
         foreach ($this->resolvers as $resolver) {
