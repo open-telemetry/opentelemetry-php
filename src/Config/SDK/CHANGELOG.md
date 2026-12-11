@@ -35,6 +35,11 @@ error straight away, with no deprecation step.
   follow the global log level. A custom transport factory registered for `http` is used as it is, and keeps the
   global log level ([#2179]).
 
+### Fixed
+
+- An error below a list item names the item's index, as in `meter_provider.views.0.stream`. The index was missing,
+  as in `meter_provider.views..stream` ([#2193]).
+
 ## 0.12.0 - 2026-12-04
 
 ### Breaking changes

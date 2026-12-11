@@ -10,6 +10,7 @@ use function is_array;
 use OpenTelemetry\Config\SDK\Configuration\Internal\Normalization;
 use OpenTelemetry\Config\SDK\Configuration\Internal\NormalizationsAware;
 use OpenTelemetry\Config\SDK\Configuration\Internal\UnknownKeys;
+use Symfony\Component\Config\Definition\BaseNode;
 
 /**
  * @internal
@@ -33,6 +34,11 @@ final class ArrayNode extends \Symfony\Component\Config\Definition\ArrayNode imp
         $_node = new self($node->getName());
         foreach (get_object_vars($node) as $property => $value) {
             $_node->$property = $value;
+        }
+        foreach ($_node->children as $child) {
+            if ($child instanceof BaseNode) {
+                $child->parent = $_node;
+            }
         }
 
         return $_node;

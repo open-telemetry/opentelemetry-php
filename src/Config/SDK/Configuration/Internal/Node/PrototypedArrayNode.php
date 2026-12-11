@@ -24,6 +24,9 @@ final class PrototypedArrayNode extends \Symfony\Component\Config\Definition\Pro
         foreach (get_object_vars($node) as $property => $value) {
             $_node->$property = $value;
         }
+        if ($_node->prototype instanceof \Symfony\Component\Config\Definition\BaseNode) {
+            $_node->prototype->parent = $_node;
+        }
 
         return $_node;
     }

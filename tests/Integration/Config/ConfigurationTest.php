@@ -2112,6 +2112,34 @@ final class ConfigurationTest extends TestCase
         'logger_provider.limits.attribute_value_depth_limit',
     ];
 
+    public function test_newer_minor_file_format_names_dropped_keys_below_list_items_by_index(): void
+    {
+        $warnings = $this->collectWarnings();
+
+        $factory = new ConfigurationFactory(self::spiComponentProviders(), new OpenTelemetrySdk(), new EnvSourceReader([]));
+        $factory->process([Yaml::parse(<<<'YAML'
+            file_format: "1.2"
+            meter_provider:
+              readers:
+                - periodic:
+                    exporter:
+                      memory/development:
+              views:
+                - selector:
+                    instrument_name: a
+                  stream:
+                    brand_new: true
+                - selector:
+                    instrument_name: b
+                  stream:
+                    brand_new: true
+            YAML)])->create(new Context());
+
+        $this->assertCount(1, $warnings);
+        $this->assertStringContainsString('"meter_provider.views.0.stream.brand_new"', $warnings[0]);
+        $this->assertStringContainsString('"meter_provider.views.1.stream.brand_new"', $warnings[0]);
+    }
+
     public function test_newer_minor_file_format_warns_about_dropped_keys_when_disabled(): void
     {
         $warnings = $this->collectWarnings();
@@ -2744,7 +2772,7 @@ final class ConfigurationTest extends TestCase
         $readers = "  readers:\n  - periodic:\n      exporter:\n        console:\n";
         $sampler = "tracer_provider:\n$processors  sampler:\n    composite/development:\n      rule_based:\n        rules:\n        - sampler:\n            always_on:\n";
 
-        yield 'resource attribute name' => ["resource:\n  attributes:\n  - name: ''\n    value: v", 'resource.attributes..name'];
+        yield 'resource attribute name' => ["resource:\n  attributes:\n  - name: ''\n    value: v", 'resource.attributes.0.name'];
         yield 'rule_based attribute_values key' => ["$sampler          attribute_values:\n            key: ''\n            values: [v]", 'attribute_values.key'];
         yield 'rule_based attribute_patterns key' => ["$sampler          attribute_patterns:\n            key: ''\n            included: [v]", 'attribute_patterns.key'];
 
@@ -2757,7 +2785,7 @@ final class ConfigurationTest extends TestCase
             foreach (['otlp_http', 'otlp_grpc'] as $exporter) {
                 yield "$provider $exporter header name" => [
                     "$provider:\n  $list:\n  - $component:\n      exporter:\n        $exporter:\n          headers:\n          - name: ''\n            value: v",
-                    "$exporter.headers..name",
+                    "$exporter.headers.0.name",
                 ];
             }
         }
@@ -2829,15 +2857,15 @@ final class ConfigurationTest extends TestCase
         yield 'rule attribute_patterns included item' => ["$rule          attribute_patterns:\n            key: k\n            included: [~]", 'attribute_patterns.included'];
         yield 'rule attribute_patterns excluded item' => ["$rule          attribute_patterns:\n            key: k\n            excluded: [~]", 'attribute_patterns.excluded'];
 
-        yield 'resource attribute name' => ["resource:\n  attributes:\n  - name: ~\n    value: v", 'resource.attributes..name'];
-        yield 'tracers name' => ["tracer_provider:\n$processors  tracer_configurator/development:\n    tracers:\n    - name: ~\n      config: {}", 'tracers..name'];
-        yield 'meters name' => ["meter_provider:\n$readers  meter_configurator/development:\n    meters:\n    - name: ~\n      config: {}", 'meters..name'];
-        yield 'loggers name' => ["logger_provider:\n$processors  logger_configurator/development:\n    loggers:\n    - name: ~\n      config: {}", 'loggers..name'];
-        yield 'tracers config' => ["tracer_provider:\n$processors  tracer_configurator/development:\n    tracers:\n    - name: t\n      config: ~", 'tracers..config'];
-        yield 'meters config' => ["meter_provider:\n$readers  meter_configurator/development:\n    meters:\n    - name: m\n      config: ~", 'meters..config'];
-        yield 'loggers config' => ["logger_provider:\n$processors  logger_configurator/development:\n    loggers:\n    - name: l\n      config: ~", 'loggers..config'];
-        yield 'view selector' => ["meter_provider:\n$readers  views:\n  - selector: ~\n    stream:\n      name: n", 'views..selector'];
-        yield 'view stream' => ["meter_provider:\n$readers  views:\n  - selector:\n      instrument_name: i\n    stream: ~", 'views..stream'];
+        yield 'resource attribute name' => ["resource:\n  attributes:\n  - name: ~\n    value: v", 'resource.attributes.0.name'];
+        yield 'tracers name' => ["tracer_provider:\n$processors  tracer_configurator/development:\n    tracers:\n    - name: ~\n      config: {}", 'tracers.0.name'];
+        yield 'meters name' => ["meter_provider:\n$readers  meter_configurator/development:\n    meters:\n    - name: ~\n      config: {}", 'meters.0.name'];
+        yield 'loggers name' => ["logger_provider:\n$processors  logger_configurator/development:\n    loggers:\n    - name: ~\n      config: {}", 'loggers.0.name'];
+        yield 'tracers config' => ["tracer_provider:\n$processors  tracer_configurator/development:\n    tracers:\n    - name: t\n      config: ~", 'tracers.0.config'];
+        yield 'meters config' => ["meter_provider:\n$readers  meter_configurator/development:\n    meters:\n    - name: m\n      config: ~", 'meters.0.config'];
+        yield 'loggers config' => ["logger_provider:\n$processors  logger_configurator/development:\n    loggers:\n    - name: l\n      config: ~", 'loggers.0.config'];
+        yield 'view selector' => ["meter_provider:\n$readers  views:\n  - selector: ~\n    stream:\n      name: n", 'views.0.selector'];
+        yield 'view stream' => ["meter_provider:\n$readers  views:\n  - selector:\n      instrument_name: i\n    stream: ~", 'views.0.stream'];
         yield 'response propagator composite item' => ["distribution:\n  opentelemetry_php/development:\n    response_propagator/development:\n      composite: [~]", 'response_propagator/development.composite'];
 
         $exporters = [
@@ -2849,7 +2877,7 @@ final class ConfigurationTest extends TestCase
             foreach (['otlp_http', 'otlp_grpc'] as $exporter) {
                 yield "$provider $exporter header name" => [
                     "$provider:\n  $list:\n  - $component:\n      exporter:\n        $exporter:\n          headers:\n          - name: ~\n            value: v",
-                    "$exporter.headers..name",
+                    "$exporter.headers.0.name",
                 ];
             }
         }
@@ -2934,10 +2962,10 @@ final class ConfigurationTest extends TestCase
         $notString = static fn (string $path): string => sprintf('/path "[^"]*%s": must be of type string/', preg_quote($path, '/'));
         $notArray = static fn (string $path): string => sprintf('/path "[^"]*%s"\. Expected "array", but got "int"/', preg_quote($path, '/'));
 
-        yield 'tracers name' => ["tracer_provider:\n$processors  tracer_configurator/development:\n    tracers:\n    - name: 123\n      config: {}", $notString('tracers..name')];
-        yield 'meters name' => ["meter_provider:\n$readers  meter_configurator/development:\n    meters:\n    - name: 123\n      config: {}", $notString('meters..name')];
-        yield 'loggers name' => ["logger_provider:\n$processors  logger_configurator/development:\n    loggers:\n    - name: 123\n      config: {}", $notString('loggers..name')];
-        yield 'resource attribute name' => ["resource:\n  attributes:\n  - name: 123\n    value: v", $notString('resource.attributes..name')];
+        yield 'tracers name' => ["tracer_provider:\n$processors  tracer_configurator/development:\n    tracers:\n    - name: 123\n      config: {}", $notString('tracers.0.name')];
+        yield 'meters name' => ["meter_provider:\n$readers  meter_configurator/development:\n    meters:\n    - name: 123\n      config: {}", $notString('meters.0.name')];
+        yield 'loggers name' => ["logger_provider:\n$processors  logger_configurator/development:\n    loggers:\n    - name: 123\n      config: {}", $notString('loggers.0.name')];
+        yield 'resource attribute name' => ["resource:\n  attributes:\n  - name: 123\n    value: v", $notString('resource.attributes.0.name')];
         yield 'rule attribute_values key' => ["$rule          attribute_values:\n            key: 123\n            values: [v]", $notString('attribute_values.key')];
         yield 'rule attribute_patterns key' => ["$rule          attribute_patterns:\n            key: 123\n            included: [v]", $notString('attribute_patterns.key')];
 
@@ -2950,7 +2978,7 @@ final class ConfigurationTest extends TestCase
             foreach (['otlp_http', 'otlp_grpc'] as $exporter) {
                 yield "$provider $exporter header name" => [
                     "$provider:\n  $list:\n  - $component:\n      exporter:\n        $exporter:\n          headers:\n          - name: 123\n            value: v",
-                    $notString("$exporter.headers..name"),
+                    $notString("$exporter.headers.0.name"),
                 ];
             }
         }
