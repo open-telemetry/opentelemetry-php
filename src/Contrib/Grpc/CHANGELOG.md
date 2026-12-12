@@ -11,7 +11,7 @@ upgraders can check them in one place.
 - The process could abort at exit with `Check failed: wakeup_fd_->Wakeup().ok()`. ext-grpc kept the transport's
   channel in a cache until module shutdown, and destroying it there races gRPC's own threads. Each transport now has
   its own channel, closed by `shutdown()`. Under php-fpm, each request opens a new connection to the collector
-  instead of reusing the worker's ([#2159]).
+  instead of reusing the worker's ([#2196]).
 
 ## 1.4.0 - 2026-11-19
 
@@ -39,4 +39,4 @@ See the [GitHub releases](https://github.com/opentelemetry-php/transport-grpc/re
 [#2091]: https://github.com/open-telemetry/opentelemetry-php/pull/2091
 [#2095]: https://github.com/open-telemetry/opentelemetry-php/pull/2095
 [#2120]: https://github.com/open-telemetry/opentelemetry-php/pull/2120
-[#2159]: https://github.com/open-telemetry/opentelemetry-php/issues/2159
+[#2196]: https://github.com/open-telemetry/opentelemetry-php/pull/2196
