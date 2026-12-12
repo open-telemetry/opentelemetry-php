@@ -14,10 +14,34 @@ deptrac:
     OpenTelemetry\API\Configuration\Config\ComponentProviderRegistry:
       - Symfony\Component\Config\Definition\Builder\ArrayNodeDefinition
       - Symfony\Component\Config\Definition\Builder\NodeDefinition
+    OpenTelemetry\API\Instrumentation\Configuration\General\Config\CodeConfigProvider:
+      - Symfony\Component\Config\Definition\Builder\ArrayNodeDefinition
+      - Symfony\Component\Config\Definition\Builder\NodeBuilder
+    OpenTelemetry\API\Instrumentation\Configuration\General\Config\DbConfigProvider:
+      - Symfony\Component\Config\Definition\Builder\ArrayNodeDefinition
+      - Symfony\Component\Config\Definition\Builder\NodeBuilder
+    OpenTelemetry\API\Instrumentation\Configuration\General\Config\GenAiConfigProvider:
+      - Symfony\Component\Config\Definition\Builder\ArrayNodeDefinition
+      - Symfony\Component\Config\Definition\Builder\NodeBuilder
     OpenTelemetry\API\Instrumentation\Configuration\General\Config\HttpConfigProvider:
       - Symfony\Component\Config\Definition\Builder\ArrayNodeDefinition
       - Symfony\Component\Config\Definition\Builder\NodeBuilder
+    OpenTelemetry\API\Instrumentation\Configuration\General\Config\MessagingConfigProvider:
+      - Symfony\Component\Config\Definition\Builder\ArrayNodeDefinition
+      - Symfony\Component\Config\Definition\Builder\NodeBuilder
+    OpenTelemetry\API\Instrumentation\Configuration\General\Config\RpcConfigProvider:
+      - Symfony\Component\Config\Definition\Builder\ArrayNodeDefinition
+      - Symfony\Component\Config\Definition\Builder\NodeBuilder
+    OpenTelemetry\API\Instrumentation\Configuration\General\Config\SanitizationConfigProvider:
+      - Symfony\Component\Config\Definition\Builder\ArrayNodeDefinition
+      - Symfony\Component\Config\Definition\Builder\NodeBuilder
     OpenTelemetry\API\Instrumentation\Configuration\General\Config\SemconvConfig:
+      - Symfony\Component\Config\Definition\Builder\ArrayNodeDefinition
+      - Symfony\Component\Config\Definition\Builder\NodeBuilder
+    OpenTelemetry\API\Instrumentation\Configuration\General\Config\SemconvOnlyConfigProvider:
+      - Symfony\Component\Config\Definition\Builder\ArrayNodeDefinition
+      - Symfony\Component\Config\Definition\Builder\NodeBuilder
+    OpenTelemetry\API\Instrumentation\Configuration\General\Config\StabilityOptInListConfigProvider:
       - Symfony\Component\Config\Definition\Builder\ArrayNodeDefinition
       - Symfony\Component\Config\Definition\Builder\NodeBuilder
     OpenTelemetry\API\Trace\Propagation\Config\TextMapPropagatorTraceContext:

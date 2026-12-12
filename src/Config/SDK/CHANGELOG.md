@@ -28,12 +28,18 @@ error straight away, with no deprecation step.
 - `instrumentation/development.general.sanitization` is passed to instrumentations, as a
   `SanitizationConfig` in the instrumentation configuration. It used to be validated and discarded
   ([#2170]).
+- `instrumentation/development.general` loads the providers registered through SPI for
+  `GeneralInstrumentationConfiguration`, so a package can provide a general section ([#2170]).
 
 ### Changed
 
 - The internal messages of the HTTP transport that `otlp_http` uses honour the configured `log_level`. They used to
   follow the global log level. A custom transport factory registered for `http` is used as it is, and keeps the
   global log level ([#2179]).
+- A key of `instrumentation/development.general` that no provider is registered for is skipped with a warning. It
+  used to be ignored silently. `open-telemetry/api` registers a provider for every key of the schema ([#2170]).
+- A null item in `request_captured_headers`, `response_captured_headers`, `known_methods` or
+  `sensitive_query_parameters` is a configuration error. It used to be accepted ([#2170]).
 
 ## 0.12.0 - 2026-12-04
 

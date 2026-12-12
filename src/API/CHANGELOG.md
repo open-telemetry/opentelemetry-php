@@ -26,6 +26,11 @@ upgraders can check them in one place.
 - `SanitizationConfig`, the general sanitization options of declarative configuration.
   Instrumentations read it from the instrumentation configuration to learn which query parameters
   to redact from URLs. It is experimental ([#2170]).
+- A provider for every key of `instrumentation/development.general`, registered through SPI for
+  `GeneralInstrumentationConfiguration`. Those for `http` and `sanitization` create a configuration. Those for
+  `code`, `db`, `gen_ai`, `messaging`, `rpc` and `stability_opt_in_list` only validate their section ([#2170]).
+- `ComponentProvider::getConfig()` documents that the node builder it is given supports the `string` node type
+  ([#2170]).
 
 ### Fixed
 

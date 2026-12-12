@@ -43,6 +43,14 @@
         "spi": {
             "OpenTelemetry\\API\\Configuration\\Config\\ComponentProvider": [
                 "OpenTelemetry\\API\\Baggage\\Propagation\\Config\\TextMapPropagatorBaggage",
+                "OpenTelemetry\\API\\Instrumentation\\Configuration\\General\\Config\\CodeConfigProvider",
+                "OpenTelemetry\\API\\Instrumentation\\Configuration\\General\\Config\\DbConfigProvider",
+                "OpenTelemetry\\API\\Instrumentation\\Configuration\\General\\Config\\GenAiConfigProvider",
+                "OpenTelemetry\\API\\Instrumentation\\Configuration\\General\\Config\\HttpConfigProvider",
+                "OpenTelemetry\\API\\Instrumentation\\Configuration\\General\\Config\\MessagingConfigProvider",
+                "OpenTelemetry\\API\\Instrumentation\\Configuration\\General\\Config\\RpcConfigProvider",
+                "OpenTelemetry\\API\\Instrumentation\\Configuration\\General\\Config\\SanitizationConfigProvider",
+                "OpenTelemetry\\API\\Instrumentation\\Configuration\\General\\Config\\StabilityOptInListConfigProvider",
                 "OpenTelemetry\\API\\Trace\\Propagation\\Config\\TextMapPropagatorTraceContext"
             ],
             "OpenTelemetry\\API\\Instrumentation\\AutoInstrumentation\\HookManagerInterface": [

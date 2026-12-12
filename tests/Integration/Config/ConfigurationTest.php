@@ -13,6 +13,7 @@ use OpenTelemetry\API\Behavior\Internal\LogWriter\LogWriterInterface;
 use OpenTelemetry\API\Configuration\Config\ComponentProvider;
 use OpenTelemetry\API\Configuration\Config\ComponentProviderRegistry;
 use OpenTelemetry\API\Configuration\Context;
+use OpenTelemetry\API\Instrumentation\AutoInstrumentation\ConfigurationRegistry;
 use OpenTelemetry\API\Instrumentation\Configuration\General\HttpConfig;
 use OpenTelemetry\API\Instrumentation\Configuration\General\SanitizationConfig;
 use OpenTelemetry\API\Logs\NoopEventLoggerProvider;
@@ -374,22 +375,97 @@ final class ConfigurationTest extends TestCase
         $this->assertNull($registry->get(SanitizationConfig::class));
     }
 
-    public function test_unknown_general_key_is_dropped(): void
+    /**
+     * `general` is a map of providers. Every key of the schema has one, a scalar among them, so a
+     * portable file loads without a warning, and a key from a newer schema costs only itself.
+     */
+    public function test_general_schema_keys_load_without_warning(): void
     {
-        $registry = self::instrumentationFactory()->process([Yaml::parse(<<<'YAML'
+        [$registry, $warnings] = self::processInstrumentationCollectingWarnings(<<<'YAML'
+            instrumentation/development:
+              general:
+                code:
+                  semconv:
+                    version: 1
+                db: {}
+                gen_ai: {}
+                messaging: {}
+                rpc: {}
+                stability_opt_in_list: "http/dup"
+                http: {}
+                sanitization: {}
+            YAML);
+
+        $this->assertNotNull($registry->get(HttpConfig::class));
+        $this->assertNotNull($registry->get(SanitizationConfig::class));
+        $this->assertSame('', $warnings);
+    }
+
+    public function test_general_key_without_provider_is_skipped_with_warning(): void
+    {
+        [$registry, $warnings] = self::processInstrumentationCollectingWarnings(<<<'YAML'
             instrumentation/development:
               general:
                 not_a_semconv_domain:
                   whatever: true
-                http:
-                  client:
-                    request_captured_headers:
-                      - Content-Type
-            YAML)])->create(new Context());
+                http: {}
+            YAML);
 
-        $http = $registry->get(HttpConfig::class);
-        $this->assertNotNull($http);
-        $this->assertSame(['Content-Type'], $http->config['client']['request_captured_headers']);
+        $this->assertNotNull($registry->get(HttpConfig::class));
+        $this->assertStringContainsString('Ignoring "general" entry "not_a_semconv_domain"', $warnings);
+        $this->assertStringNotContainsString('entry "http"', $warnings);
+    }
+
+    #[DataProvider('invalidGeneralSectionProvider')]
+    public function test_invalid_general_section_is_rejected(string $yaml): void
+    {
+        $this->expectException(InvalidConfigurationException::class);
+
+        self::instrumentationFactory()->process([Yaml::parse($yaml)])->create(new Context());
+    }
+
+    public static function invalidGeneralSectionProvider(): iterable
+    {
+        yield 'a semconv version that is not an integer' => [<<<'YAML'
+            instrumentation/development:
+              general:
+                db:
+                  semconv:
+                    version: latest
+            YAML];
+        yield 'a stability_opt_in_list that is not a string' => [<<<'YAML'
+            instrumentation/development:
+              general:
+                stability_opt_in_list: [http, database]
+            YAML];
+    }
+
+    /**
+     * @return array{ConfigurationRegistry, string} the registry, and the messages logged while it loaded
+     */
+    private static function processInstrumentationCollectingWarnings(string $yaml): array
+    {
+        $messages = [];
+        $logWriter = new class($messages) implements LogWriterInterface {
+            public function __construct(private array &$messages)
+            {
+            }
+
+            #[\Override]
+            public function write($level, string $message, array $context): void
+            {
+                $this->messages[] = $message;
+            }
+        };
+        Logging::setLogWriter($logWriter);
+
+        try {
+            $registry = self::instrumentationFactory()->process([Yaml::parse($yaml)])->create(new Context());
+        } finally {
+            Logging::reset();
+        }
+
+        return [$registry, implode("\n", $messages)];
     }
 
     /**
@@ -487,8 +563,8 @@ final class ConfigurationTest extends TestCase
     }
 
     /**
-     * The schema declares these lists as `items: type: string`, but Symfony's `scalarPrototype()`
-     * accepts any scalar, so each needs {@see Validation::ensureString()} to reject the rest.
+     * The schema declares these lists as `items: type: string`. Symfony's `scalarPrototype()`
+     * accepts any scalar, so each is declared with the `string` node type, which rejects the rest.
      */
     #[DataProvider('nonStringListProvider')]
     public function test_string_lists_reject_non_string_items(string $yaml): void

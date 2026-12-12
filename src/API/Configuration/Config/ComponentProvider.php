@@ -33,7 +33,9 @@ interface ComponentProvider
      * Returns an array node describing the properties of this component provider.
      *
      * @param ComponentProviderRegistry $registry registry containing all available component providers
-     * @param NodeBuilder $builder node builder used to create configuration nodes
+     * @param NodeBuilder $builder node builder used to create configuration nodes. It MUST support
+     *        the node type `string`, so that a provider can declare `->prototype('string')` and
+     *        `->node($name, 'string')` whatever version of symfony/config is installed
      * @return ArrayNodeDefinition array node describing the properties
      *
      * @see ComponentProviderRegistry::component()
