@@ -48,7 +48,9 @@ final class GrpcTransport implements TransportInterface
         array $headers = [],
         int $timeoutMillis = 500,
     ) {
-        $this->channel = new Channel($endpoint, $opts);
+        // ext-grpc caches channels until module shutdown, and destroying one there can abort the
+        // process. An uncached channel is destroyed with the transport.
+        $this->channel = new Channel($endpoint, ['force_new' => true] + $opts);
         $this->metadata = $this->formatMetadata(array_change_key_case($headers));
         $this->exportTimeout = $timeoutMillis > 0 ? new Timeval($timeoutMillis * self::MICROS_PER_MILLISECOND) : null;
     }
