@@ -14,6 +14,10 @@ on:
 
 permissions: {}
 
+env:
+  # renovate: datasource=packagist depName=open-telemetry/dev-tools
+  DEV_TOOLS_VERSION: '0.4'
+
 jobs:
   approval:
     name: Release approval
@@ -37,7 +41,7 @@ jobs:
           coverage: none
 
       - name: Install dev-tools
-        run: composer create-project --no-dev --prefer-dist --no-progress open-telemetry/dev-tools "$RUNNER_TEMP/dev-tools" dev-main
+        run: composer create-project --no-dev --prefer-dist --no-progress open-telemetry/dev-tools "$RUNNER_TEMP/dev-tools" "$DEV_TOOLS_VERSION"
 
       - name: Check the release pull request
         env:

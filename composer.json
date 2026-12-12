@@ -91,7 +91,7 @@
         "mockery/mockery": "^1.5.1",
         "monolog/monolog": "^3.0",
         "nyholm/psr7": "^1.4",
-        "open-telemetry/dev-tools": "dev-main",
+        "open-telemetry/dev-tools": "0.3 || 0.4",
         "php-http/mock-client": "^1.5",
         "phpdocumentor/reflection-docblock": "^5.3",
         "phpstan/phpstan": "^2.1",

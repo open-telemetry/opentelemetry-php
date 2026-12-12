@@ -52,6 +52,8 @@ infection: ## Run infection (mutation testing)
 	$(DC_RUN_PHP) env XDEBUG_MODE=coverage php -d memory_limit=1024M vendor-bin/infection/vendor/bin/infection --threads=max
 packages-composer: ## Validate composer packages
 	$(DC_RUN_PHP) env XDEBUG_MODE=off vendor/bin/otel packages:composer:validate
+changelog: ## Check changelog fragments for changes since origin/main
+	$(DC_RUN_PHP) env XDEBUG_MODE=off vendor/bin/otel changelog:check
 benchmark: ## Run phpbench
 	$(DC_RUN_PHP) env XDEBUG_MODE=off vendor-bin/phpbench/vendor/bin/phpbench run --report=default
 phpmetrics: ## Run php metrics
