@@ -18,6 +18,24 @@ class EnvResolverTest extends TestCase
 {
     use TestState;
 
+    public function test_enum(): void
+    {
+        $this->setEnvironmentVariable('OTEL_FOO', 'Bar');
+
+        $this->assertSame('bar', (new EnvResolver())->enum('OTEL_FOO', ['bar', 'baz']));
+    }
+
+    /**
+     * @see https://github.com/open-telemetry/opentelemetry-specification/blob/v1.62.0/specification/configuration/sdk-environment-variables.md#enum
+     */
+    public function test_unknown_enum_value_is_treated_as_unset(): void
+    {
+        $this->expectWarning('Unknown value "bogus" for OTEL_FOO');
+        $this->setEnvironmentVariable('OTEL_FOO', 'bogus');
+
+        $this->assertNull((new EnvResolver())->enum('OTEL_FOO', ['bar', 'baz']));
+    }
+
     public function test_int(): void
     {
         $this->setEnvironmentVariable('OTEL_FOO', '42');
