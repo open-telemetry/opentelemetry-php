@@ -599,10 +599,74 @@ class BatchLogRecordProcessorTest extends MockeryTestCase
         $processedDps = $processedData->dataPoints;
         assert(is_array($processedDps));
 
-        $droppedDps = array_filter($processedDps, fn ($dp) => $dp->attributes->get('error.type') === '_OTHER');
+        $droppedDps = array_filter($processedDps, fn ($dp) => $dp->attributes->get('error.type') === 'queue_full');
         $this->assertCount(1, $droppedDps);
         $droppedDp = reset($droppedDps);
         assert($droppedDp !== false);
         $this->assertSame(1, $droppedDp->value);
+    }
+
+    public function test_self_diagnostics_failed_export_sets_error_type_on_exported_only(): void
+    {
+        $exporter = $this->createMock(LogRecordExporterInterface::class);
+        $exporter->method('export')->willReturn(new CompletedFuture(false));
+
+        $this->assertSelfDiagnosticsForFailedExport($exporter, '_OTHER');
+    }
+
+    public function test_self_diagnostics_throwing_export_sets_error_type_on_exported_only(): void
+    {
+        $exporter = $this->createMock(LogRecordExporterInterface::class);
+        $exporter->method('export')->willThrowException(new LogicException());
+
+        $this->logWriter->expects($this->once())->method('write')->with(LogLevel::ERROR);
+
+        $this->assertSelfDiagnosticsForFailedExport($exporter, LogicException::class);
+    }
+
+    private function assertSelfDiagnosticsForFailedExport(LogRecordExporterInterface $exporter, string $errorType): void
+    {
+        $clock = new TestClock();
+        $metrics = new InMemoryExporter();
+        $reader = new ExportingReader($metrics);
+        $meterProvider = MeterProviderFactory::create($clock, $reader);
+
+        $processor = new BatchLogRecordProcessor(
+            $exporter,
+            $this->testClock,
+            4,
+            5000,
+            30000,
+            2,
+            false,
+            $meterProvider,
+        );
+
+        $record = $this->createStub(ReadWriteLogRecord::class);
+        $processor->onEmit($record);
+        $processor->onEmit($record);
+        $processor->forceFlush();
+
+        $reader->collect();
+
+        $byName = array_column($metrics->collect(), null, 'name');
+        $processedData = $byName['otel.sdk.processor.log.processed']->data;
+        $exportedData = $byName['otel.sdk.exporter.log.exported']->data;
+        assert($processedData instanceof Sum);
+        assert($exportedData instanceof Sum);
+        $processedDps = $processedData->dataPoints;
+        $exportedDps = $exportedData->dataPoints;
+        assert(is_array($processedDps));
+        assert(is_array($exportedDps));
+
+        $this->assertCount(1, $processedDps);
+        $processedDp = reset($processedDps);
+        $this->assertNull($processedDp->attributes->get('error.type'));
+        $this->assertSame(2, $processedDp->value);
+
+        $this->assertCount(1, $exportedDps);
+        $exportedDp = reset($exportedDps);
+        $this->assertSame($errorType, $exportedDp->attributes->get('error.type'));
+        $this->assertSame(2, $exportedDp->value);
     }
 }

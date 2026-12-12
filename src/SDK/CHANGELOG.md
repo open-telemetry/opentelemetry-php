@@ -55,6 +55,11 @@ upgraders can check them in one place.
 - Each series of a metric stream keeps its own exemplars. They shared one reservoir, so one series' measurements
   replaced another's exemplars, and a histogram could export an exemplar for only one of its series. A fixed-size
   reservoir also fills its empty slots before it starts sampling ([#2180]).
+- `BatchSpanProcessor` and `BatchLogRecordProcessor` internal metrics follow the semantic conventions. If you collect
+  them, counts and attributes change: a drop because the queue is full has `error.type` `queue_full` instead of
+  `_OTHER`; `processed` counts a batch when it is passed to the exporter, without `error.type` even if the export
+  fails; and `exported` has `error.type` `_OTHER` when the export returns `false`, which counted as a success
+  ([#2175]).
 
 ## 1.19.0 - 2026-12-04
 
@@ -324,4 +329,5 @@ See the [GitHub releases](https://github.com/opentelemetry-php/sdk/releases).
 [#2186]: https://github.com/open-telemetry/opentelemetry-php/issues/2186
 [#2180]: https://github.com/open-telemetry/opentelemetry-php/pull/2180
 [#2190]: https://github.com/open-telemetry/opentelemetry-php/pull/2190
+[#2175]: https://github.com/open-telemetry/opentelemetry-php/pull/2175
 [GHSA-fc6f-cp96-6g5w]: https://github.com/open-telemetry/opentelemetry-php/security/advisories/GHSA-fc6f-cp96-6g5w
