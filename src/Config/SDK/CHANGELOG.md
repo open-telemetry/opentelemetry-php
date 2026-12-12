@@ -14,7 +14,7 @@ error straight away, with no deprecation step.
 - `ConfigProvider` is removed, and nothing is registered through SPI under `ConfigProviderInterface`. Use
   `Globals::configProvider()` to read the configuration the SDK was built from ([#2152]).
 - Requires `open-telemetry/api` 1.14, for the new `ConfigProviderInterface::getInstrumentationConfig()` signature
-  ([#2152]).
+  ([#2152]) and for `SanitizationConfig` ([#2170]).
 - Requires `open-telemetry/sdk` 1.20, for `SdkBuilder::setConfigProvider()` ([#2152]).
 - Conflicts with `open-telemetry/exporter-otlp` below 1.8, whose `OtlpHttpTransportFactory` has no `withLogger()`.
   Upgrade it with this package ([#2179]).
@@ -25,6 +25,9 @@ error straight away, with no deprecation step.
   node, so `buildAndRegisterGlobal()` registers it with `Globals`. The node is processed when the provider is first
   read. If it is invalid, the provider returns an empty configuration and logs a warning, which honours the
   configured `log_level` ([#2152]).
+- `instrumentation/development.general.sanitization` is passed to instrumentations, as a
+  `SanitizationConfig` in the instrumentation configuration. It used to be validated and discarded
+  ([#2170]).
 
 ### Changed
 
@@ -40,13 +43,6 @@ error straight away, with no deprecation step.
   [#2160]).
 - Conflicts with `open-telemetry/exporter-otlp` below 1.7, whose exporters don't accept a logger. Upgrade it with
   this package ([#2160]).
-- Requires `open-telemetry/api` 1.14, for `SanitizationConfig` ([#2170]).
-
-### Added
-
-- `instrumentation/development.general.sanitization` is passed to instrumentations, as a
-  `SanitizationConfig` in the instrumentation configuration. It used to be validated and discarded
-  ([#2170]).
 
 ### Changed
 
