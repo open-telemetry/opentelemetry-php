@@ -8,6 +8,63 @@ upgraders can check them in one place.
 
 ### Breaking changes
 
+- `ReadableLogRecord::$convertedAttributes` is nullable, and the attributes are built when first read. A subclass
+  that redeclares the property, or sets it without calling the parent constructor, must change ([#2131]).
+- Requires `open-telemetry/api` 1.14, for `Configurator::withConfigProvider()` and the new
+  `ConfigProviderInterface::getInstrumentationConfig()` signature ([#2152]).
+
+### Added
+
+- `ConfigProvider`, `SdkBuilder::setConfigProvider()` and `Sdk::getConfigProvider()`, experimental.
+  `buildAndRegisterGlobal()` registers the provider, so `Globals::configProvider()` returns it ([#2152]).
+- The SDK autoloader registers a `ConfigProvider` holding the same instrumentation configuration it passes to
+  `Instrumentation::register()`, whether configured from `OTEL_CONFIG_FILE` or from environment variables, and also
+  when `OTEL_SDK_DISABLED` is set ([#2152]).
+- `ReadWriteLogRecord::setAttribute()` and `removeAttribute()`. A processor can add, change and remove attributes
+  of a record in `onEmit()`, and processors registered after it see the change. Added attributes are subject to the
+  attribute limits ([#2131]).
+- `ExtendedLogRecordProcessorInterface`, with `isEnabled()`. `Logger::isEnabled()` returns false when the processor
+  reports that it would drop the record. The batch, simple, multi and noop processors implement it. The interface is
+  experimental ([#2131]).
+
+### Changed
+
+- `FixedSizeReservoir` keeps 1 exemplar per series by default instead of 4, as the spec recommends when there are no
+  threads to size it by ([#2180]).
+
+### Changed
+
+- The SDK autoloader no longer disables hooks itself while it builds the SDK from `OTEL_CONFIG_FILE`. `Globals` now
+  does this for every initializer, so environment-based configuration is covered too. Instrumentation registered
+  through the `Instrumentation` SPI, such as `open-telemetry/opentelemetry-auto-psr18` 1.5.0, no longer traces the
+  exports of the span processors or the batch log record processor with either ([#2186]).
+
+### Fixed
+
+- A numeric `OTEL_*` value that is invalid or out of range logs a warning and is ignored, and the next source that sets
+  the variable is used, or the default if none does. Out of range means an integer below 0 or above 2147483647, such
+  as `OTEL_BSP_SCHEDULE_DELAY=-1`, or a queue or batch size of 0 for the batch span and log record processors. Those
+  were passed through, and the batch processors aborted SDK initialization. An invalid value such as `abc` fell back
+  to the default even when a later source set a valid one ([#2163], [#2190]).
+- `Logger::isEnabled()` returns false when the provider has no processors. It used to return true ([#2131]).
+- The console log exporter writes the event name of a record, as `event_name`. Every record has the key, and it is
+  null when the record has no event name ([#2131]).
+- The deprecated `EventLogger` sets the event name of the record, as well as the `event.name` attribute ([#2131]).
+- `ReadWriteLogRecord::setContext()` changes the trace id, span id and trace flags of the record. A processor that
+  set the context used to leave them unchanged ([#2131]).
+- Each series of a metric stream keeps its own exemplars. They shared one reservoir, so one series' measurements
+  replaced another's exemplars, and a histogram could export an exemplar for only one of its series. A fixed-size
+  reservoir also fills its empty slots before it starts sampling ([#2180]).
+- `BatchSpanProcessor` and `BatchLogRecordProcessor` internal metrics follow the semantic conventions. If you collect
+  them, counts and attributes change: a drop because the queue is full has `error.type` `queue_full` instead of
+  `_OTHER`; `processed` counts a batch when it is passed to the exporter, without `error.type` even if the export
+  fails; and `exported` has `error.type` `_OTHER` when the export returns `false`, which counted as a success
+  ([#2175]).
+
+## 1.19.0 - 2026-12-04
+
+### Breaking changes
+
 - `BatchSpanProcessor`, `SimpleSpanProcessor`, `ConsoleSpanExporter` and `ConsoleMetricExporter` no longer give
   subclasses the `protected static` log helpers from `LogsMessagesTrait`. `logDebug()` to `logError()` are now private
   instance methods, so a subclass that calls them gets an error, and one that redeclares them is no longer called. A
@@ -34,17 +91,16 @@ upgraders can check them in one place.
   `OTEL_BSP_SCHEDULE_DELAY`, where it threw ([#2144]).
 - A limit of 0 set through a `SpanLimitsBuilder` or `LogRecordLimitsBuilder` setter is kept. It was ignored and the
   default was used ([#2144]).
+- OTLP/HTTP and Zipkin exports stop retrying when the next wait would end at or past the export timeout, and fail at
+  once instead of sleeping. A collector that accepted connections but never answered used to hold an export for about
+  four times the timeout, and a long `Retry-After` for as long as it asked. An attempt already in progress still runs
+  until the HTTP client's own timeout ([#2171]).
 
 ### Fixed
 
 - Sum, Gauge and Histogram metrics with an empty data-point array, such as an asynchronous instrument whose callback
   observed nothing, are no longer exported. Receivers like Prometheus rejected the whole batch because of them.
   Metrics with other data-point iterables are still exported ([#2154]).
-- `BatchSpanProcessor` and `BatchLogRecordProcessor` internal metrics follow the semantic conventions. If you collect
-  them, counts and attributes change: a drop because the queue is full has `error.type` `queue_full` instead of
-  `_OTHER`; `processed` counts a batch when it is passed to the exporter, without `error.type` even if the export
-  fails; and `exported` has `error.type` `_OTHER` when the export returns `false`, which counted as a success
-  ([#2175]).
 
 ## 1.18.0 - 2026-11-26
 
@@ -257,14 +313,21 @@ See the [GitHub releases](https://github.com/opentelemetry-php/sdk/releases).
 [#2113]: https://github.com/open-telemetry/opentelemetry-php/pull/2113
 [#2115]: https://github.com/open-telemetry/opentelemetry-php/pull/2115
 [#2120]: https://github.com/open-telemetry/opentelemetry-php/pull/2120
+[#2131]: https://github.com/open-telemetry/opentelemetry-php/pull/2131
 [#2140]: https://github.com/open-telemetry/opentelemetry-php/pull/2140
 [#2129]: https://github.com/open-telemetry/opentelemetry-php/pull/2129
 [#2140]: https://github.com/open-telemetry/opentelemetry-php/pull/2140
 [#2142]: https://github.com/open-telemetry/opentelemetry-php/pull/2142
 [#2144]: https://github.com/open-telemetry/opentelemetry-php/pull/2144
 [#2145]: https://github.com/open-telemetry/opentelemetry-php/pull/2145
+[#2152]: https://github.com/open-telemetry/opentelemetry-php/pull/2152
 [#2154]: https://github.com/open-telemetry/opentelemetry-php/pull/2154
 [#2155]: https://github.com/open-telemetry/opentelemetry-php/pull/2155
 [#2160]: https://github.com/open-telemetry/opentelemetry-php/pull/2160
+[#2163]: https://github.com/open-telemetry/opentelemetry-php/pull/2163
+[#2171]: https://github.com/open-telemetry/opentelemetry-php/pull/2171
+[#2186]: https://github.com/open-telemetry/opentelemetry-php/issues/2186
+[#2180]: https://github.com/open-telemetry/opentelemetry-php/pull/2180
+[#2190]: https://github.com/open-telemetry/opentelemetry-php/pull/2190
 [#2175]: https://github.com/open-telemetry/opentelemetry-php/pull/2175
 [GHSA-fc6f-cp96-6g5w]: https://github.com/open-telemetry/opentelemetry-php/security/advisories/GHSA-fc6f-cp96-6g5w

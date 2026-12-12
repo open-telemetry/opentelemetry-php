@@ -39,9 +39,12 @@ final class Configuration
     ) {
     }
 
+    /**
+     * @see https://github.com/open-telemetry/opentelemetry-specification/blob/v1.61.0/specification/configuration/sdk.md#create
+     */
     public function create(Context $context = new Context()): SdkBuilder
     {
-        return $this->sdkPlugin->create($context);
+        return $this->sdkPlugin->create($context->withExtension($this));
     }
 
     /**
@@ -60,22 +63,6 @@ final class Configuration
 
         return self::instrumentationFactory($this->envReader)
             ->process($this->configs)
-            ->create($context);
-    }
-
-    /**
-     * Instrumentation configuration from the file, without processing the SDK root, so an invalid
-     * SDK root costs nothing here.
-     *
-     * @internal
-     */
-    public static function parseInstrumentationConfig(
-        string $file,
-        Context $context = new Context(),
-        ?EnvReader $envReader = null,
-    ): ConfigProperties {
-        return self::instrumentationFactory($envReader)
-            ->process(ConfigurationFileLoader::load($file))
             ->create($context);
     }
 

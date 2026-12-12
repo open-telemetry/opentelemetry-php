@@ -12,6 +12,7 @@ use OpenTelemetry\API\Configuration\Context;
 use OpenTelemetry\Config\SDK\ComponentProvider\OtlpExporterNodes;
 use OpenTelemetry\Contrib\Otlp\ContentTypes;
 use OpenTelemetry\Contrib\Otlp\LogsExporter;
+use OpenTelemetry\Contrib\Otlp\OtlpHttpTransportFactory;
 use OpenTelemetry\Contrib\Otlp\OtlpUtil;
 use OpenTelemetry\SDK\Logs\LogRecordExporterInterface;
 use OpenTelemetry\SDK\Registry;
@@ -22,7 +23,7 @@ use Symfony\Component\Config\Definition\Builder\NodeBuilder;
  * @internal
  * @implements ComponentProvider<LogRecordExporterInterface>
  */
-#[PackageDependency('open-telemetry/exporter-otlp', '^1.7')]
+#[PackageDependency('open-telemetry/exporter-otlp', '^1.8')]
 final class LogRecordExporterOtlpHttp implements ComponentProvider
 {
     /**
@@ -44,8 +45,12 @@ final class LogRecordExporterOtlpHttp implements ComponentProvider
     public function createPlugin(array $properties, Context $context): LogRecordExporterInterface
     {
         $headers = OtlpUtil::headers($properties['headers'], $properties['headers_list']);
+        $transportFactory = Registry::transportFactory('http');
+        if ($transportFactory instanceof OtlpHttpTransportFactory) {
+            $transportFactory = $transportFactory->withLogger($context->logger);
+        }
 
-        return new LogsExporter(Registry::transportFactory('http')->create(
+        return new LogsExporter($transportFactory->create(
             endpoint: $properties['endpoint'],
             contentType: match ($properties['encoding']) {
                 'protobuf' => ContentTypes::PROTOBUF,

@@ -40,7 +40,7 @@ class Profile extends \Google\Protobuf\Internal\Message
      */
     private $samples;
     /**
-     * Time of collection (UTC) as nanoseconds since the UNIX epoch.
+     * Start time of the profile, in nanoseconds since the UNIX epoch (UTC).
      * [Since v1.4.0]
      *
      * Generated from protobuf field <code>fixed64 time_unix_nano = 3;</code>
@@ -154,7 +154,7 @@ class Profile extends \Google\Protobuf\Internal\Message
      *           The set of samples recorded in this profile.
      *           [Since v1.9.0]
      *     @type int|string $time_unix_nano
-     *           Time of collection (UTC) as nanoseconds since the UNIX epoch.
+     *           Start time of the profile, in nanoseconds since the UNIX epoch (UTC).
      *           [Since v1.4.0]
      *     @type int|string $duration_nano
      *           Duration of the profile in nanoseconds. For instant profiles like
@@ -295,7 +295,7 @@ class Profile extends \Google\Protobuf\Internal\Message
     }
 
     /**
-     * Time of collection (UTC) as nanoseconds since the UNIX epoch.
+     * Start time of the profile, in nanoseconds since the UNIX epoch (UTC).
      * [Since v1.4.0]
      *
      * Generated from protobuf field <code>fixed64 time_unix_nano = 3;</code>
@@ -307,7 +307,7 @@ class Profile extends \Google\Protobuf\Internal\Message
     }
 
     /**
-     * Time of collection (UTC) as nanoseconds since the UNIX epoch.
+     * Start time of the profile, in nanoseconds since the UNIX epoch (UTC).
      * [Since v1.4.0]
      *
      * Generated from protobuf field <code>fixed64 time_unix_nano = 3;</code>

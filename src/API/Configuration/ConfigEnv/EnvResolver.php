@@ -9,6 +9,8 @@ namespace OpenTelemetry\API\Configuration\ConfigEnv;
  */
 interface EnvResolver
 {
+    public const MAXIMUM_INTEGER = 2147483647;
+
     /**
      * Resolves a string-valued environment variable.
      *
@@ -54,7 +56,7 @@ interface EnvResolver
      *
      * @see https://opentelemetry.io/docs/specs/otel/configuration/sdk-environment-variables/#numeric-value
      */
-    public function int(string $name, ?int $min = 0, ?int $max = ~(-1 << 31)): int|null;
+    public function int(string $name, ?int $min = 0, ?int $max = self::MAXIMUM_INTEGER): int|null;
 
     /**
      * Resolves a numeric-valued environment variable.
@@ -66,7 +68,7 @@ interface EnvResolver
      *
      * @see https://opentelemetry.io/docs/specs/otel/configuration/sdk-environment-variables/#numeric-value
      */
-    public function numeric(string $name, int|float|null $min = 0, int|float|null $max = ~(-1 << 31)): float|int|null;
+    public function numeric(string $name, int|float|null $min = 0, int|float|null $max = self::MAXIMUM_INTEGER): float|int|null;
 
     /**
      * Resolves a list-valued environment variable.

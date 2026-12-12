@@ -6,6 +6,13 @@ upgraders can check them in one place.
 
 ## Unreleased
 
+### Added
+
+- `OtlpHttpTransportFactory::withLogger()` returns a copy whose transports log their internal messages through the
+  given PSR-3 logger ([#2179]).
+
+## 1.7.0 - 2026-12-04
+
 ### Breaking changes
 
 - Requires `open-telemetry/sdk` 1.19 ([#2144]).
@@ -105,3 +112,4 @@ See the [GitHub releases](https://github.com/opentelemetry-php/exporter-otlp/rel
 [#2129]: https://github.com/open-telemetry/opentelemetry-php/pull/2129
 [#2144]: https://github.com/open-telemetry/opentelemetry-php/pull/2144
 [#2160]: https://github.com/open-telemetry/opentelemetry-php/pull/2160
+[#2179]: https://github.com/open-telemetry/opentelemetry-php/pull/2179

@@ -11,6 +11,8 @@ use function explode;
 use function in_array;
 use InvalidArgumentException;
 use OpenTelemetry\API\Behavior\Internal\ConfiguredLogger;
+use OpenTelemetry\API\Common\Time\Clock;
+use OpenTelemetry\API\Common\Time\ClockInterface;
 use OpenTelemetry\SDK\Common\Export\TransportInterface;
 use OpenTelemetry\SDK\Common\Future\CancellationInterface;
 use OpenTelemetry\SDK\Common\Future\CompletedFuture;
@@ -54,6 +56,8 @@ final class PsrTransport implements TransportInterface
     /** @var array<string, true> */
     private array $reportedBodyErrors = [];
 
+    private readonly ClockInterface $clock;
+
     /**
      * @param CONTENT_TYPE $contentType
      */
@@ -69,10 +73,13 @@ final class PsrTransport implements TransportInterface
         private readonly int $maxRetries,
         private readonly int $maxResponseBodySize = self::DEFAULT_MAX_RESPONSE_BODY_SIZE,
         private readonly LoggerInterface $logger = new ConfiguredLogger(),
+        private readonly float $timeout = 0.,
+        ?ClockInterface $clock = null,
     ) {
         if ($maxResponseBodySize < 1) {
             throw new InvalidArgumentException('The maximum response body size must be positive');
         }
+        $this->clock = $clock ?? Clock::getDefault();
     }
 
     #[\Override]
@@ -82,6 +89,10 @@ final class PsrTransport implements TransportInterface
     }
 
     /**
+     * Only the waits between attempts are bounded by the timeout. An attempt runs until the client's own timeout,
+     * since PSR-18 has no per-request timeout. `$cancellation` isn't checked yet.
+     *
+     * @see https://github.com/open-telemetry/opentelemetry-specification/blob/v1.63.0/specification/protocol/exporter.md#retry
      * @psalm-suppress ArgumentTypeCoercion
      */
     #[\Override]
@@ -90,6 +101,8 @@ final class PsrTransport implements TransportInterface
         if ($this->closed) {
             return new ErrorFuture(new BadMethodCallException('Transport closed'));
         }
+
+        $start = $this->clock->now();
 
         $body = PsrUtils::encode($payload, $this->compression, $appliedEncodings);
         $request = $this->requestFactory
@@ -122,8 +135,9 @@ final class PsrTransport implements TransportInterface
                 // An oversized response is not retried, whatever its status.
                 $this->checkBodySize($response);
 
+                $e = new RuntimeException($response->getReasonPhrase(), $response->getStatusCode());
                 if ($response->getStatusCode() >= 400 && $response->getStatusCode() < 600 && !in_array($response->getStatusCode(), [429, 502, 503, 504], true)) {
-                    throw new RuntimeException($response->getReasonPhrase(), $response->getStatusCode());
+                    throw $e;
                 }
             } catch (NetworkExceptionInterface $e) {
             } catch (Throwable $e) {
@@ -135,6 +149,11 @@ final class PsrTransport implements TransportInterface
             }
 
             $delay = PsrUtils::retryDelay($retries, $this->retryDelay, $response);
+            $elapsed = (float) ($this->clock->now() - $start) / (float) ClockInterface::NANOS_PER_SECOND;
+            if ($this->timeout > 0 && $elapsed + $delay >= $this->timeout) {
+                return new ErrorFuture(new RuntimeException('Export timeout exceeded', 0, $e));
+            }
+
             $sec = (int) $delay;
             $nsec = (int) (($delay - (float) $sec) * 1e9);
 

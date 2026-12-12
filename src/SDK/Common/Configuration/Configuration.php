@@ -16,13 +16,20 @@ use UnexpectedValueException;
 
 /**
  * Configuration can come from one or more of the following sources (from highest to lowest priority):
- * - values defined in php.ini
  * - environment variable ($_SERVER)
+ * - values defined in php.ini
  * - configuration file (todo)
  */
 class Configuration
 {
     use LogsMessagesTrait;
+
+    private const MINIMUM_VALUES = [
+        Variables::OTEL_BSP_MAX_QUEUE_SIZE => 1,
+        Variables::OTEL_BSP_MAX_EXPORT_BATCH_SIZE => 1,
+        Variables::OTEL_BLRP_MAX_QUEUE_SIZE => 1,
+        Variables::OTEL_BLRP_MAX_EXPORT_BATCH_SIZE => 1,
+    ];
 
     public static function has(string $name): bool
     {
@@ -39,7 +46,7 @@ class Configuration
 
     public static function getNullableInt(string $key): ?int
     {
-        $value = self::resolveNumeric($key, VariableTypes::INTEGER, FILTER_VALIDATE_INT);
+        $value = self::resolveNumeric($key, VariableTypes::INTEGER, ...self::defaultRange($key));
 
         return $value === null ? null : (int) $value;
     }
@@ -128,7 +135,7 @@ class Configuration
 
     public static function getNullableFloat(string $key): ?float
     {
-        $value = self::resolveNumeric($key, VariableTypes::FLOAT, FILTER_VALIDATE_FLOAT);
+        $value = self::resolveNumeric($key, VariableTypes::FLOAT, ...self::defaultRange($key));
 
         return $value === null ? null : (float) $value;
     }
@@ -180,29 +187,49 @@ class Configuration
     }
 
     /**
+     * @internal
      * @see https://github.com/open-telemetry/opentelemetry-specification/blob/v1.62.0/specification/configuration/sdk-environment-variables.md#numeric
+     * @see https://github.com/open-telemetry/opentelemetry-specification/blob/v1.62.0/specification/configuration/common.md#numeric
      */
-    private static function resolveNumeric(string $key, string $type, int $filterType): int|float|null
+    public static function resolveNumeric(string $key, string $type, int|float|null $minimum, int|float|null $maximum): int|float|null
     {
         $key = self::validateVariableType($key, $type);
-        if (!self::has($key)) {
-            return null;
+        $warnings = [];
+        foreach (CompositeResolver::instance()->values($key) as $value) {
+            $number = filter_var($value, $type === VariableTypes::INTEGER ? FILTER_VALIDATE_INT : FILTER_VALIDATE_FLOAT);
+            if ($number === false) {
+                $warning = sprintf(
+                    'Invalid %s value "%s" for %s, ignoring it',
+                    $type,
+                    is_string($value) ? $value : get_debug_type($value),
+                    $key,
+                );
+            } elseif (($minimum !== null && $number < $minimum) || ($maximum !== null && $number > $maximum)) {
+                $warning = sprintf('Out of range value "%s" for %s, ignoring it', $number, $key);
+            } else {
+                return $number;
+            }
+
+            if (!in_array($warning, $warnings, true)) {
+                self::logWarning($warning);
+                $warnings[] = $warning;
+            }
         }
 
-        $value = CompositeResolver::instance()->resolve($key);
-        $number = filter_var($value, $filterType);
-        if ($number === false) {
-            self::logWarning(sprintf(
-                'Invalid %s value "%s" for %s, ignoring it',
-                $type,
-                is_string($value) ? $value : get_debug_type($value),
-                $key,
-            ));
+        return null;
+    }
 
-            return null;
-        }
+    /**
+     * @return array{int|null, int|null}
+     */
+    private static function defaultRange(string $key): array
+    {
+        $isInteger = self::getType($key) === VariableTypes::INTEGER;
 
-        return $number;
+        return [
+            self::MINIMUM_VALUES[$key] ?? ($isInteger ? 0 : null),
+            $isInteger ? EnvResolver::MAXIMUM_INTEGER : null,
+        ];
     }
 
     private static function validateVariableValue($value, ?int $filterType = null)

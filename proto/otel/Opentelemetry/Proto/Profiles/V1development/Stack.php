@@ -13,8 +13,8 @@ use Google\Protobuf\RepeatedField;
  * A Stack represents a stack trace as a list of locations (leaf first).
  * For example, the stack trace resulting from the call stack
  * main -> foo -> bar would be encoded into the location_indices list
- * [2, 1, 0] which references the locations in location_table as:
- * [Location{"main"}, Location{"foo"}, Location{"bar"}].
+ * [3, 2, 1] which references the locations in location_table as:
+ * [Location{}, Location{"main"}, Location{"foo"}, Location{"bar"}].
  * Status: [Alpha]
  * [Since v1.8.0]
  *

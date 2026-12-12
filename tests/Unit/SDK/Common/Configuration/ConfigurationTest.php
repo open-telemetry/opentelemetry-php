@@ -127,6 +127,71 @@ class ConfigurationTest extends TestCase
     }
 
     /**
+     * @see https://github.com/open-telemetry/opentelemetry-specification/blob/v1.62.0/specification/configuration/common.md#duration
+     */
+    public function test_negative_integer_uses_library_default(): void
+    {
+        $this->expectWarning('Out of range value "-1" for OTEL_BSP_SCHEDULE_DELAY');
+        $this->setEnvironmentVariable(Variables::OTEL_BSP_SCHEDULE_DELAY, '-1');
+
+        $this->assertSame(Defaults::OTEL_BSP_SCHEDULE_DELAY, Configuration::getInt(Variables::OTEL_BSP_SCHEDULE_DELAY));
+    }
+
+    /**
+     * @see https://github.com/open-telemetry/opentelemetry-specification/blob/v1.62.0/specification/configuration/common.md#numeric
+     */
+    public function test_zero_batch_size_uses_library_default(): void
+    {
+        $this->expectWarning('Out of range value "0" for OTEL_BSP_MAX_EXPORT_BATCH_SIZE');
+        $this->setEnvironmentVariable(Variables::OTEL_BSP_MAX_EXPORT_BATCH_SIZE, '0');
+
+        $this->assertSame(Defaults::OTEL_BSP_MAX_EXPORT_BATCH_SIZE, Configuration::getInt(Variables::OTEL_BSP_MAX_EXPORT_BATCH_SIZE));
+    }
+
+    public function test_integer_above_maximum_uses_library_default(): void
+    {
+        $this->expectWarning('Out of range value "2147483648" for OTEL_BSP_SCHEDULE_DELAY');
+        $this->setEnvironmentVariable(Variables::OTEL_BSP_SCHEDULE_DELAY, '2147483648');
+
+        $this->assertSame(Defaults::OTEL_BSP_SCHEDULE_DELAY, Configuration::getInt(Variables::OTEL_BSP_SCHEDULE_DELAY));
+    }
+
+    public function test_integer_at_maximum_is_kept(): void
+    {
+        $this->setEnvironmentVariable(Variables::OTEL_BSP_SCHEDULE_DELAY, '2147483647');
+
+        $this->assertSame(2147483647, Configuration::getInt(Variables::OTEL_BSP_SCHEDULE_DELAY));
+    }
+
+    /**
+     * @see https://github.com/open-telemetry/opentelemetry-specification/blob/v1.62.0/specification/configuration/common.md#timeout
+     */
+    public function test_zero_timeout_is_kept(): void
+    {
+        $this->setEnvironmentVariable(Variables::OTEL_EXPORTER_OTLP_TIMEOUT, '0');
+
+        $this->assertSame(0, Configuration::getInt(Variables::OTEL_EXPORTER_OTLP_TIMEOUT));
+    }
+
+    /**
+     * @see https://github.com/open-telemetry/opentelemetry-specification/blob/v1.62.0/specification/configuration/common.md#numeric
+     */
+    public function test_negative_nullable_int_returns_null(): void
+    {
+        $this->expectWarning('Out of range value "-5" for OTEL_BSP_MAX_QUEUE_SIZE');
+        $this->setEnvironmentVariable(Variables::OTEL_BSP_MAX_QUEUE_SIZE, '-5');
+
+        $this->assertNull(Configuration::getNullableInt(Variables::OTEL_BSP_MAX_QUEUE_SIZE));
+    }
+
+    public function test_negative_integer_without_known_type_is_kept(): void
+    {
+        $this->setEnvironmentVariable('OTEL_FOO', '-5');
+
+        $this->assertSame(-5, Configuration::getInt('OTEL_FOO'));
+    }
+
+    /**
      * @see https://github.com/open-telemetry/opentelemetry-specification/blob/v1.62.0/specification/configuration/sdk-environment-variables.md#numeric
      */
     public function test_invalid_integer_uses_library_default(): void
