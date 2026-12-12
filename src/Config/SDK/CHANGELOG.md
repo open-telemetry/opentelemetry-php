@@ -28,9 +28,17 @@ error straight away, with no deprecation step.
 
 ### Changed
 
+- A file whose `file_format` is a newer minor, such as `"1.2"`, parses when it sets properties that minor added.
+  Unknown properties are dropped, and the newer-minor warning names each one. A misspelt property in such a file
+  only warns. A `1.0` file is still checked strictly, and an unknown component still fails to parse ([#2193]).
 - The internal messages of the HTTP transport that `otlp_http` uses honour the configured `log_level`. They used to
   follow the global log level. A custom transport factory registered for `http` is used as it is, and keeps the
   global log level ([#2179]).
+
+### Fixed
+
+- An error below a list item names the item's index, as in `meter_provider.views.0.stream`. The index was missing,
+  as in `meter_provider.views..stream` ([#2193]).
 
 ## 0.12.0 - 2026-12-04
 
@@ -254,3 +262,4 @@ See the [GitHub releases](https://github.com/opentelemetry-php/config-sdk/releas
 [#2155]: https://github.com/open-telemetry/opentelemetry-php/pull/2155
 [#2160]: https://github.com/open-telemetry/opentelemetry-php/pull/2160
 [#2179]: https://github.com/open-telemetry/opentelemetry-php/pull/2179
+[#2193]: https://github.com/open-telemetry/opentelemetry-php/pull/2193

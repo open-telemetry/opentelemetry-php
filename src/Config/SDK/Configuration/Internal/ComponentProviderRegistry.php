@@ -44,7 +44,7 @@ final class ComponentProviderRegistry implements \OpenTelemetry\API\Configuratio
     /**
      * @param iterable<Normalization> $normalizations
      */
-    public function __construct(iterable $normalizations, NodeBuilder $builder)
+    public function __construct(iterable $normalizations, NodeBuilder $builder, private readonly UnknownKeys $unknownKeys)
     {
         $this->normalizations = $normalizations;
         $this->builder = $builder;
@@ -107,7 +107,7 @@ final class ComponentProviderRegistry implements \OpenTelemetry\API\Configuratio
                 self::ensureProviderName($key, $type);
                 $components[] = $ignoreUnknown && !isset($this->providers[$type][$key])
                     ? $this->skip($name, (string) $key, $type)
-                    : $this->process($type, $key, [$key => $config]);
+                    : $this->process($type, $key, [$key => $config], self::pathOf($node));
             }
 
             return $components;
@@ -121,10 +121,10 @@ final class ComponentProviderRegistry implements \OpenTelemetry\API\Configuratio
     {
         $node = $this->builder->arrayNode($name);
         $node->scalarPrototype()->validate()->always(Validation::ensureString())->end()->end();
-        $node->validate()->always(function (array $value) use ($type): array {
+        $node->validate()->always(function (array $value) use ($node, $type): array {
             $plugins = [];
             foreach ($value as $name) {
-                $plugins[] = $this->process($type, $name, []);
+                $plugins[] = $this->process($type, $name, [], self::pathOf($node));
             }
 
             return $plugins;
@@ -144,7 +144,7 @@ final class ComponentProviderRegistry implements \OpenTelemetry\API\Configuratio
         $node->performNoDeepMerging();
         $node->ignoreExtraKeys(false);
         // Null reaches here only for an optional component, which then takes its default.
-        $node->validate()->always(function (?array $value) use ($name, $type, $optIn): ?\OpenTelemetry\API\Configuration\Config\ComponentPlugin {
+        $node->validate()->always(function (?array $value) use ($node, $name, $type, $optIn): ?\OpenTelemetry\API\Configuration\Config\ComponentPlugin {
             if ($value === null) {
                 return null;
             }
@@ -162,8 +162,18 @@ final class ComponentProviderRegistry implements \OpenTelemetry\API\Configuratio
                 return $this->skip($name, (string) $key, $type);
             }
 
-            return $this->process($type, $key, $value);
+            return $this->process($type, $key, $value, self::pathOf($node));
         });
+    }
+
+    private static function pathOf(ArrayNodeDefinition $node): string
+    {
+        // Guaranteed by the node class {@see ConfigurationFactory} registers for `array`.
+        \assert($node instanceof \OpenTelemetry\Config\SDK\Configuration\Internal\NodeDefinition\ArrayNodeDefinition);
+        $built = $node->builtNode();
+        \assert($built !== null);
+
+        return $built->getPath();
     }
 
     /**
@@ -187,7 +197,10 @@ final class ComponentProviderRegistry implements \OpenTelemetry\API\Configuratio
         return new SkippedComponentPlugin($name, $key, array_keys($this->providers[$type] ?? []));
     }
 
-    private function process(string $type, string $name, mixed $configs): ComponentPlugin
+    /**
+     * @param string $path path of the node holding the component
+     */
+    private function process(string $type, string $name, mixed $configs, string $path): ComponentPlugin
     {
         if (!$provider = $this->providers[$type][$name] ?? null) {
             throw new InvalidArgumentException(sprintf(
@@ -203,10 +216,13 @@ final class ComponentProviderRegistry implements \OpenTelemetry\API\Configuratio
             if ($provider->node instanceof NormalizationsAware) {
                 $provider->node->setNormalizations($this->normalizations);
             }
+            $this->unknownKeys->attachTo($provider->node);
         }
 
+        $node = $provider->node;
+
         try {
-            $componentConfig = (new Processor())->process($provider->node, $configs);
+            $componentConfig = $this->unknownKeys->within($path, static fn (): array => (new Processor())->process($node, $configs));
         } catch (InvalidConfigurationException $e) {
             throw new InvalidArgumentException($e->getMessage(), $e->getCode(), $e);
         }

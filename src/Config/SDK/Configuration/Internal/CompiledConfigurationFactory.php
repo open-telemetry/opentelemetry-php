@@ -4,8 +4,12 @@ declare(strict_types=1);
 
 namespace OpenTelemetry\Config\SDK\Configuration\Internal;
 
+use function array_map;
 use OpenTelemetry\API\Configuration\Config\ComponentProvider;
 use OpenTelemetry\Config\SDK\Configuration\ResourceCollection;
+use function str_starts_with;
+use function strlen;
+use function substr;
 use Symfony\Component\Config\Definition\Exception\InvalidConfigurationException;
 use Symfony\Component\Config\Definition\NodeInterface;
 use Symfony\Component\Config\Definition\Processor;
@@ -25,6 +29,7 @@ final class CompiledConfigurationFactory
         private readonly ComponentProvider $rootComponent,
         private readonly NodeInterface $node,
         private readonly iterable $resourceTrackable,
+        private readonly UnknownKeys $unknownKeys,
     ) {
     }
 
@@ -42,13 +47,21 @@ final class CompiledConfigurationFactory
         }
 
         try {
-            $properties = (new Processor())->process($this->node, $configs);
+            [$properties, $dropped] = $this->unknownKeys->collect(
+                $this->rootComponent instanceof DropsUnknownKeys && $this->rootComponent->dropsUnknownKeys($configs),
+                fn (): array => (new Processor())->process($this->node, $configs),
+            );
         } finally {
             foreach ($this->resourceTrackable as $trackable) {
                 $trackable->trackResources(null);
             }
         }
 
-        return new ComponentPlugin($properties, $this->rootComponent);
+        $root = $this->node->getName() . '.';
+
+        return new ComponentPlugin($properties, $this->rootComponent, array_map(
+            static fn (string $path): string => str_starts_with($path, $root) ? substr($path, strlen($root)) : $path,
+            $dropped,
+        ));
     }
 }

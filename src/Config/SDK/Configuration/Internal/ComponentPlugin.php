@@ -18,16 +18,22 @@ final class ComponentPlugin implements \OpenTelemetry\API\Configuration\Config\C
     /**
      * @param array $properties resolved properties according to component provider config
      * @param ComponentProvider<T> $provider component provider used to create the component
+     * @param list<string> $droppedKeys paths of the unknown keys dropped from the configuration
      */
     public function __construct(
         private readonly array $properties,
         private readonly ComponentProvider $provider,
+        private readonly array $droppedKeys = [],
     ) {
     }
 
     #[\Override]
     public function create(Context $context): mixed
     {
+        if ($this->droppedKeys !== []) {
+            $context = $context->withExtension(new DroppedKeys($this->droppedKeys));
+        }
+
         return $this->provider->createPlugin($this->properties, $context);
     }
 }
