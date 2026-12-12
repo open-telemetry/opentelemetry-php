@@ -55,6 +55,9 @@ upgraders can check them in one place.
 - Each series of a metric stream keeps its own exemplars. They shared one reservoir, so one series' measurements
   replaced another's exemplars, and a histogram could export an exemplar for only one of its series. A fixed-size
   reservoir also fills its empty slots before it starts sampling ([#2180]).
+- `EnvResolver::enum()` logs a warning for an unknown value, and tries the next source that sets the variable.
+  `Configuration::getRatio()` ignores an invalid ratio with a warning and tries the next source, then the default. It
+  threw on the first invalid value, even when php.ini set a valid one ([#2195]).
 
 ## 1.19.0 - 2026-12-04
 
@@ -324,4 +327,5 @@ See the [GitHub releases](https://github.com/opentelemetry-php/sdk/releases).
 [#2186]: https://github.com/open-telemetry/opentelemetry-php/issues/2186
 [#2180]: https://github.com/open-telemetry/opentelemetry-php/pull/2180
 [#2190]: https://github.com/open-telemetry/opentelemetry-php/pull/2190
+[#2195]: https://github.com/open-telemetry/opentelemetry-php/pull/2195
 [GHSA-fc6f-cp96-6g5w]: https://github.com/open-telemetry/opentelemetry-php/security/advisories/GHSA-fc6f-cp96-6g5w

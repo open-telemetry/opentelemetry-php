@@ -4,8 +4,6 @@ declare(strict_types=1);
 
 namespace OpenTelemetry\SDK\Common\Configuration;
 
-use function in_array;
-
 /**
  * @internal
  */
@@ -24,16 +22,7 @@ final class EnvResolver implements \OpenTelemetry\API\Configuration\ConfigEnv\En
     #[\Override]
     public function enum(string $name, array $values): ?string
     {
-        if (!Configuration::has($name)) {
-            return null;
-        }
-
-        $value = Configuration::getEnum($name);
-        if (!in_array($value, $values, true)) {
-            return null;
-        }
-
-        return $value;
+        return Configuration::resolveEnum($name, $values);
     }
 
     #[\Override]

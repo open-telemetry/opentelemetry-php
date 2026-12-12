@@ -388,6 +388,17 @@ class ConfigurationTest extends TestCase
         $this->assertSame(0.5, Configuration::getRatio('OTEL_RATIO'));
     }
 
+    /**
+     * @see https://github.com/open-telemetry/opentelemetry-specification/blob/v1.62.0/specification/configuration/common.md#numeric
+     */
+    public function test_invalid_ratio_uses_default(): void
+    {
+        $this->expectWarning('Invalid ratio value "2" for OTEL_RATIO');
+        $this->setEnvironmentVariable('OTEL_RATIO', '2');
+
+        $this->assertSame(0.5, Configuration::getRatio('OTEL_RATIO', 0.5));
+    }
+
     #[DataProvider('userEnvValueProvider')]
     public function test_return_user_env_vars(string $methodName, string $variable, string $value, $result): void
     {
