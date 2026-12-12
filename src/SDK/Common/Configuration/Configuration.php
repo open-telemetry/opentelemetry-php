@@ -24,8 +24,6 @@ class Configuration
 {
     use LogsMessagesTrait;
 
-    public const MAXIMUM_INTEGER = 2147483647;
-
     private const MINIMUM_VALUES = [
         Variables::OTEL_BSP_MAX_QUEUE_SIZE => 1,
         Variables::OTEL_BSP_MAX_EXPORT_BATCH_SIZE => 1,
@@ -231,7 +229,7 @@ class Configuration
 
         return [
             self::MINIMUM_VALUES[$key] ?? ($isInteger ? 0 : null),
-            $isInteger ? self::MAXIMUM_INTEGER : null,
+            $isInteger ? EnvResolver::MAXIMUM_INTEGER : null,
         ];
     }
 
