@@ -6,6 +6,8 @@ upgraders can check them in one place.
 
 ## Unreleased
 
+## 1.6.0 - 2026-12-04
+
 ### Breaking changes
 
 - Requires `open-telemetry/sdk` 1.18 and `open-telemetry/api` 1.11, for the exporter's logger ([#2160]).

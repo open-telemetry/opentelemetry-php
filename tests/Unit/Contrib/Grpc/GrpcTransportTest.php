@@ -5,6 +5,10 @@ declare(strict_types=1);
 namespace OpenTelemetry\Tests\Unit\Contrib\Grpc;
 
 use Exception;
+use Grpc\Channel;
+use const Grpc\CHANNEL_IDLE;
+use Grpc\ChannelCredentials;
+use Grpc\Timeval;
 use InvalidArgumentException;
 use OpenTelemetry\Contrib\Grpc\GrpcTransport;
 use OpenTelemetry\Contrib\Grpc\GrpcTransportFactory;
@@ -68,10 +72,28 @@ final class GrpcTransportTest extends TestCase
         $this->assertNull((new \ReflectionProperty(GrpcTransport::class, 'exportTimeout'))->getValue($transport));
     }
 
+    public function test_transports_do_not_share_channels(): void
+    {
+        $opts = ['credentials' => ChannelCredentials::createInsecure()];
+        $first = $this->channel(new GrpcTransport('localhost:4317', $opts, '/method'));
+        $second = $this->channel(new GrpcTransport('localhost:4317', $opts, '/method'));
+
+        $first->getConnectivityState(true);
+        $first->watchConnectivityState(CHANNEL_IDLE, Timeval::now()->add(new Timeval(1_000_000)));
+
+        $this->assertNotSame(CHANNEL_IDLE, $first->getConnectivityState());
+        $this->assertSame(CHANNEL_IDLE, $second->getConnectivityState());
+    }
+
     public function test_force_flush_closed_returns_false(): void
     {
         $this->transport->shutdown();
 
         $this->assertFalse($this->transport->forceFlush());
+    }
+
+    private function channel(GrpcTransport $transport): Channel
+    {
+        return (new \ReflectionProperty(GrpcTransport::class, 'channel'))->getValue($transport);
     }
 }

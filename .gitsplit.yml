@@ -30,4 +30,3 @@ splits:
 # List of references to split (defined as regexp)
 origins:
   - ^main$
-  - ^split$

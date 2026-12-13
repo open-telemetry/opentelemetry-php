@@ -34,7 +34,7 @@ class ProfilesData extends \Google\Protobuf\Internal\Message
      * Other resource groupings are possible as well and clarified via
      * Resource.attributes and semantic conventions.
      * Tools that visualize profiles SHOULD prefer displaying
-     * resources_profiles[0].scope_profiles[0].profiles[0] by default.
+     * resource_profiles[0].scope_profiles[0].profiles[0] by default.
      * [Since v1.4.0]
      *
      * Generated from protobuf field <code>repeated .opentelemetry.proto.profiles.v1development.ResourceProfiles resource_profiles = 1;</code>
@@ -63,7 +63,7 @@ class ProfilesData extends \Google\Protobuf\Internal\Message
      *           Other resource groupings are possible as well and clarified via
      *           Resource.attributes and semantic conventions.
      *           Tools that visualize profiles SHOULD prefer displaying
-     *           resources_profiles[0].scope_profiles[0].profiles[0] by default.
+     *           resource_profiles[0].scope_profiles[0].profiles[0] by default.
      *           [Since v1.4.0]
      *     @type \Opentelemetry\Proto\Profiles\V1development\ProfilesDictionary $dictionary
      *           A single instance of ProfilesDictionary shared across the entire message.
@@ -84,7 +84,7 @@ class ProfilesData extends \Google\Protobuf\Internal\Message
      * Other resource groupings are possible as well and clarified via
      * Resource.attributes and semantic conventions.
      * Tools that visualize profiles SHOULD prefer displaying
-     * resources_profiles[0].scope_profiles[0].profiles[0] by default.
+     * resource_profiles[0].scope_profiles[0].profiles[0] by default.
      * [Since v1.4.0]
      *
      * Generated from protobuf field <code>repeated .opentelemetry.proto.profiles.v1development.ResourceProfiles resource_profiles = 1;</code>
@@ -104,7 +104,7 @@ class ProfilesData extends \Google\Protobuf\Internal\Message
      * Other resource groupings are possible as well and clarified via
      * Resource.attributes and semantic conventions.
      * Tools that visualize profiles SHOULD prefer displaying
-     * resources_profiles[0].scope_profiles[0].profiles[0] by default.
+     * resource_profiles[0].scope_profiles[0].profiles[0] by default.
      * [Since v1.4.0]
      *
      * Generated from protobuf field <code>repeated .opentelemetry.proto.profiles.v1development.ResourceProfiles resource_profiles = 1;</code>

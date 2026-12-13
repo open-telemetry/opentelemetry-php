@@ -11,7 +11,7 @@ use Google\Protobuf\RepeatedField;
 
 /**
  * A Span represents a single operation performed by a single component of the system.
- * The next available field id is 17.
+ * The next available field id is 18.
  *
  * Generated from protobuf message <code>opentelemetry.proto.trace.v1.Span</code>
  */
@@ -171,6 +171,19 @@ class Span extends \Google\Protobuf\Internal\Message
      * Generated from protobuf field <code>.opentelemetry.proto.trace.v1.Status status = 15;</code>
      */
     protected $status = null;
+    /**
+     * type identifies the semantic convention definition this span follows,
+     * for example "http.client.request" or "gen_ai.client.inference".
+     * Unlike name, type is low-cardinality and stable across instances.
+     * An empty value means the span does not follow a known definition or
+     * the instrumentation does not yet populate it.
+     * [Optional].
+     * Status: [Development]
+     * [Since v1.12.0]
+     *
+     * Generated from protobuf field <code>string type = 17;</code>
+     */
+    protected $type = '';
 
     /**
      * Constructor.
@@ -268,6 +281,15 @@ class Span extends \Google\Protobuf\Internal\Message
      *     @type \Opentelemetry\Proto\Trace\V1\Status $status
      *           An optional final status for this span. Semantically when Status isn't set, it means
      *           span's status code is unset, i.e. assume STATUS_CODE_UNSET (code = 0).
+     *     @type string $type
+     *           type identifies the semantic convention definition this span follows,
+     *           for example "http.client.request" or "gen_ai.client.inference".
+     *           Unlike name, type is low-cardinality and stable across instances.
+     *           An empty value means the span does not follow a known definition or
+     *           the instrumentation does not yet populate it.
+     *           [Optional].
+     *           Status: [Development]
+     *           [Since v1.12.0]
      * }
      */
     public function __construct($data = NULL) {
@@ -812,6 +834,46 @@ class Span extends \Google\Protobuf\Internal\Message
     public function setStatus(\Opentelemetry\Proto\Trace\V1\Status|null $var)
     {
         $this->status = $var;
+
+        return $this;
+    }
+
+    /**
+     * type identifies the semantic convention definition this span follows,
+     * for example "http.client.request" or "gen_ai.client.inference".
+     * Unlike name, type is low-cardinality and stable across instances.
+     * An empty value means the span does not follow a known definition or
+     * the instrumentation does not yet populate it.
+     * [Optional].
+     * Status: [Development]
+     * [Since v1.12.0]
+     *
+     * Generated from protobuf field <code>string type = 17;</code>
+     * @return string
+     */
+    public function getType()
+    {
+        return $this->type;
+    }
+
+    /**
+     * type identifies the semantic convention definition this span follows,
+     * for example "http.client.request" or "gen_ai.client.inference".
+     * Unlike name, type is low-cardinality and stable across instances.
+     * An empty value means the span does not follow a known definition or
+     * the instrumentation does not yet populate it.
+     * [Optional].
+     * Status: [Development]
+     * [Since v1.12.0]
+     *
+     * Generated from protobuf field <code>string type = 17;</code>
+     * @param string $var
+     * @return $this
+     */
+    public function setType(string $var)
+    {
+        GPBUtil::checkString($var, true);
+        $this->type = $var;
 
         return $this;
     }

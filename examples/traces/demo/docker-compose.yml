@@ -10,7 +10,7 @@ x-otel-common:
 version: '3.7'
 services:
   service-one:
-    image: ghcr.io/open-telemetry/opentelemetry-php/opentelemetry-php-base:8.2
+    image: ghcr.io/open-telemetry/opentelemetry-php/opentelemetry-php-base:8.2@sha256:28b6b8891d61a80a5e1d548eb3edcef79bbc6e3bbb5ba5d1cc56737d1735b9a6
     command: [ 'php', '-S', '0.0.0.0:8000' ]
     volumes:
       - './src:/usr/src/myapp'
@@ -22,7 +22,7 @@ services:
       OTEL_RESOURCE_ATTRIBUTES: 'service.version=0.1'
 
   service-two:
-    image: ghcr.io/open-telemetry/opentelemetry-php/opentelemetry-php-base:8.2
+    image: ghcr.io/open-telemetry/opentelemetry-php/opentelemetry-php-base:8.2@sha256:28b6b8891d61a80a5e1d548eb3edcef79bbc6e3bbb5ba5d1cc56737d1735b9a6
     command: [ 'php', '-S', '0.0.0.0:8000' ]
     volumes:
       - './src:/usr/src/myapp'
@@ -32,7 +32,7 @@ services:
       OTEL_RESOURCE_ATTRIBUTES: 'service.version=0.2'
 
   service-three:
-    image: ghcr.io/open-telemetry/opentelemetry-php/opentelemetry-php-base:8.2
+    image: ghcr.io/open-telemetry/opentelemetry-php/opentelemetry-php-base:8.2@sha256:28b6b8891d61a80a5e1d548eb3edcef79bbc6e3bbb5ba5d1cc56737d1735b9a6
     command: [ 'php', '-S', '0.0.0.0:8000' ]
     volumes:
       - './src:/usr/src/myapp'
@@ -41,18 +41,18 @@ services:
       OTEL_SERVICE_NAME: service-three
 
   collector:
-    image: otel/opentelemetry-collector-contrib
+    image: otel/opentelemetry-collector-contrib:1.66.0
     volumes:
       - './collector:/etc/otel'
     ports:
       - '4317:4317'
 
   zipkin:
-    image: openzipkin/zipkin-slim
+    image: openzipkin/zipkin-slim:3.6.1@sha256:fc29b9862c14f4fc241cf0259c585e1cfd4e9b18f01ad36d86adaabb7d01815c
     ports:
       - '9411:9411'
 
   jaeger:
-    image: jaegertracing/jaeger:latest
+    image: jaegertracing/jaeger:2.23.0@sha256:3823829974ccfc2485d2e48b165579091f32295022ae80ca49704e2f4834116e
     ports:
       - "16686:16686"

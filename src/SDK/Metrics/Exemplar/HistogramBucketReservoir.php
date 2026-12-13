@@ -21,7 +21,7 @@ final class HistogramBucketReservoir implements ExemplarReservoirInterface
      */
     public function __construct(array $boundaries)
     {
-        $this->storage = new BucketStorage(count($boundaries) + 1);
+        $this->storage = new BucketStorage();
         $this->boundaries = $boundaries;
     }
 

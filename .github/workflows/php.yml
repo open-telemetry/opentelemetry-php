@@ -35,7 +35,7 @@ jobs:
       with:
         persist-credentials: false
 
-    - uses: gacts/run-and-post-run@598d7a875d5620e0457490555b5e18e46082aa47 # v1.4.4
+    - uses: gacts/run-and-post-run@0af4f1e29c809efef1cc51a443b4fbaa7c260414 # v1.5.0
       id: post-run-command
       with:
         post: |

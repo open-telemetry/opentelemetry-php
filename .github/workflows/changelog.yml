@@ -8,6 +8,10 @@ on:
 permissions:
   contents: read
 
+env:
+  # renovate: datasource=packagist depName=open-telemetry/dev-tools
+  DEV_TOOLS_VERSION: '0.4'
+
 concurrency:
   group: ${{ github.workflow }}-${{ github.event.pull_request.number }}
   cancel-in-progress: true
@@ -24,5 +28,16 @@ jobs:
           fetch-depth: 2
           persist-credentials: false
 
+      - name: Setup PHP
+        uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # 2.40.0
+        with:
+          php-version: '8.4'
+          coverage: none
+
+      # Only dev-tools and its own dependencies, outside the checkout. The check reads git, not the
+      # packages' code, and the monorepo's require-dev needs ext-grpc.
+      - name: Install dev-tools
+        run: composer create-project --no-dev --prefer-dist --no-progress open-telemetry/dev-tools "$RUNNER_TEMP/dev-tools" "$DEV_TOOLS_VERSION"
+
       - name: Check changelogs
-        run: script/check_changelog.sh HEAD^1 HEAD
+        run: '"$RUNNER_TEMP/dev-tools/bin/otel" changelog:check HEAD^1 HEAD'

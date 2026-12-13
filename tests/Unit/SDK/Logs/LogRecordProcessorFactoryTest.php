@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace OpenTelemetry\Tests\Unit\SDK\Logs;
 
+use OpenTelemetry\API\Behavior\Internal\Logging;
+use OpenTelemetry\SDK\Common\Configuration\Defaults;
 use OpenTelemetry\SDK\Common\Configuration\Variables;
 use OpenTelemetry\SDK\Logs\LogRecordExporterInterface;
 use OpenTelemetry\SDK\Logs\LogRecordProcessorFactory;
@@ -81,6 +83,32 @@ class LogRecordProcessorFactoryTest extends TestCase
         foreach ($expected as $propertyName => $value) {
             $property = $reflection->getProperty($propertyName);
             $this->assertSame($value, $property->getValue($processor));
+        }
+    }
+
+    /**
+     * @see https://github.com/open-telemetry/opentelemetry-specification/blob/v1.62.0/specification/configuration/common.md#numeric
+     */
+    public function test_create_ignores_out_of_range_batch_settings(): void
+    {
+        Logging::disable();
+        $expected = [
+            'maxQueueSize' => Defaults::OTEL_BLRP_MAX_QUEUE_SIZE,
+            'scheduledDelayNanos' => Defaults::OTEL_BLRP_SCHEDULE_DELAY * 1_000_000,
+            'maxExportBatchSize' => Defaults::OTEL_BLRP_MAX_EXPORT_BATCH_SIZE,
+        ];
+        $this->setEnvironmentVariable(Variables::OTEL_PHP_LOGS_PROCESSOR, 'batch');
+        $this->setEnvironmentVariable(Variables::OTEL_BLRP_MAX_QUEUE_SIZE, '0');
+        $this->setEnvironmentVariable(Variables::OTEL_BLRP_SCHEDULE_DELAY, '-1');
+        $this->setEnvironmentVariable(Variables::OTEL_BLRP_EXPORT_TIMEOUT, '-1');
+        $this->setEnvironmentVariable(Variables::OTEL_BLRP_MAX_EXPORT_BATCH_SIZE, '0');
+
+        $processor = (new LogRecordProcessorFactory())->create($this->createStub(LogRecordExporterInterface::class));
+        $this->assertInstanceOf(BatchLogRecordProcessor::class, $processor);
+
+        $reflection = new ReflectionClass($processor);
+        foreach ($expected as $propertyName => $value) {
+            $this->assertSame($value, $reflection->getProperty($propertyName)->getValue($processor));
         }
     }
 }
