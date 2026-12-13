@@ -18,8 +18,8 @@
   ],
   "require": {
     "php": "^8.2",
-    "open-telemetry/api": "^1.0",
-    "open-telemetry/sdk": "^1.17",
+    "open-telemetry/api": "^1.11",
+    "open-telemetry/sdk": "^1.18",
     "tbachert/spi": "^1.0.5",
     "php-http/async-client-implementation": "^1.0",
     "php-http/discovery": "^1.14",
@@ -38,7 +38,7 @@
       "autoload-files": ["_register.php"]
     },
     "branch-alias": {
-      "dev-main": "1.5.x-dev"
+      "dev-main": "1.6.x-dev"
     }
   }
 }

@@ -76,6 +76,25 @@ class EnvResolverTest extends TestCase
         $this->assertSame(-5, (new EnvResolver())->int('OTEL_FOO', null, null));
     }
 
+    public function test_int_bounds_can_widen_library_range(): void
+    {
+        $this->setEnvironmentVariable(Variables::OTEL_EXPORTER_OTLP_TIMEOUT, '3000000000');
+        $this->setEnvironmentVariable(Variables::OTEL_BSP_SCHEDULE_DELAY, '-1');
+        $this->setEnvironmentVariable(Variables::OTEL_BSP_MAX_QUEUE_SIZE, '0');
+
+        $resolver = new EnvResolver();
+        $this->assertSame(3000000000, $resolver->int(Variables::OTEL_EXPORTER_OTLP_TIMEOUT, max: null));
+        $this->assertSame(-1, $resolver->int(Variables::OTEL_BSP_SCHEDULE_DELAY, min: null));
+        $this->assertSame(0, $resolver->int(Variables::OTEL_BSP_MAX_QUEUE_SIZE));
+    }
+
+    public function test_numeric_bounds_can_widen_library_range(): void
+    {
+        $this->setEnvironmentVariable(Variables::OTEL_EXPORTER_OTLP_TIMEOUT, '3000000000');
+
+        $this->assertSame(3000000000, (new EnvResolver())->numeric(Variables::OTEL_EXPORTER_OTLP_TIMEOUT, max: null));
+    }
+
     public function test_numeric(): void
     {
         $this->setEnvironmentVariable('OTEL_FOO', '1.5');

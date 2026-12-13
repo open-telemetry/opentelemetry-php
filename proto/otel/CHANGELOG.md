@@ -10,6 +10,10 @@ the protocol itself are in the
 
 ## Unreleased
 
+### Changed
+
+- Generated from `opentelemetry-proto` v1.12.0, up from v1.11.1 ([#NNNN]).
+
 ## 1.11.1 - 2026-11-06
 
 ### Breaking changes
@@ -26,3 +30,4 @@ the protocol itself are in the
 See the [GitHub releases](https://github.com/opentelemetry-php/gen-otlp-protobuf/releases).
 
 [#2110]: https://github.com/open-telemetry/opentelemetry-php/pull/2110
+[#NNNN]: https://github.com/open-telemetry/opentelemetry-php/pull/NNNN

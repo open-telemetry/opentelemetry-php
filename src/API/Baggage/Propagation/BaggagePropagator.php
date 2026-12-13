@@ -66,7 +66,7 @@ final class BaggagePropagator implements TextMapPropagatorInterface
             $headerString .= ',';
         }
 
-        if ($headerString !== '' && $headerString !== '0') {
+        if ($headerString !== '') {
             $headerString = rtrim($headerString, ',');
             $setter->set($carrier, self::BAGGAGE, $headerString);
         }

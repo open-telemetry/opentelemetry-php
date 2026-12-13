@@ -21,7 +21,7 @@ use Symfony\Component\Config\Definition\Builder\NodeBuilder;
  * @internal
  * @implements ComponentProvider<SpanExporterInterface>
  */
-#[PackageDependency('open-telemetry/exporter-otlp', '^1.5')]
+#[PackageDependency('open-telemetry/exporter-otlp', '^1.7')]
 final class SpanExporterOtlpFile implements ComponentProvider
 {
     /**
@@ -37,7 +37,7 @@ final class SpanExporterOtlpFile implements ComponentProvider
         return new SpanExporter(Registry::transportFactory('stream')->create(
             endpoint: $endpoint,
             contentType: ContentTypes::NDJSON,
-        ));
+        ), logger: $context->logger);
     }
 
     #[\Override]

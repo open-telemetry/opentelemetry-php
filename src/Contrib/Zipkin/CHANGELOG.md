@@ -6,6 +6,20 @@ upgraders can check them in one place.
 
 ## Unreleased
 
+## 1.6.0 - 2026-12-04
+
+### Breaking changes
+
+- Requires `open-telemetry/sdk` 1.18 and `open-telemetry/api` 1.11, for the exporter's logger ([#2160]).
+- `Exporter` no longer gives subclasses the `protected static` log helpers from `LogsMessagesTrait`. `logDebug()` to
+  `logError()` are now private instance methods, so a subclass that calls them gets an error, and one that redeclares
+  them is no longer called. A subclass that logs can use `LogsMessagesTrait` itself ([#2160]).
+
+### Added
+
+- `Exporter` accepts a PSR-3 logger for its internal messages. Without one, messages still go to the global
+  internal logger and its level ([#2160]).
+
 ## 1.5.0 - 2026-11-19
 
 ### Breaking changes
@@ -33,3 +47,4 @@ See the [GitHub releases](https://github.com/opentelemetry-php/exporter-zipkin/r
 [#2091]: https://github.com/open-telemetry/opentelemetry-php/pull/2091
 [#2092]: https://github.com/open-telemetry/opentelemetry-php/pull/2092
 [#2120]: https://github.com/open-telemetry/opentelemetry-php/pull/2120
+[#2160]: https://github.com/open-telemetry/opentelemetry-php/pull/2160

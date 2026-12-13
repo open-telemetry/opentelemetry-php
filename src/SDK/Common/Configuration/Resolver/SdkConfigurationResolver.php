@@ -55,13 +55,22 @@ class SdkConfigurationResolver implements ResolverInterface
     /**
      * Unlike {@see \OpenTelemetry\Config\SDK\Configuration\Environment\EnvSourceReader}, which reads values verbatim for declarative configuration,
      * this trims them and skips a blank value in favor of the next source.
+     *
+     * @return iterable<string>
      */
-    private function read(string $variableName): ?string
+    public function values(string $variableName): iterable
     {
         foreach ($this->envSources as $envSource) {
             if (is_string($value = $envSource->readRaw($variableName)) && ($value = trim($value, " \t")) !== '') {
-                return $value;
+                yield $value;
             }
+        }
+    }
+
+    private function read(string $variableName): ?string
+    {
+        foreach ($this->values($variableName) as $value) {
+            return $value;
         }
 
         return null;

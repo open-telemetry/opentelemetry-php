@@ -1,0 +1,12 @@
+file_format: '1.0'
+log_level: error
+
+instrumentation/development:
+  general:
+    http:
+      client:
+        request_captured_headers:
+          - Content-Type
+  php:
+    not_installed:
+      span_name: whatever

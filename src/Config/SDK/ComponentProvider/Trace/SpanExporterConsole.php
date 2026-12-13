@@ -28,7 +28,7 @@ final class SpanExporterConsole implements ComponentProvider
         return new ConsoleSpanExporter(Registry::transportFactory('stream')->create(
             endpoint: 'php://stdout',
             contentType: 'application/json',
-        ));
+        ), logger: $context->logger);
     }
 
     #[\Override]

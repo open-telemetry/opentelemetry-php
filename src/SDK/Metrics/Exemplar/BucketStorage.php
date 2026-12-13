@@ -4,9 +4,7 @@ declare(strict_types=1);
 
 namespace OpenTelemetry\SDK\Metrics\Exemplar;
 
-use function array_fill;
-use function assert;
-use function count;
+use function ksort;
 use OpenTelemetry\API\Trace\Span;
 use OpenTelemetry\Context\ContextInterface;
 use OpenTelemetry\SDK\Common\Attribute\Attributes;
@@ -18,19 +16,12 @@ use OpenTelemetry\SDK\Metrics\Data\Exemplar;
  */
 final class BucketStorage
 {
-    /** @var array<int, BucketEntry|null> */
-    private array $buckets;
-
-    public function __construct(int $size = 0)
-    {
-        $this->buckets = array_fill(0, $size, null);
-    }
+    /** @var array<int|string, array<int, BucketEntry>> */
+    private array $buckets = [];
 
     public function store(int $bucket, int|string $index, float|int $value, AttributesInterface $attributes, ContextInterface $context, int $timestamp): void
     {
-        assert($bucket <= count($this->buckets));
-
-        $exemplar = $this->buckets[$bucket] ??= new BucketEntry();
+        $exemplar = $this->buckets[$index][$bucket] ??= new BucketEntry();
         $exemplar->index = $index;
         $exemplar->value = $value;
         $exemplar->timestamp = $timestamp;
@@ -52,24 +43,23 @@ final class BucketStorage
     public function collect(array $dataPointAttributes): array
     {
         $exemplars = [];
-        foreach ($this->buckets as $index => &$exemplar) {
-            if (!$exemplar) {
-                continue;
+        foreach ($this->buckets as $index => $buckets) {
+            ksort($buckets);
+            foreach ($buckets as $bucket => $exemplar) {
+                $exemplars[$index . ':' . $bucket] = new Exemplar(
+                    $exemplar->index,
+                    $exemplar->value,
+                    $exemplar->timestamp,
+                    $this->filterExemplarAttributes(
+                        $dataPointAttributes[$exemplar->index],
+                        $exemplar->attributes,
+                    ),
+                    $exemplar->traceId,
+                    $exemplar->spanId,
+                );
             }
-
-            $exemplars[$index] = new Exemplar(
-                $exemplar->index,
-                $exemplar->value,
-                $exemplar->timestamp,
-                $this->filterExemplarAttributes(
-                    $dataPointAttributes[$exemplar->index],
-                    $exemplar->attributes,
-                ),
-                $exemplar->traceId,
-                $exemplar->spanId,
-            );
-            $exemplar = null;
         }
+        $this->buckets = [];
 
         return $exemplars;
     }

@@ -4,13 +4,15 @@ declare(strict_types=1);
 
 namespace OpenTelemetry\Contrib\Otlp;
 
-use OpenTelemetry\API\Behavior\LogsMessagesTrait;
+use OpenTelemetry\API\Behavior\Internal\ConfiguredLogger;
 use Opentelemetry\Proto\Collector\Metrics\V1\ExportMetricsServiceResponse;
 use OpenTelemetry\SDK\Common\Export\TransportInterface;
+use OpenTelemetry\SDK\Common\Util\LogsToLoggerTrait;
 use OpenTelemetry\SDK\Metrics\AggregationTemporalitySelectorInterface;
 use OpenTelemetry\SDK\Metrics\Data\Temporality;
 use OpenTelemetry\SDK\Metrics\MetricMetadataInterface;
 use OpenTelemetry\SDK\Metrics\PushMetricExporterInterface;
+use Psr\Log\LoggerInterface;
 use RuntimeException;
 use Throwable;
 
@@ -20,7 +22,7 @@ use Throwable;
  */
 final class MetricExporter implements PushMetricExporterInterface, AggregationTemporalitySelectorInterface
 {
-    use LogsMessagesTrait;
+    use LogsToLoggerTrait;
     private ProtobufSerializer $serializer;
 
     /**
@@ -33,6 +35,7 @@ final class MetricExporter implements PushMetricExporterInterface, AggregationTe
     public function __construct(
         private readonly TransportInterface $transport,
         private readonly string|Temporality|AggregationTemporalitySelectorInterface|null $temporality = null,
+        private readonly LoggerInterface $logger = new ConfiguredLogger(),
     ) {
         if (!class_exists('\Google\Protobuf\Api')) {
             throw new RuntimeException('No protobuf implementation found (ext-protobuf or google/protobuf)');
@@ -68,7 +71,7 @@ final class MetricExporter implements PushMetricExporterInterface, AggregationTe
 
                 $partialSuccess = $serviceResponse->getPartialSuccess();
                 if ($partialSuccess !== null && $partialSuccess->getRejectedDataPoints()) {
-                    self::logError('Export partial success', [
+                    $this->logError('Export partial success', [
                         'rejected_data_points' => $partialSuccess->getRejectedDataPoints(),
                         'error_message' => $partialSuccess->getErrorMessage(),
                     ]);
@@ -76,13 +79,13 @@ final class MetricExporter implements PushMetricExporterInterface, AggregationTe
                     return false;
                 }
                 if ($partialSuccess !== null && $partialSuccess->getErrorMessage()) {
-                    self::logWarning('Export success with warnings/suggestions', ['error_message' => $partialSuccess->getErrorMessage()]);
+                    $this->logWarning('Export success with warnings/suggestions', ['error_message' => $partialSuccess->getErrorMessage()]);
                 }
 
                 return true;
             })
-            ->catch(static function (Throwable $throwable): bool {
-                self::logError('Export failure', ['exception' => $throwable]);
+            ->catch(function (Throwable $throwable): bool {
+                $this->logError('Export failure', ['exception' => $throwable]);
 
                 return false;
             })
@@ -99,5 +102,11 @@ final class MetricExporter implements PushMetricExporterInterface, AggregationTe
     public function forceFlush(): bool
     {
         return $this->transport->forceFlush();
+    }
+
+    #[\Override]
+    protected function logger(): LoggerInterface
+    {
+        return $this->logger;
     }
 }

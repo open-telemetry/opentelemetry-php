@@ -1,0 +1,10 @@
+file_format: '1.0'
+log_level: error
+
+# `request_captured_headers` is a list of header names; a map is a schema violation.
+instrumentation/development:
+  general:
+    http:
+      client:
+        request_captured_headers:
+          - Content-Type: text/plain

@@ -15,6 +15,7 @@ use OpenTelemetry\API\Common\Time\ClockInterface;
 use OpenTelemetry\API\Common\Time\TestClock;
 use OpenTelemetry\Context\Context;
 use OpenTelemetry\SDK\Common\Future\CompletedFuture;
+use OpenTelemetry\SDK\Common\Instrumentation\InstrumentationScopeInterface;
 use OpenTelemetry\SDK\Logs\LogRecordExporterInterface;
 use OpenTelemetry\SDK\Logs\LogRecordProcessorInterface;
 use OpenTelemetry\SDK\Logs\Processor\BatchLogRecordProcessor;
@@ -261,17 +262,14 @@ class BatchLogRecordProcessorTest extends MockeryTestCase
         $processor->forceFlush();
     }
 
-    /**
-     * @psalm-suppress UndefinedVariable
-     * @psalm-suppress RedundantCondition
-     */
     public function test_queue_size_exceeded_drops_spans(): void
     {
         $exporter = $this->createMock(LogRecordExporterInterface::class);
         $processor = new BatchLogRecordProcessor($exporter, $this->testClock, 5, 5000, 30000, 5);
 
-        $exporter->expects($this->exactly(2))->method('export')->willReturnCallback(function (iterable $batch) use ($processor, &$i) {
-            if ($i) {
+        $matcher = $this->exactly(2);
+        $exporter->expects($matcher)->method('export')->willReturnCallback(function (iterable $batch) use ($processor, $matcher) {
+            if ($matcher->numberOfInvocations() > 1) {
                 $this->assertCount(3, $batch);
             } else {
                 for ($i = 0; $i < 5; $i++) {
@@ -431,6 +429,34 @@ class BatchLogRecordProcessorTest extends MockeryTestCase
             ],
             array_column($metrics->collect(), 'name'),
         );
+    }
+
+    public function test_is_enabled(): void
+    {
+        $processor = new BatchLogRecordProcessor($this->createStub(LogRecordExporterInterface::class), $this->testClock);
+
+        $this->assertTrue($processor->isEnabled(
+            Context::getCurrent(),
+            $this->createStub(InstrumentationScopeInterface::class),
+            null,
+            null,
+        ));
+    }
+
+    /**
+     * @see https://github.com/open-telemetry/opentelemetry-specification/blob/v1.61.0/specification/logs/sdk.md#enabled-1
+     */
+    public function test_is_not_enabled_after_shutdown(): void
+    {
+        $processor = new BatchLogRecordProcessor($this->createStub(LogRecordExporterInterface::class), $this->testClock);
+        $processor->shutdown();
+
+        $this->assertFalse($processor->isEnabled(
+            Context::getCurrent(),
+            $this->createStub(InstrumentationScopeInterface::class),
+            null,
+            null,
+        ));
     }
 
     public function test_logs_processor_throws_on_invalid_max_queue_size(): void

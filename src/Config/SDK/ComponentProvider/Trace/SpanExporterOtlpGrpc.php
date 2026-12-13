@@ -23,7 +23,7 @@ use Symfony\Component\Config\Definition\Builder\NodeBuilder;
  * @internal
  * @implements ComponentProvider<SpanExporterInterface>
  */
-#[PackageDependency('open-telemetry/exporter-otlp', '^1.5')]
+#[PackageDependency('open-telemetry/exporter-otlp', '^1.7')]
 #[PackageDependency('open-telemetry/transport-grpc', '^1')]
 final class SpanExporterOtlpGrpc implements ComponentProvider
 {
@@ -58,7 +58,7 @@ final class SpanExporterOtlpGrpc implements ComponentProvider
             cacert: $properties['tls']['ca_file'],
             cert: $properties['tls']['cert_file'],
             key: $properties['tls']['key_file'],
-        ));
+        ), logger: $context->logger);
     }
 
     #[\Override]

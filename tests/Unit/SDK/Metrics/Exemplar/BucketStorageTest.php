@@ -70,4 +70,24 @@ final class BucketStorageTest extends TestCase
             ],
         ], Exemplar::groupByIndex($storage->collect([0 => Attributes::create(['foo' => 5]), 1 => Attributes::create([])])));
     }
+
+    public function test_storage_returns_unique_keys_per_series_and_bucket(): void
+    {
+        $storage = new BucketStorage();
+
+        $storage->store(0, 0, 5, Attributes::create([]), Context::getRoot(), 7);
+        $storage->store(0, 1, 6, Attributes::create([]), Context::getRoot(), 8);
+
+        $this->assertCount(2, $storage->collect([0 => Attributes::create([]), 1 => Attributes::create([])]));
+    }
+
+    public function test_collect_clears_storage(): void
+    {
+        $storage = new BucketStorage();
+
+        $storage->store(0, 0, 5, Attributes::create([]), Context::getRoot(), 7);
+        $storage->collect([0 => Attributes::create([])]);
+
+        $this->assertSame([], $storage->collect([0 => Attributes::create([])]));
+    }
 }

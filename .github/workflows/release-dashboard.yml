@@ -17,6 +17,10 @@ on:
 permissions:
   contents: read
 
+env:
+  # renovate: datasource=packagist depName=open-telemetry/dev-tools
+  DEV_TOOLS_VERSION: '0.4'
+
 jobs:
   dashboard:
     name: Update the ${{ matrix.monorepo }} release dashboard
@@ -72,7 +76,7 @@ jobs:
         run: composer install --no-dev --prefer-dist --no-progress --no-plugins --ignore-platform-req=ext-grpc
 
       - name: Install dev-tools
-        run: composer create-project --no-dev --prefer-dist --no-progress open-telemetry/dev-tools "$RUNNER_TEMP/dev-tools" dev-main
+        run: composer create-project --no-dev --prefer-dist --no-progress open-telemetry/dev-tools "$RUNNER_TEMP/dev-tools" "$DEV_TOOLS_VERSION"
 
       - name: Render the dashboard
         working-directory: monorepo

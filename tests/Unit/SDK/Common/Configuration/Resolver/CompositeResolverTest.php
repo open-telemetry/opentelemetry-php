@@ -7,6 +7,7 @@ namespace OpenTelemetry\Tests\Unit\SDK\Common\Configuration\Resolver;
 use OpenTelemetry\SDK\Common\Configuration\Defaults;
 use OpenTelemetry\SDK\Common\Configuration\Resolver\CompositeResolver;
 use OpenTelemetry\SDK\Common\Configuration\Resolver\ResolverInterface;
+use OpenTelemetry\SDK\Common\Configuration\Resolver\SdkConfigurationResolver;
 use OpenTelemetry\SDK\Common\Configuration\Variables;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -64,6 +65,29 @@ class CompositeResolverTest extends TestCase
             ->willReturn('foo');
 
         $this->assertSame('foo', $this->resolver->resolve($var));
+    }
+
+    public function test_values_returns_the_value_of_each_resolver_that_has_the_variable(): void
+    {
+        $three = $this->createMock(ResolverInterface::class);
+        $this->one->method('hasVariable')->willReturn(true);
+        $this->one->method('retrieveValue')->willReturn('-1');
+        $this->two->method('hasVariable')->willReturn(false);
+        $this->two->expects($this->never())->method('retrieveValue');
+        $three->method('hasVariable')->willReturn(true);
+        $three->method('retrieveValue')->willReturn('500');
+        $this->resolver->addResolver($three);
+
+        $this->assertSame(['-1', '500'], iterator_to_array($this->resolver->values('OTEL_FOO'), false));
+    }
+
+    public function test_values_returns_each_value_of_an_sdk_configuration_resolver(): void
+    {
+        $sdkConfiguration = $this->createMock(SdkConfigurationResolver::class);
+        $sdkConfiguration->method('values')->willReturn(['-1', '500']);
+        $sdkConfiguration->expects($this->never())->method('retrieveValue');
+
+        $this->assertSame(['-1', '500'], iterator_to_array((new CompositeResolver([$sdkConfiguration]))->values('OTEL_FOO'), false));
     }
 
     public function test_resolve_uses_default_when_not_empty(): void

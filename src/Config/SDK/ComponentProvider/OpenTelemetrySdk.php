@@ -12,7 +12,9 @@ use OpenTelemetry\API\Configuration\Config\ComponentProviderRegistry;
 use OpenTelemetry\API\Configuration\Context;
 use OpenTelemetry\API\Logs\Severity;
 use OpenTelemetry\API\Metrics\Noop\NoopMeterProvider;
+use OpenTelemetry\Config\SDK\Configuration;
 use OpenTelemetry\Config\SDK\Configuration\IgnoresUnknownProviders;
+use OpenTelemetry\Config\SDK\Configuration\Internal\LazyConfigProvider;
 use OpenTelemetry\Config\SDK\Configuration\Validation;
 use OpenTelemetry\Config\SDK\Parser\AttributesParser;
 use OpenTelemetry\Context\Propagation\MultiTextMapPropagator;
@@ -221,6 +223,11 @@ final class OpenTelemetrySdk implements ComponentProvider
         // Applies the configured level to messages emitted while creating components, which all
         // happens before `buildAndRegisterGlobal()` sets the global minimum.
         $context = $context->withLogger(new ConfiguredLogger($logLevel));
+
+        $configuration = $context->getExtension(Configuration::class);
+        if ($configuration !== null) {
+            $sdkBuilder->setConfigProvider(new LazyConfigProvider(static fn () => $configuration->getInstrumentationConfig($context), $context->logger));
+        }
 
         // Warned here rather than during validation, so that it honors `log_level` and is not
         // lost when the processed configuration is read back from the cache.
