@@ -6,6 +6,7 @@ namespace OpenTelemetry\Contrib\Otlp;
 
 use OpenTelemetry\API\Behavior\Internal\ConfiguredLogger;
 use Opentelemetry\Proto\Collector\Trace\V1\ExportTraceServiceResponse;
+use OpenTelemetry\SDK\Common\Export\PartialSuccessInterface;
 use OpenTelemetry\SDK\Common\Export\TransportInterface;
 use OpenTelemetry\SDK\Common\Future\CancellationInterface;
 use OpenTelemetry\SDK\Common\Future\FutureInterface;
@@ -15,10 +16,11 @@ use Psr\Log\LoggerInterface;
 use RuntimeException;
 use Throwable;
 
-final class SpanExporter implements SpanExporterInterface
+final class SpanExporter implements SpanExporterInterface, PartialSuccessInterface
 {
     use LogsToLoggerTrait;
     private ProtobufSerializer $serializer;
+    private int $lastRejectedCount = 0;
 
     /**
      * @param TransportInterface<ContentTypes::*> $transport
@@ -36,6 +38,8 @@ final class SpanExporter implements SpanExporterInterface
     #[\Override]
     public function export(iterable $batch, ?CancellationInterface $cancellation = null): FutureInterface
     {
+        $this->lastRejectedCount = 0;
+
         return $this->transport
             ->send($this->serializer->serialize((new SpanConverter($this->serializer))->convert($batch)), $cancellation)
             ->map(function (?string $payload): bool {
@@ -52,6 +56,7 @@ final class SpanExporter implements SpanExporterInterface
                         'rejected_spans' => $partialSuccess->getRejectedSpans(),
                         'error_message' => $partialSuccess->getErrorMessage(),
                     ]);
+                    $this->lastRejectedCount = (int) $partialSuccess->getRejectedSpans();
 
                     return false;
                 }
@@ -66,6 +71,12 @@ final class SpanExporter implements SpanExporterInterface
 
                 return false;
             });
+    }
+
+    #[\Override]
+    public function getLastRejectedCount(): int
+    {
+        return $this->lastRejectedCount;
     }
 
     #[\Override]

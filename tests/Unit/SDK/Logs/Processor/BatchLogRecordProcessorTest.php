@@ -14,6 +14,7 @@ use OpenTelemetry\API\Common\Time\Clock;
 use OpenTelemetry\API\Common\Time\ClockInterface;
 use OpenTelemetry\API\Common\Time\TestClock;
 use OpenTelemetry\Context\Context;
+use OpenTelemetry\SDK\Common\Export\PartialSuccessInterface;
 use OpenTelemetry\SDK\Common\Future\CompletedFuture;
 use OpenTelemetry\SDK\Common\Instrumentation\InstrumentationScopeInterface;
 use OpenTelemetry\SDK\Logs\LogRecordExporterInterface;
@@ -622,6 +623,53 @@ class BatchLogRecordProcessorTest extends MockeryTestCase
         $this->logWriter->expects($this->once())->method('write')->with(LogLevel::ERROR);
 
         $this->assertSelfDiagnosticsForFailedExport($exporter, LogicException::class);
+    }
+
+    public function test_self_diagnostics_partial_success_rejects_at_most_the_batch(): void
+    {
+        $exporter = $this->createStubForIntersectionOfInterfaces([LogRecordExporterInterface::class, PartialSuccessInterface::class]);
+        $exporter->method('export')->willReturn(new CompletedFuture(false));
+        $exporter->method('getLastRejectedCount')->willReturn(5);
+
+        $this->assertSelfDiagnosticsForFailedExport($exporter, 'rejected');
+    }
+
+    public function test_self_diagnostics_processed_is_counted_when_export_is_called(): void
+    {
+        $clock = new TestClock();
+        $metrics = new InMemoryExporter();
+        $reader = new ExportingReader($metrics);
+        $meterProvider = MeterProviderFactory::create($clock, $reader);
+
+        $processedAtExport = null;
+        $exporter = $this->createMock(LogRecordExporterInterface::class);
+        $exporter->method('export')->willReturnCallback(function () use ($reader, $metrics, &$processedAtExport) {
+            $reader->collect();
+            $processedData = array_column($metrics->collect(), null, 'name')['otel.sdk.processor.log.processed']->data;
+            assert($processedData instanceof Sum);
+            $processedDps = $processedData->dataPoints;
+            $processedAtExport = reset($processedDps)->value;
+
+            return new CompletedFuture(true);
+        });
+
+        $processor = new BatchLogRecordProcessor(
+            $exporter,
+            $this->testClock,
+            4,
+            5000,
+            30000,
+            2,
+            false,
+            $meterProvider,
+        );
+
+        $record = $this->createStub(ReadWriteLogRecord::class);
+        $processor->onEmit($record);
+        $processor->onEmit($record);
+        $processor->forceFlush();
+
+        $this->assertSame(2, $processedAtExport);
     }
 
     private function assertSelfDiagnosticsForFailedExport(LogRecordExporterInterface $exporter, string $errorType): void

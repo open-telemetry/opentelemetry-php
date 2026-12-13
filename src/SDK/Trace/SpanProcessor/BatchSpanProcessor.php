@@ -7,6 +7,7 @@ namespace OpenTelemetry\SDK\Trace\SpanProcessor;
 use function assert;
 use function count;
 use InvalidArgumentException;
+use function min;
 use OpenTelemetry\API\Behavior\Internal\ConfiguredLogger;
 use OpenTelemetry\API\Common\Time\ClockInterface;
 use OpenTelemetry\API\Metrics\CounterInterface;
@@ -15,6 +16,7 @@ use OpenTelemetry\API\Metrics\ObserverInterface;
 use OpenTelemetry\API\Metrics\UpDownCounterInterface;
 use OpenTelemetry\Context\Context;
 use OpenTelemetry\Context\ContextInterface;
+use OpenTelemetry\SDK\Common\Export\PartialSuccessInterface;
 use OpenTelemetry\SDK\Common\Future\CancellationInterface;
 use OpenTelemetry\SDK\Common\Util\LogsToLoggerTrait;
 use OpenTelemetry\SDK\Trace\ReadableSpanInterface;
@@ -271,9 +273,20 @@ class BatchSpanProcessor implements SpanProcessorInterface
                 try {
                     $this->spanProcessedCounter?->add($batchSize, $this->processorAttributes);
                     $result = $this->exporter->export($this->queue->dequeue())->await();
-                    // '_OTHER' is the semconv catch-all for errors with no specific exception class or protocol code
-                    $errorAttrs = $result === false ? ['error.type' => '_OTHER'] : [];
-                    $this->spanExportedCounter?->add($batchSize, $this->exporterAttributes + $errorAttrs);
+                    $rejected = $result === false && $this->exporter instanceof PartialSuccessInterface
+                        ? min($batchSize, $this->exporter->getLastRejectedCount())
+                        : 0;
+                    if ($rejected > 0) {
+                        // partial success: the receiver accepted the rest of the batch
+                        if ($rejected < $batchSize) {
+                            $this->spanExportedCounter?->add($batchSize - $rejected, $this->exporterAttributes);
+                        }
+                        $this->spanExportedCounter?->add($rejected, $this->exporterAttributes + ['error.type' => 'rejected']);
+                    } else {
+                        // '_OTHER' is the semconv catch-all for errors with no specific exception class or protocol code
+                        $errorAttrs = $result === false ? ['error.type' => '_OTHER'] : [];
+                        $this->spanExportedCounter?->add($batchSize, $this->exporterAttributes + $errorAttrs);
+                    }
                 } catch (Throwable $e) {
                     $this->spanExportedCounter?->add($batchSize, $this->exporterAttributes + ['error.type' => $e::class]);
                     $this->logError('Unhandled export error', ['exception' => $e]);

@@ -13,6 +13,7 @@ use OpenTelemetry\API\Metrics\ObserverInterface;
 use OpenTelemetry\API\Metrics\UpDownCounterInterface;
 use OpenTelemetry\Context\Context;
 use OpenTelemetry\Context\ContextInterface;
+use OpenTelemetry\SDK\Common\Export\PartialSuccessInterface;
 use OpenTelemetry\SDK\Common\Future\CancellationInterface;
 use OpenTelemetry\SDK\Common\Instrumentation\InstrumentationScopeInterface;
 use OpenTelemetry\SDK\Logs\ExtendedLogRecordProcessorInterface;
@@ -255,9 +256,20 @@ class BatchLogRecordProcessor implements ExtendedLogRecordProcessorInterface
                 try {
                     $this->logProcessedCounter?->add($batchSize, $this->processorAttributes);
                     $result = $this->exporter->export($this->queue->dequeue())->await();
-                    // '_OTHER' is the semconv catch-all for errors with no specific exception class or protocol code
-                    $errorAttrs = $result === false ? ['error.type' => '_OTHER'] : [];
-                    $this->logExportedCounter?->add($batchSize, $this->exporterAttributes + $errorAttrs);
+                    $rejected = $result === false && $this->exporter instanceof PartialSuccessInterface
+                        ? min($batchSize, $this->exporter->getLastRejectedCount())
+                        : 0;
+                    if ($rejected > 0) {
+                        // partial success: the receiver accepted the rest of the batch
+                        if ($rejected < $batchSize) {
+                            $this->logExportedCounter?->add($batchSize - $rejected, $this->exporterAttributes);
+                        }
+                        $this->logExportedCounter?->add($rejected, $this->exporterAttributes + ['error.type' => 'rejected']);
+                    } else {
+                        // '_OTHER' is the semconv catch-all for errors with no specific exception class or protocol code
+                        $errorAttrs = $result === false ? ['error.type' => '_OTHER'] : [];
+                        $this->logExportedCounter?->add($batchSize, $this->exporterAttributes + $errorAttrs);
+                    }
                 } catch (Throwable $e) {
                     $this->logExportedCounter?->add($batchSize, $this->exporterAttributes + ['error.type' => $e::class]);
                     self::logError('Unhandled export error', ['exception' => $e]);
