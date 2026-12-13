@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace OpenTelemetry\SDK\Logs\Exporter;
 
+use OpenTelemetry\SDK\Common\Export\Stream\StreamTransportFactory;
 use OpenTelemetry\SDK\Common\Export\TransportInterface;
 use OpenTelemetry\SDK\Common\Future\CancellationInterface;
 use OpenTelemetry\SDK\Common\Future\CompletedFuture;
@@ -24,8 +25,11 @@ use OpenTelemetry\SDK\Resource\ResourceInfo;
  */
 class ConsoleExporter implements LogRecordExporterInterface
 {
-    public function __construct(private readonly TransportInterface $transport)
+    private readonly TransportInterface $transport;
+
+    public function __construct(?TransportInterface $transport = null)
     {
+        $this->transport = $transport ?? (new StreamTransportFactory())->create('php://stdout', 'application/json');
     }
 
     /**
