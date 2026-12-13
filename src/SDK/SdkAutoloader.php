@@ -87,7 +87,7 @@ class SdkAutoloader
         }
         self::registerInstrumentations($configuration ?? new NoopConfigProperties());
 
-        AutoRootSpan::start();
+        //AutoRootSpan::start();
 
         return true;
     }
