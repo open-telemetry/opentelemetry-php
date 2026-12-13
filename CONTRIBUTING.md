@@ -75,16 +75,28 @@ This does the following things:
 
 ### Changelog
 
-If the package you change has a `CHANGELOG.md`, and the change affects its users, add an entry under `Unreleased`.
-Use the `Breaking changes`, `Added`, `Changed`, `Deprecated`, `Removed` or `Fixed` heading, and end the entry with a
-link to your pull request. Say what changed for the user and what they need to do, if anything. Put anything that can
-break existing code or configuration under `Breaking changes`.
+Each package has a `CHANGELOG.md`, but pull requests don't edit it. If your change affects a package's users, add a
+changelog fragment to the package's `.changelog/` directory instead. Name it after your branch, such as
+`src/SDK/.changelog/flush-on-shutdown.md`. It holds your entries as they would appear under `Unreleased`:
 
-A change that touches several packages gets an entry in each one it affects. Tests, CI, tooling and internal
-refactoring don't need an entry.
+```markdown
+### Fixed
 
-A check flags a pull request that changes a package without changing its changelog. If no entry is needed, a
-maintainer adds the `skip-changelog` label. To run the check locally, use `script/check_changelog.sh`.
+- Spans are no longer dropped at shutdown.
+```
+
+Use the `Breaking changes`, `Added`, `Changed`, `Deprecated`, `Removed`, `Fixed` or `Security` heading, each with at
+least one `- ` entry. Don't link to your pull request, as the release adds the link. Say what changed for the user and
+what they need to do, if anything. Put anything that can break existing code or configuration under
+`Breaking changes`, including a raised PHP or dependency minimum.
+
+A change that touches several packages gets a fragment in each one it affects. Tests, CI, tooling and internal
+refactoring don't need one. The release moves each package's fragments into its `CHANGELOG.md` and deletes them.
+
+A check flags a pull request that changes a package without a fragment, or that adds an entry to `CHANGELOG.md`
+instead of a fragment. If no fragment is needed, or a `CHANGELOG.md` edit is deliberate, such as fixing a typo, a
+maintainer adds the `skip-changelog` label. To run the check locally, use `make changelog`. The rules are in the
+[dev-tools README](https://github.com/opentelemetry-php/dev-tools#write-a-changelog-fragment).
 
 ## Local Run/Build 
 
