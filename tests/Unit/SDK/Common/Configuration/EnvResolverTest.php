@@ -120,6 +120,26 @@ class EnvResolverTest extends TestCase
         $this->assertNull((new EnvResolver())->numeric('OTEL_FOO'));
     }
 
+    /**
+     * @see https://github.com/open-telemetry/opentelemetry-specification/blob/v1.62.0/specification/configuration/sdk-environment-variables.md#enum
+     */
+    public function test_unknown_enum_is_treated_as_unset(): void
+    {
+        $logWriter = $this->createMock(LogWriterInterface::class);
+        $logWriter->expects($this->never())->method('write');
+        Logging::setLogWriter($logWriter);
+        $this->setEnvironmentVariable(Variables::OTEL_TRACES_SAMPLER, 'not-a-sampler');
+
+        $this->assertNull((new EnvResolver())->enum(Variables::OTEL_TRACES_SAMPLER, ['always_off', 'parentbased_always_on']));
+    }
+
+    public function test_enum_is_lowercased(): void
+    {
+        $this->setEnvironmentVariable(Variables::OTEL_TRACES_SAMPLER, 'ALWAYS_OFF');
+
+        $this->assertSame('always_off', (new EnvResolver())->enum(Variables::OTEL_TRACES_SAMPLER, ['always_off']));
+    }
+
     private function expectWarning(string $message): void
     {
         $logWriter = $this->createMock(LogWriterInterface::class);

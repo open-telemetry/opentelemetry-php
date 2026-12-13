@@ -28,9 +28,7 @@ class MetricExporterFactory implements MetricExporterFactoryInterface
     #[\Override]
     public function create(): MetricExporterInterface
     {
-        $protocol = Configuration::has(Variables::OTEL_EXPORTER_OTLP_METRICS_PROTOCOL)
-            ? Configuration::getEnum(Variables::OTEL_EXPORTER_OTLP_METRICS_PROTOCOL)
-            : Configuration::getEnum(Variables::OTEL_EXPORTER_OTLP_PROTOCOL);
+        $protocol = Configuration::getEnum(Variables::OTEL_EXPORTER_OTLP_METRICS_PROTOCOL, Configuration::getEnum(Variables::OTEL_EXPORTER_OTLP_PROTOCOL));
         $temporality = $this->getTemporality();
 
         return new MetricExporter($this->buildTransport($protocol), $temporality);

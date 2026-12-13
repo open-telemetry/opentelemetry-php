@@ -57,6 +57,7 @@ class LogsExporterFactoryTest extends TestCase
     #[DataProvider('configProvider')]
     public function test_create(array $env, string $endpoint, string $protocol, string $compression, array $headerKeys = [], array $expectedValues = []): void
     {
+        Logging::disable();
         foreach ($env as $k => $v) {
             $this->setEnvironmentVariable($k, $v);
         }
@@ -136,6 +137,17 @@ class LogsExporterFactoryTest extends TestCase
                 ],
                 'endpoint' => 'http://localhost:4318/v1/logs',
                 'protocol' => 'application/x-ndjson',
+                'compression' => 'none',
+                'headerKeys' => $defaultHeaderKeys,
+            ],
+            'unknown signal-specific protocol falls back to general protocol' => [
+                'env' => [
+                    Variables::OTEL_EXPORTER_OTLP_PROTOCOL => KnownValues::VALUE_GRPC,
+                    Variables::OTEL_EXPORTER_OTLP_LOGS_PROTOCOL => 'bogus',
+                    Variables::OTEL_EXPORTER_OTLP_ENDPOINT => 'http://collector:4317',
+                ],
+                'endpoint' => 'http://collector:4317/opentelemetry.proto.collector.logs.v1.LogsService/Export',
+                'protocol' => 'application/x-protobuf',
                 'compression' => 'none',
                 'headerKeys' => $defaultHeaderKeys,
             ],

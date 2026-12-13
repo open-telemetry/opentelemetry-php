@@ -28,7 +28,8 @@ final class EnvResolver implements \OpenTelemetry\API\Configuration\ConfigEnv\En
             return null;
         }
 
-        $value = Configuration::getEnum($name);
+        // not getEnum(): an unknown value must not be replaced with the SDK default
+        $value = strtolower((string) Configuration::getMixed($name));
         if (!in_array($value, $values, true)) {
             return null;
         }

@@ -149,6 +149,7 @@ interface KnownValues
     public const OTEL_EXPORTER_OTLP_PROTOCOL = self::VALUES_OTLP_PROTOCOL;
     public const OTEL_EXPORTER_OTLP_TRACES_PROTOCOL = self::VALUES_OTLP_PROTOCOL;
     public const OTEL_EXPORTER_OTLP_METRICS_PROTOCOL = self::VALUES_OTLP_PROTOCOL;
+    public const OTEL_EXPORTER_OTLP_LOGS_PROTOCOL = self::VALUES_OTLP_PROTOCOL;
     /**
      * Exporter Selection
      * @see https://github.com/open-telemetry/opentelemetry-specification/blob/main/specification/configuration/sdk-environment-variables.md#exporter-selection
