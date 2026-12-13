@@ -23,14 +23,6 @@ upgraders can check them in one place.
   `Globals::configProvider()->getInstrumentationConfig()`. Read it inside a hook, not from the autoload file: any
   `Globals` call made before the SDK autoloader has run leaves every global noop ([#2152]).
 - `EnvResolver::MAXIMUM_INTEGER`, the default upper limit of `int()` and `numeric()`, 2147483647 ([#2194]).
-- `SanitizationConfig`, the general sanitization options of declarative configuration.
-  Instrumentations read it from the instrumentation configuration to learn which query parameters
-  to redact from URLs. It is experimental ([#2197]).
-- A provider for every key of `instrumentation/development.general`, registered through SPI for
-  `GeneralInstrumentationConfiguration`. Those for `http` and `sanitization` create a configuration. Those for
-  `code`, `db`, `gen_ai`, `messaging`, `rpc` and `stability_opt_in_list` only validate their section ([#2197]).
-- `ComponentProvider::getConfig()` documents that the node builder it is given supports the `string` node type
-  ([#2197]).
 
 ### Fixed
 
@@ -120,6 +112,5 @@ See the [GitHub releases](https://github.com/opentelemetry-php/api/releases).
 [#2129]: https://github.com/open-telemetry/opentelemetry-php/pull/2129
 [#2151]: https://github.com/open-telemetry/opentelemetry-php/pull/2151
 [#2152]: https://github.com/open-telemetry/opentelemetry-php/pull/2152
-[#2197]: https://github.com/open-telemetry/opentelemetry-php/pull/2197
 [#2186]: https://github.com/open-telemetry/opentelemetry-php/issues/2186
 [#2194]: https://github.com/open-telemetry/opentelemetry-php/pull/2194

@@ -14,7 +14,7 @@ error straight away, with no deprecation step.
 - `ConfigProvider` is removed, and nothing is registered through SPI under `ConfigProviderInterface`. Use
   `Globals::configProvider()` to read the configuration the SDK was built from ([#2152]).
 - Requires `open-telemetry/api` 1.14, for the new `ConfigProviderInterface::getInstrumentationConfig()` signature
-  ([#2152]) and for `SanitizationConfig` ([#2197]).
+  ([#2152]).
 - Requires `open-telemetry/sdk` 1.20, for `SdkBuilder::setConfigProvider()` ([#2152]).
 - Conflicts with `open-telemetry/exporter-otlp` below 1.8, whose `OtlpHttpTransportFactory` has no `withLogger()`.
   Upgrade it with this package ([#2179]).
@@ -25,21 +25,12 @@ error straight away, with no deprecation step.
   node, so `buildAndRegisterGlobal()` registers it with `Globals`. The node is processed when the provider is first
   read. If it is invalid, the provider returns an empty configuration and logs a warning, which honours the
   configured `log_level` ([#2152]).
-- `instrumentation/development.general.sanitization` is passed to instrumentations, as a
-  `SanitizationConfig` in the instrumentation configuration. It used to be validated and discarded
-  ([#2197]).
-- `instrumentation/development.general` loads the providers registered through SPI for
-  `GeneralInstrumentationConfiguration`, so a package can provide a general section ([#2197]).
 
 ### Changed
 
 - The internal messages of the HTTP transport that `otlp_http` uses honour the configured `log_level`. They used to
   follow the global log level. A custom transport factory registered for `http` is used as it is, and keeps the
   global log level ([#2179]).
-- A key of `instrumentation/development.general` that no provider is registered for is skipped with a warning. It
-  used to be ignored silently. `open-telemetry/api` registers a provider for every key of the schema ([#2197]).
-- A null item in `request_captured_headers`, `response_captured_headers`, `known_methods` or
-  `sensitive_query_parameters` is a configuration error. It used to be accepted ([#2197]).
 
 ## 0.12.0 - 2026-12-04
 
@@ -262,5 +253,4 @@ See the [GitHub releases](https://github.com/opentelemetry-php/config-sdk/releas
 [#2152]: https://github.com/open-telemetry/opentelemetry-php/pull/2152
 [#2155]: https://github.com/open-telemetry/opentelemetry-php/pull/2155
 [#2160]: https://github.com/open-telemetry/opentelemetry-php/pull/2160
-[#2197]: https://github.com/open-telemetry/opentelemetry-php/pull/2197
 [#2179]: https://github.com/open-telemetry/opentelemetry-php/pull/2179
