@@ -10,8 +10,6 @@ upgraders can check them in one place.
 
 - `OtlpHttpTransportFactory::withLogger()` returns a copy whose transports log their internal messages through the
   given PSR-3 logger ([#2179]).
-- `SpanExporter` and `LogsExporter` implement `PartialSuccessInterface`, so the batch processors count only the
-  spans or log records the collector rejected as failed ([#2175]).
 
 ## 1.7.0 - 2026-12-04
 
@@ -114,5 +112,4 @@ See the [GitHub releases](https://github.com/opentelemetry-php/exporter-otlp/rel
 [#2129]: https://github.com/open-telemetry/opentelemetry-php/pull/2129
 [#2144]: https://github.com/open-telemetry/opentelemetry-php/pull/2144
 [#2160]: https://github.com/open-telemetry/opentelemetry-php/pull/2160
-[#2175]: https://github.com/open-telemetry/opentelemetry-php/pull/2175
 [#2179]: https://github.com/open-telemetry/opentelemetry-php/pull/2179
