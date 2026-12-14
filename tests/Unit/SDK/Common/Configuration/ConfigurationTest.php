@@ -404,12 +404,50 @@ class ConfigurationTest extends TestCase
         $this->assertSame('none', Configuration::getEnum(Variables::OTEL_EXPORTER_OTLP_COMPRESSION, 'none'));
     }
 
-    public function test_unknown_enum_without_default_is_treated_as_unset(): void
+    /**
+     * An unknown value is treated as unset, so without any default it throws like an unset variable.
+     */
+    public function test_unknown_enum_without_default_throws(): void
     {
         $this->setEnvironmentVariable(Variables::OTEL_EXPORTER_OTLP_TRACES_COMPRESSION, 'foo');
 
         $this->expectException(UnexpectedValueException::class);
         Configuration::getEnum(Variables::OTEL_EXPORTER_OTLP_TRACES_COMPRESSION);
+    }
+
+    public function test_unknown_enum_falls_through_to_next_source(): void
+    {
+        $this->expectWarning('Unknown value "not-a-sampler" for OTEL_TRACES_SAMPLER, ignoring it');
+        $this->setEnvironmentVariable(Variables::OTEL_TRACES_SAMPLER, 'not-a-sampler');
+        $this->addConfigurationSource(Variables::OTEL_TRACES_SAMPLER, 'ALWAYS_OFF');
+
+        $this->assertSame('always_off', Configuration::getEnum(Variables::OTEL_TRACES_SAMPLER));
+    }
+
+    public function test_same_unknown_enum_in_two_sources_warns_once(): void
+    {
+        $this->expectWarning('Unknown value "not-a-sampler" for OTEL_TRACES_SAMPLER, using default "parentbased_always_on"');
+        $this->setEnvironmentVariable(Variables::OTEL_TRACES_SAMPLER, 'not-a-sampler');
+        $this->addConfigurationSource(Variables::OTEL_TRACES_SAMPLER, 'NOT-A-SAMPLER');
+
+        $this->assertSame(Defaults::OTEL_TRACES_SAMPLER, Configuration::getEnum(Variables::OTEL_TRACES_SAMPLER));
+    }
+
+    public function test_unknown_enum_in_every_source_uses_default(): void
+    {
+        $messages = [];
+        $logWriter = $this->createMock(LogWriterInterface::class);
+        $logWriter->method('write')->willReturnCallback(function ($level, string $message) use (&$messages): void {
+            $messages[] = $message;
+        });
+        Logging::setLogWriter($logWriter);
+        $this->setEnvironmentVariable(Variables::OTEL_EXPORTER_OTLP_COMPRESSION, 'foo');
+        $this->addConfigurationSource(Variables::OTEL_EXPORTER_OTLP_COMPRESSION, 'bar');
+
+        $this->assertSame('none', Configuration::getEnum(Variables::OTEL_EXPORTER_OTLP_COMPRESSION, 'none'));
+        $this->assertCount(2, $messages);
+        $this->assertStringContainsString('Unknown value "foo" for OTEL_EXPORTER_OTLP_COMPRESSION, ignoring it', $messages[0]);
+        $this->assertStringContainsString('Unknown value "bar" for OTEL_EXPORTER_OTLP_COMPRESSION, using default "none"', $messages[1]);
     }
 
     /**

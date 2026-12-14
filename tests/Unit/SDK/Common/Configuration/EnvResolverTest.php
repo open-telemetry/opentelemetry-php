@@ -140,6 +140,22 @@ class EnvResolverTest extends TestCase
         $this->assertSame('always_off', (new EnvResolver())->enum(Variables::OTEL_TRACES_SAMPLER, ['always_off']));
     }
 
+    public function test_unknown_enum_falls_through_to_next_source(): void
+    {
+        $this->setEnvironmentVariable(Variables::OTEL_TRACES_SAMPLER, 'not-a-sampler');
+        $this->addConfigurationSource(Variables::OTEL_TRACES_SAMPLER, 'ALWAYS_OFF');
+
+        $this->assertSame('always_off', (new EnvResolver())->enum(Variables::OTEL_TRACES_SAMPLER, ['always_off', 'parentbased_always_on']));
+    }
+
+    public function test_unknown_enum_in_every_source_is_treated_as_unset(): void
+    {
+        $this->setEnvironmentVariable(Variables::OTEL_TRACES_SAMPLER, 'not-a-sampler');
+        $this->addConfigurationSource(Variables::OTEL_TRACES_SAMPLER, 'also-not-a-sampler');
+
+        $this->assertNull((new EnvResolver())->enum(Variables::OTEL_TRACES_SAMPLER, ['always_off', 'parentbased_always_on']));
+    }
+
     private function expectWarning(string $message): void
     {
         $logWriter = $this->createMock(LogWriterInterface::class);

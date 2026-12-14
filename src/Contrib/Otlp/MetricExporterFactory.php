@@ -77,7 +77,10 @@ class MetricExporterFactory implements MetricExporterFactoryInterface
 
     private function getCompression(): string
     {
-        return Configuration::getEnum(Variables::OTEL_EXPORTER_OTLP_METRICS_COMPRESSION, Configuration::getEnum(Variables::OTEL_EXPORTER_OTLP_COMPRESSION, self::DEFAULT_COMPRESSION));
+        return Configuration::getEnum(
+            Variables::OTEL_EXPORTER_OTLP_METRICS_COMPRESSION,
+            Configuration::getEnum(Variables::OTEL_EXPORTER_OTLP_COMPRESSION, self::DEFAULT_COMPRESSION),
+        );
     }
 
     private function getTimeout(): float

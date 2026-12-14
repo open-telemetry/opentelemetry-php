@@ -8,14 +8,18 @@ use OpenTelemetry\API\Behavior\Internal\Logging;
 use OpenTelemetry\API\Common\Time\Clock;
 use OpenTelemetry\API\Globals;
 use OpenTelemetry\API\LoggerHolder;
+use OpenTelemetry\SDK\Common\Configuration\Resolver\CompositeResolver;
+use OpenTelemetry\SDK\Common\Configuration\Resolver\ResolverInterface;
 use OpenTelemetry\SDK\Common\Export\InMemoryStorageManager;
 use OpenTelemetry\SDK\Common\Http\Psr\Client\Discovery;
 use PHPUnit\Framework\Attributes\After;
+use ReflectionProperty;
 
 trait TestState
 {
     private array $environmentVariables = [];
     private array $serverVariables = [];
+    private ?array $configurationResolvers = null;
 
     #[After]
     protected function tearDownSharedState(): void
@@ -41,6 +45,28 @@ trait TestState
                 $_SERVER[$variable] = $value;
             }
         }
+    }
+
+    #[After]
+    protected function restoreConfigurationSources(): void
+    {
+        if ($this->configurationResolvers !== null) {
+            (new ReflectionProperty(CompositeResolver::class, 'resolvers'))->setValue(CompositeResolver::instance(), $this->configurationResolvers);
+            $this->configurationResolvers = null;
+        }
+    }
+
+    /**
+     * Adds a configuration source after the environment and php.ini, such as a second php.ini
+     * value that cannot be set at runtime.
+     */
+    protected function addConfigurationSource(string $variable, string $value): void
+    {
+        $resolver = $this->createStub(ResolverInterface::class);
+        $resolver->method('hasVariable')->willReturnCallback(fn (string $name): bool => $name === $variable);
+        $resolver->method('retrieveValue')->willReturn($value);
+        $this->configurationResolvers ??= CompositeResolver::instance()->getResolvers();
+        CompositeResolver::instance()->addResolver($resolver);
     }
 
     /**
