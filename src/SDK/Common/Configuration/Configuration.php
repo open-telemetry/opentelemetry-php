@@ -117,28 +117,37 @@ class Configuration
      */
     public static function getEnum(string $key, ?string $default = null): string
     {
-        $value = strtolower((string) self::validateVariableValue(
-            CompositeResolver::instance()->resolve(
-                self::validateVariableType($key, VariableTypes::ENUM),
-                $default
-            )
-        ));
-
+        $key = self::validateVariableType($key, VariableTypes::ENUM);
         $knownValues = self::getKnownValues($key);
-        if ($knownValues === null || !self::has($key) || self::isKnownEnum($key, $value, $knownValues)) {
-            return $value;
+        if ($knownValues === null) {
+            return strtolower((string) self::validateVariableValue(CompositeResolver::instance()->resolve($key, $default)));
         }
 
-        $fallback = $default ?? self::getDefault($key);
-        if ($fallback === null) {
-            self::logWarning(sprintf('Unknown value "%s" for %s', $value, $key));
-
-            return $value;
+        $seen = [];
+        $rejected = null;
+        foreach (CompositeResolver::instance()->values($key) as $value) {
+            $value = strtolower((string) $value);
+            // several resolvers can read the same source
+            if (isset($seen[$value])) {
+                continue;
+            }
+            $seen[$value] = true;
+            // a rejected value is only reported as ignored once there is a next value to try
+            if ($rejected !== null) {
+                self::logWarning(sprintf('Unknown value "%s" for %s, ignoring it', $rejected, $key));
+            }
+            if (self::isKnownEnum($key, $value, $knownValues)) {
+                return $value;
+            }
+            $rejected = $value;
         }
 
-        self::logWarning(sprintf('Unknown value "%s" for %s, using default "%s"', $value, $key, $fallback));
+        $fallback = strtolower((string) self::validateVariableValue($default ?? self::getDefault($key)));
+        if ($rejected !== null) {
+            self::logWarning(sprintf('Unknown value "%s" for %s, using default "%s"', $rejected, $key, $fallback));
+        }
 
-        return strtolower((string) $fallback);
+        return $fallback;
     }
 
     private static function isKnownEnum(string $key, string $value, array $knownValues): bool

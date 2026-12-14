@@ -404,12 +404,12 @@ class ConfigurationTest extends TestCase
         $this->assertSame('none', Configuration::getEnum(Variables::OTEL_EXPORTER_OTLP_COMPRESSION, 'none'));
     }
 
-    public function test_unknown_enum_without_default_is_kept(): void
+    public function test_unknown_enum_without_default_is_treated_as_unset(): void
     {
-        $this->expectWarning('Unknown value "foo" for OTEL_EXPORTER_OTLP_TRACES_COMPRESSION');
         $this->setEnvironmentVariable(Variables::OTEL_EXPORTER_OTLP_TRACES_COMPRESSION, 'foo');
 
-        $this->assertSame('foo', Configuration::getEnum(Variables::OTEL_EXPORTER_OTLP_TRACES_COMPRESSION));
+        $this->expectException(UnexpectedValueException::class);
+        Configuration::getEnum(Variables::OTEL_EXPORTER_OTLP_TRACES_COMPRESSION);
     }
 
     /**

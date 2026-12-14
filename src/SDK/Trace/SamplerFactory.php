@@ -38,19 +38,19 @@ class SamplerFactory
             }
         }
 
-        switch ($name) {
-            case Values::VALUE_ALWAYS_ON:
-                return new AlwaysOnSampler();
-            case Values::VALUE_ALWAYS_OFF:
-                return new AlwaysOffSampler();
-            case Values::VALUE_PARENT_BASED_ALWAYS_ON:
-                return new ParentBased(new AlwaysOnSampler());
-            case Values::VALUE_PARENT_BASED_ALWAYS_OFF:
-                return new ParentBased(new AlwaysOffSampler());
-            default:
-                self::logWarning(sprintf('Unknown sampler: %s, using default "%s"', $name, Defaults::OTEL_TRACES_SAMPLER));
+        return match ($name) {
+            Values::VALUE_ALWAYS_ON => new AlwaysOnSampler(),
+            Values::VALUE_ALWAYS_OFF => new AlwaysOffSampler(),
+            Values::VALUE_PARENT_BASED_ALWAYS_ON => new ParentBased(new AlwaysOnSampler()),
+            Values::VALUE_PARENT_BASED_ALWAYS_OFF => new ParentBased(new AlwaysOffSampler()),
+            default => self::unknownSampler($name),
+        };
+    }
 
-                return new ParentBased(new AlwaysOnSampler());
-        }
+    private static function unknownSampler(string $name): SamplerInterface
+    {
+        self::logWarning(sprintf('Unknown sampler: %s, using default "%s"', $name, Defaults::OTEL_TRACES_SAMPLER));
+
+        return new ParentBased(new AlwaysOnSampler());
     }
 }

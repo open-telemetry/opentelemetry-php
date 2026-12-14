@@ -274,6 +274,16 @@ class MetricExporterFactoryTest extends TestCase
                 'compression' => 'gzip',
                 'headerKeys' => $defaultHeaderKeys,
             ],
+            'unknown signal-specific compression falls back to general compression' => [
+                'env' => [
+                    Variables::OTEL_EXPORTER_OTLP_COMPRESSION => 'gzip',
+                    Variables::OTEL_EXPORTER_OTLP_METRICS_COMPRESSION => 'bogus',
+                ],
+                'endpoint' => 'http://localhost:4318/v1/metrics',
+                'protocol' => 'application/x-protobuf',
+                'compression' => 'gzip',
+                'headerKeys' => $defaultHeaderKeys,
+            ],
             'headers' => [
                 'env' => [
                     Variables::OTEL_EXPORTER_OTLP_HEADERS => 'key1=foo,key2=bar',
