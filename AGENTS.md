@@ -158,9 +158,9 @@ Files marked "DO NOT EDIT" are generated. Don't edit them by hand:
 ## Changelogs
 
 Each split package has a `CHANGELOG.md` in its directory, but PRs don't edit it. When a change affects a package's
-users, add a changelog fragment to that package's `.changelog/` directory, in the same PR, named after the branch:
-`src/SDK/.changelog/psr3-logger.md`. A fragment holds the `###` sections and `- ` entries that would go under
-`Unreleased`, with no PR link:
+users, add a changelog fragment to that package's `.changelog/` directory, in the same PR, with a succinct name that
+represents the work: `src/SDK/.changelog/psr3-logger.md`. The name hardly matters, as the next release deletes the
+fragment. A fragment holds the `###` sections and `- ` entries that would go under `Unreleased`, with no PR link:
 
 ```markdown
 ### Breaking changes

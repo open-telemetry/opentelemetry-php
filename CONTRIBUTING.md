@@ -76,8 +76,9 @@ This does the following things:
 ### Changelog
 
 Each package has a `CHANGELOG.md`, but pull requests don't edit it. If your change affects a package's users, add a
-changelog fragment to the package's `.changelog/` directory instead. Name it after your branch, such as
-`src/SDK/.changelog/flush-on-shutdown.md`. It holds your entries as they would appear under `Unreleased`:
+changelog fragment to the package's `.changelog/` directory instead. Give it a short name that describes your change,
+such as `src/SDK/.changelog/flush-on-shutdown.md`. Don't worry much about the name, as the next release deletes the
+file. The fragment holds your entries as they would appear under `Unreleased`:
 
 ```markdown
 ### Fixed

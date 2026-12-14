@@ -31,9 +31,6 @@ upgraders can check them in one place.
 
 - `FixedSizeReservoir` keeps 1 exemplar per series by default instead of 4, as the spec recommends when there are no
   threads to size it by ([#2180]).
-
-### Changed
-
 - The SDK autoloader no longer disables hooks itself while it builds the SDK from `OTEL_CONFIG_FILE`. `Globals` now
   does this for every initializer, so environment-based configuration is covered too. Instrumentation registered
   through the `Instrumentation` SPI, such as `open-telemetry/opentelemetry-auto-psr18` 1.5.0, no longer traces the
