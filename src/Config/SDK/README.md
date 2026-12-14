@@ -152,7 +152,7 @@ The tolerance has limits:
   See [Components that are not provided](#components-that-are-not-provided).
 - A misspelt property only warns, in any component, including those from other packages.
 - Dropping a property can change what the file means, such as a new property that turns something
-  off. The warning is the only sign.
+  off. The warning is the only sign, and a `log_level` above `warn` hides it.
 - `file_format` has to be a quoted string in the file itself. It is read before substitution, so
   `"${FILE_FORMAT}"` is checked strictly, as is an unquoted `1.2`.
 - `instrumentation/development` is unaffected. Its shared nodes, such as `general`, already ignore

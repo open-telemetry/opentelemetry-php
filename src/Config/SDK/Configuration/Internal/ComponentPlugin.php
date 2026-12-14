@@ -16,6 +16,14 @@ use OpenTelemetry\API\Configuration\Context;
 final class ComponentPlugin implements \OpenTelemetry\API\Configuration\Config\ComponentPlugin
 {
     /**
+     * A cache is loaded without calling the constructor, so this needs a default for a cache
+     * written before it existed. A readonly property can't have one.
+     *
+     * @var list<string>
+     */
+    private array $droppedKeys = [];
+
+    /**
      * @param array $properties resolved properties according to component provider config
      * @param ComponentProvider<T> $provider component provider used to create the component
      * @param list<string> $droppedKeys paths of the unknown keys dropped from the configuration
@@ -23,8 +31,9 @@ final class ComponentPlugin implements \OpenTelemetry\API\Configuration\Config\C
     public function __construct(
         private readonly array $properties,
         private readonly ComponentProvider $provider,
-        private readonly array $droppedKeys = [],
+        array $droppedKeys = [],
     ) {
+        $this->droppedKeys = $droppedKeys;
     }
 
     #[\Override]
