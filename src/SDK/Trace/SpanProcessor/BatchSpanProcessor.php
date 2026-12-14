@@ -177,6 +177,7 @@ class BatchSpanProcessor implements SpanProcessorInterface
         }
 
         if ($this->queueSize === $this->maxQueueSize) {
+            // @see https://github.com/open-telemetry/semantic-conventions/blob/v1.36.0/docs/otel/sdk-metrics.md#metric-otelsdkprocessorspanprocessed
             $this->spanProcessedCounter?->add(1, $this->processorAttributes + ['error.type' => 'queue_full']);
 
             return;
@@ -281,9 +282,11 @@ class BatchSpanProcessor implements SpanProcessorInterface
                         if ($rejected < $batchSize) {
                             $this->spanExportedCounter?->add($batchSize - $rejected, $this->exporterAttributes);
                         }
+                        // @see https://github.com/open-telemetry/semantic-conventions/blob/v1.36.0/docs/otel/sdk-metrics.md#metric-otelsdkexporterspanexported
                         $this->spanExportedCounter?->add($rejected, $this->exporterAttributes + ['error.type' => 'rejected']);
                     } else {
                         // '_OTHER' is the semconv catch-all for errors with no specific exception class or protocol code
+                        // @see https://github.com/open-telemetry/semantic-conventions/blob/v1.36.0/docs/registry/attributes/error.md
                         $errorAttrs = $result === false ? ['error.type' => '_OTHER'] : [];
                         $this->spanExportedCounter?->add($batchSize, $this->exporterAttributes + $errorAttrs);
                     }

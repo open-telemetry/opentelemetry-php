@@ -1,3 +1,8 @@
+### Added
+
+- `OpenTelemetry\SDK\Common\Export\PartialSuccessInterface`: an exporter can implement it to report how many items
+  the receiver rejected in a partial success, so the batch processors count only those as failed.
+
 ### Fixed
 
 - `BatchSpanProcessor` and `BatchLogRecordProcessor` internal metrics follow the semantic conventions. If you collect

@@ -29,6 +29,7 @@ use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\DoesNotPerformAssertions;
 use PHPUnit\Framework\MockObject\MockObject;
+use PHPUnit\Framework\MockObject\Stub;
 use Psr\Log\LogLevel;
 
 #[CoversClass(BatchLogRecordProcessor::class)]
@@ -627,6 +628,7 @@ class BatchLogRecordProcessorTest extends MockeryTestCase
 
     public function test_self_diagnostics_partial_success_rejects_at_most_the_batch(): void
     {
+        /** @var LogRecordExporterInterface&PartialSuccessInterface&Stub $exporter */
         $exporter = $this->createStubForIntersectionOfInterfaces([LogRecordExporterInterface::class, PartialSuccessInterface::class]);
         $exporter->method('export')->willReturn(new CompletedFuture(false));
         $exporter->method('getLastRejectedCount')->willReturn(5);

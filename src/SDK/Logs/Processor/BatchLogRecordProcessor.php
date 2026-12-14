@@ -155,6 +155,7 @@ class BatchLogRecordProcessor implements ExtendedLogRecordProcessorInterface
         }
 
         if ($this->queueSize === $this->maxQueueSize) {
+            // @see https://github.com/open-telemetry/semantic-conventions/blob/v1.36.0/docs/otel/sdk-metrics.md#metric-otelsdkprocessorlogprocessed
             $this->logProcessedCounter?->add(1, $this->processorAttributes + ['error.type' => 'queue_full']);
 
             return;
@@ -264,9 +265,11 @@ class BatchLogRecordProcessor implements ExtendedLogRecordProcessorInterface
                         if ($rejected < $batchSize) {
                             $this->logExportedCounter?->add($batchSize - $rejected, $this->exporterAttributes);
                         }
+                        // @see https://github.com/open-telemetry/semantic-conventions/blob/v1.36.0/docs/otel/sdk-metrics.md#metric-otelsdkexporterlogexported
                         $this->logExportedCounter?->add($rejected, $this->exporterAttributes + ['error.type' => 'rejected']);
                     } else {
                         // '_OTHER' is the semconv catch-all for errors with no specific exception class or protocol code
+                        // @see https://github.com/open-telemetry/semantic-conventions/blob/v1.36.0/docs/registry/attributes/error.md
                         $errorAttrs = $result === false ? ['error.type' => '_OTHER'] : [];
                         $this->logExportedCounter?->add($batchSize, $this->exporterAttributes + $errorAttrs);
                     }
