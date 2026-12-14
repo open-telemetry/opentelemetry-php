@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace OpenTelemetry\SDK\Trace\SpanExporter;
 
+use ErrorException;
 use JsonException;
 use OpenTelemetry\API\Behavior\Internal\ConfiguredLogger;
 use OpenTelemetry\SDK\Common\Export\Stream\StreamTransportFactory;
@@ -37,6 +38,9 @@ class ConsoleSpanExporter implements SpanExporterInterface
 
     private readonly TransportInterface $transport;
 
+    /**
+     * @throws ErrorException if no transport is given and php://stdout can't be opened
+     */
     public function __construct(
         ?TransportInterface $transport = null,
         ?SpanConverterInterface $converter = null,
