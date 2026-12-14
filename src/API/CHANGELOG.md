@@ -22,6 +22,15 @@ upgraders can check them in one place.
   from its own autoload file, not through the `Instrumentation` SPI, can read its configuration with
   `Globals::configProvider()->getInstrumentationConfig()`. Read it inside a hook, not from the autoload file: any
   `Globals` call made before the SDK autoloader has run leaves every global noop ([#2152]).
+- `EnvResolver::MAXIMUM_INTEGER`, the default upper limit of `int()` and `numeric()`, 2147483647 ([#2194]).
+
+### Fixed
+
+- With environment-based configuration, an instrumentation registered through the `Instrumentation` SPI, such as
+  `open-telemetry/opentelemetry-auto-psr18` 1.5.0, no longer traces the OTLP exporter's own requests. `Globals` now
+  disables hooks while it runs the initializers, so the span processors and the batch log record processor export with
+  hooks disabled. File-based configuration already did this. The simple log record processor still exports in the
+  caller's context ([#2186]).
 
 ## 1.13.0 - 2026-11-26
 
@@ -103,3 +112,5 @@ See the [GitHub releases](https://github.com/opentelemetry-php/api/releases).
 [#2129]: https://github.com/open-telemetry/opentelemetry-php/pull/2129
 [#2151]: https://github.com/open-telemetry/opentelemetry-php/pull/2151
 [#2152]: https://github.com/open-telemetry/opentelemetry-php/pull/2152
+[#2186]: https://github.com/open-telemetry/opentelemetry-php/issues/2186
+[#2194]: https://github.com/open-telemetry/opentelemetry-php/pull/2194

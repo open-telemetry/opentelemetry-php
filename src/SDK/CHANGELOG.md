@@ -31,12 +31,18 @@ upgraders can check them in one place.
 
 - `FixedSizeReservoir` keeps 1 exemplar per series by default instead of 4, as the spec recommends when there are no
   threads to size it by ([#2180]).
+- The SDK autoloader no longer disables hooks itself while it builds the SDK from `OTEL_CONFIG_FILE`. `Globals` now
+  does this for every initializer, so environment-based configuration is covered too. Instrumentation registered
+  through the `Instrumentation` SPI, such as `open-telemetry/opentelemetry-auto-psr18` 1.5.0, no longer traces the
+  exports of the span processors or the batch log record processor with either ([#2186]).
 
 ### Fixed
 
-- An integer `OTEL_*` value below 0 or above 2147483647, such as `OTEL_BSP_SCHEDULE_DELAY=-1`, and a queue or batch
-  size of 0 for the batch span and log record processors, log a warning and are ignored, so the default is used. They
-  were passed through, and the batch processors aborted SDK initialization ([#2163]).
+- A numeric `OTEL_*` value that is invalid or out of range logs a warning and is ignored, and the next source that sets
+  the variable is used, or the default if none does. Out of range means an integer below 0 or above 2147483647, such
+  as `OTEL_BSP_SCHEDULE_DELAY=-1`, or a queue or batch size of 0 for the batch span and log record processors. Those
+  were passed through, and the batch processors aborted SDK initialization. An invalid value such as `abc` fell back
+  to the default even when a later source set a valid one ([#2163], [#2190]).
 - `Logger::isEnabled()` returns false when the provider has no processors. It used to return true ([#2131]).
 - The console log exporter writes the event name of a record, as `event_name`. Every record has the key, and it is
   null when the record has no event name ([#2131]).
@@ -312,5 +318,7 @@ See the [GitHub releases](https://github.com/opentelemetry-php/sdk/releases).
 [#2160]: https://github.com/open-telemetry/opentelemetry-php/pull/2160
 [#2163]: https://github.com/open-telemetry/opentelemetry-php/pull/2163
 [#2171]: https://github.com/open-telemetry/opentelemetry-php/pull/2171
+[#2186]: https://github.com/open-telemetry/opentelemetry-php/issues/2186
 [#2180]: https://github.com/open-telemetry/opentelemetry-php/pull/2180
+[#2190]: https://github.com/open-telemetry/opentelemetry-php/pull/2190
 [GHSA-fc6f-cp96-6g5w]: https://github.com/open-telemetry/opentelemetry-php/security/advisories/GHSA-fc6f-cp96-6g5w

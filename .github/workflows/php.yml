@@ -59,7 +59,7 @@ jobs:
 
     - name: Setup cache environment
       id: extcache
-      uses: shivammathur/cache-extensions@22e24453af1bf3851994136f122ce065ab828a74 # 1.15.2
+      uses: shivammathur/cache-extensions@566a4203069e7a8ec65272359982486cf59ce81c # 1.15.13
       with:
         php-version: ${{ matrix.php-version }}
         extensions: ${{ env.extensions }}

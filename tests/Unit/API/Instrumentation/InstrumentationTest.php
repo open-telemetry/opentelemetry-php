@@ -9,6 +9,7 @@ use OpenTelemetry\API\Behavior\Internal\LogWriter\LogWriterInterface;
 use OpenTelemetry\API\Configuration\ConfigProviderInterface;
 use OpenTelemetry\API\Configuration\Noop\NoopConfigProvider;
 use OpenTelemetry\API\Globals;
+use OpenTelemetry\API\Instrumentation\AutoInstrumentation\HookManager;
 use OpenTelemetry\API\Instrumentation\CachedInstrumentation;
 use OpenTelemetry\API\Instrumentation\Configurator;
 use OpenTelemetry\API\Instrumentation\ContextKeys;
@@ -26,6 +27,7 @@ use OpenTelemetry\API\Trace\NoopTracer;
 use OpenTelemetry\API\Trace\NoopTracerProvider;
 use OpenTelemetry\API\Trace\TracerInterface;
 use OpenTelemetry\API\Trace\TracerProviderInterface;
+use OpenTelemetry\Context\Context;
 use OpenTelemetry\Context\Propagation\NoopResponsePropagator;
 use OpenTelemetry\Context\Propagation\NoopTextMapPropagator;
 use OpenTelemetry\Context\Propagation\ResponsePropagatorInterface;
@@ -172,6 +174,28 @@ final class InstrumentationTest extends TestCase
             $this->anything(),
         );
         Globals::propagator();
+    }
+
+    public function test_initializers_run_with_hooks_disabled(): void
+    {
+        $context = null;
+        Globals::registerInitializer(function (Configurator $configurator) use (&$context): Configurator {
+            $context = Context::getCurrent();
+
+            return $configurator;
+        });
+        Globals::propagator();
+
+        $this->assertNotNull($context);
+        $this->assertTrue(HookManager::disabled($context));
+    }
+
+    public function test_hooks_are_enabled_after_initializers_run(): void
+    {
+        Globals::registerInitializer(fn (Configurator $configurator) => $configurator);
+        Globals::propagator();
+
+        $this->assertFalse(HookManager::disabled());
     }
 
     /**

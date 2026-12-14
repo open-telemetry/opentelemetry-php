@@ -14,7 +14,6 @@ use OpenTelemetry\API\Globals;
 use OpenTelemetry\API\Instrumentation\AutoInstrumentation\ConfigurationRegistry;
 use OpenTelemetry\API\Instrumentation\AutoInstrumentation\Context as InstrumentationContext;
 use OpenTelemetry\API\Instrumentation\AutoInstrumentation\GeneralInstrumentationConfiguration;
-use OpenTelemetry\API\Instrumentation\AutoInstrumentation\HookManager;
 use OpenTelemetry\API\Instrumentation\AutoInstrumentation\HookManagerInterface;
 use OpenTelemetry\API\Instrumentation\AutoInstrumentation\Instrumentation;
 use OpenTelemetry\API\Instrumentation\AutoInstrumentation\InstrumentationConfiguration;
@@ -141,24 +140,17 @@ class SdkAutoloader
     }
 
     /**
-     * @phan-suppress PhanPossiblyUndeclaredVariable,PhanDeprecatedFunction
+     * @phan-suppress PhanDeprecatedFunction
      */
     private static function fileBasedInitializer(Configurator $configurator, SdkConfiguration $config, ConfigProperties $configuration): Configurator
     {
-        //disable hook manager during SDK to avoid autoinstrumenting SDK exporters.
-        $scope = HookManager::disable(Context::getCurrent())->activate();
-
-        try {
-            // Replaces the provider create() sets, which would process the instrumentation node
-            // again, and log again if it is invalid.
-            $sdk = $config
-                ->create()
-                ->setConfigProvider(new ConfigProvider($configuration))
-                ->setAutoShutdown(true)
-                ->build();
-        } finally {
-            $scope->detach();
-        }
+        // Replaces the provider create() sets, which would process the instrumentation node
+        // again, and log again if it is invalid.
+        $sdk = $config
+            ->create()
+            ->setConfigProvider(new ConfigProvider($configuration))
+            ->setAutoShutdown(true)
+            ->build();
 
         return $configurator
             ->withTracerProvider($sdk->getTracerProvider())

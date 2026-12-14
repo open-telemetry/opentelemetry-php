@@ -16,15 +16,13 @@ use UnexpectedValueException;
 
 /**
  * Configuration can come from one or more of the following sources (from highest to lowest priority):
- * - values defined in php.ini
  * - environment variable ($_SERVER)
+ * - values defined in php.ini
  * - configuration file (todo)
  */
 class Configuration
 {
     use LogsMessagesTrait;
-
-    public const MAXIMUM_INTEGER = 2147483647;
 
     private const MINIMUM_VALUES = [
         Variables::OTEL_BSP_MAX_QUEUE_SIZE => 1,
@@ -196,30 +194,29 @@ class Configuration
     public static function resolveNumeric(string $key, string $type, int|float|null $minimum, int|float|null $maximum): int|float|null
     {
         $key = self::validateVariableType($key, $type);
-        if (!self::has($key)) {
-            return null;
+        $warnings = [];
+        foreach (CompositeResolver::instance()->values($key) as $value) {
+            $number = filter_var($value, $type === VariableTypes::INTEGER ? FILTER_VALIDATE_INT : FILTER_VALIDATE_FLOAT);
+            if ($number === false) {
+                $warning = sprintf(
+                    'Invalid %s value "%s" for %s, ignoring it',
+                    $type,
+                    is_string($value) ? $value : get_debug_type($value),
+                    $key,
+                );
+            } elseif (($minimum !== null && $number < $minimum) || ($maximum !== null && $number > $maximum)) {
+                $warning = sprintf('Out of range value "%s" for %s, ignoring it', $number, $key);
+            } else {
+                return $number;
+            }
+
+            if (!in_array($warning, $warnings, true)) {
+                self::logWarning($warning);
+                $warnings[] = $warning;
+            }
         }
 
-        $value = CompositeResolver::instance()->resolve($key);
-        $number = filter_var($value, $type === VariableTypes::INTEGER ? FILTER_VALIDATE_INT : FILTER_VALIDATE_FLOAT);
-        if ($number === false) {
-            self::logWarning(sprintf(
-                'Invalid %s value "%s" for %s, ignoring it',
-                $type,
-                is_string($value) ? $value : get_debug_type($value),
-                $key,
-            ));
-
-            return null;
-        }
-
-        if (($minimum !== null && $number < $minimum) || ($maximum !== null && $number > $maximum)) {
-            self::logWarning(sprintf('Out of range value "%s" for %s, ignoring it', $number, $key));
-
-            return null;
-        }
-
-        return $number;
+        return null;
     }
 
     /**
@@ -231,7 +228,7 @@ class Configuration
 
         return [
             self::MINIMUM_VALUES[$key] ?? ($isInteger ? 0 : null),
-            $isInteger ? self::MAXIMUM_INTEGER : null,
+            $isInteger ? EnvResolver::MAXIMUM_INTEGER : null,
         ];
     }
 
