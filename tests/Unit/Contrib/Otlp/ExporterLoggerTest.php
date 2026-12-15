@@ -95,6 +95,24 @@ final class ExporterLoggerTest extends TestCase
         $this->assertFalse($this->export($class, new ErrorFuture(new RuntimeException('send failed')), null));
     }
 
+    /**
+     * @param class-string<SpanExporter|LogsExporter> $class
+     */
+    #[DataProvider('partialSuccessExporterProvider')]
+    public function test_rejected_count_is_kept_until_next_export(string $class, string $rejected): void
+    {
+        $transport = $this->createStub(TransportInterface::class);
+        $transport->method('contentType')->willReturn(ContentTypes::PROTOBUF);
+        $transport->method('send')->willReturn(new CompletedFuture($rejected), new CompletedFuture(null));
+        $exporter = new $class($transport, new NullLogger());
+
+        $exporter->export([])->await();
+        $this->assertSame(1, $exporter->getLastRejectedCount());
+
+        $exporter->export([])->await();
+        $this->assertSame(0, $exporter->getLastRejectedCount());
+    }
+
     public function test_logs_exporter_subclass_can_declare_its_own_logging(): void
     {
         $exporter = new class(new StreamTransport(fopen('php://memory', 'a+b'), ContentTypes::PROTOBUF)) extends LogsExporter {
@@ -126,6 +144,14 @@ final class ExporterLoggerTest extends TestCase
             (new ExportLogsServiceResponse())->setPartialSuccess((new ExportLogsPartialSuccess())->setRejectedLogRecords(1))->serializeToString(),
             (new ExportLogsServiceResponse())->setPartialSuccess((new ExportLogsPartialSuccess())->setErrorMessage('slow down'))->serializeToString(),
         ];
+    }
+
+    public static function partialSuccessExporterProvider(): iterable
+    {
+        $exporters = iterator_to_array(self::exporterProvider());
+        unset($exporters['metric']);
+
+        return $exporters;
     }
 
     private function expectLog(string $level, string $message, string $class): LoggerInterface&MockObject

@@ -6,6 +6,7 @@ namespace OpenTelemetry\Contrib\Otlp;
 
 use OpenTelemetry\API\Behavior\Internal\ConfiguredLogger;
 use Opentelemetry\Proto\Collector\Logs\V1\ExportLogsServiceResponse;
+use OpenTelemetry\SDK\Common\Export\PartialSuccessInterface;
 use OpenTelemetry\SDK\Common\Export\TransportInterface;
 use OpenTelemetry\SDK\Common\Future\CancellationInterface;
 use OpenTelemetry\SDK\Common\Future\FutureInterface;
@@ -16,7 +17,7 @@ use Psr\Log\LoggerInterface;
 use RuntimeException;
 use Throwable;
 
-class LogsExporter implements LogRecordExporterInterface
+class LogsExporter implements LogRecordExporterInterface, PartialSuccessInterface
 {
     use LogsToLoggerTrait {
         logDebug as private;
@@ -26,6 +27,7 @@ class LogsExporter implements LogRecordExporterInterface
         logError as private;
     }
     private ProtobufSerializer $serializer;
+    private int $lastRejectedCount = 0;
 
     /**
      * @param TransportInterface<ContentTypes::*> $transport
@@ -46,6 +48,8 @@ class LogsExporter implements LogRecordExporterInterface
     #[\Override]
     public function export(iterable $batch, ?CancellationInterface $cancellation = null): FutureInterface
     {
+        $this->lastRejectedCount = 0;
+
         return $this->transport
             ->send($this->serializer->serialize((new LogsConverter($this->serializer))->convert($batch)), $cancellation)
             ->map(function (?string $payload): bool {
@@ -62,6 +66,7 @@ class LogsExporter implements LogRecordExporterInterface
                         'rejected_logs' => $partialSuccess->getRejectedLogRecords(),
                         'error_message' => $partialSuccess->getErrorMessage(),
                     ]);
+                    $this->lastRejectedCount = (int) $partialSuccess->getRejectedLogRecords();
 
                     return false;
                 }
@@ -76,6 +81,12 @@ class LogsExporter implements LogRecordExporterInterface
 
                 return false;
             });
+    }
+
+    #[\Override]
+    public function getLastRejectedCount(): int
+    {
+        return $this->lastRejectedCount;
     }
 
     #[\Override]

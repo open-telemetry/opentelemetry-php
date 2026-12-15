@@ -16,6 +16,7 @@ use OpenTelemetry\API\Common\Time\ClockInterface;
 use OpenTelemetry\API\Common\Time\TestClock;
 use OpenTelemetry\API\Trace as API;
 use OpenTelemetry\Context\Context;
+use OpenTelemetry\SDK\Common\Export\PartialSuccessInterface;
 use OpenTelemetry\SDK\Common\Future\CompletedFuture;
 use OpenTelemetry\SDK\Metrics\Data\Sum;
 use OpenTelemetry\SDK\Metrics\MetricExporter\InMemoryExporter;
@@ -31,6 +32,7 @@ use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\DoesNotPerformAssertions;
 use PHPUnit\Framework\MockObject\MockObject;
+use PHPUnit\Framework\MockObject\Stub;
 use Psr\Log\LogLevel;
 
 #[CoversClass(BatchSpanProcessor::class)]
@@ -631,11 +633,123 @@ class BatchSpanProcessorTest extends MockeryTestCase
         $processedDps = $processedData->dataPoints;
         assert(is_array($processedDps));
 
-        $droppedDps = array_filter($processedDps, fn ($dp) => $dp->attributes->get('error.type') === '_OTHER');
+        $droppedDps = array_filter($processedDps, fn ($dp) => $dp->attributes->get('error.type') === 'queue_full');
         $this->assertCount(1, $droppedDps);
         $droppedDp = reset($droppedDps);
         assert($droppedDp !== false);
         $this->assertSame(1, $droppedDp->value);
+    }
+
+    public function test_self_diagnostics_failed_export_sets_error_type_on_exported_only(): void
+    {
+        $exporter = $this->createMock(SpanExporterInterface::class);
+        $exporter->method('export')->willReturn(new CompletedFuture(false));
+
+        $this->assertSelfDiagnosticsForFailedExport($exporter, '_OTHER');
+    }
+
+    public function test_self_diagnostics_throwing_export_sets_error_type_on_exported_only(): void
+    {
+        $exporter = $this->createMock(SpanExporterInterface::class);
+        $exporter->method('export')->willThrowException(new LogicException());
+
+        $this->logWriter->expects($this->once())->method('write')->with(LogLevel::ERROR);
+
+        $this->assertSelfDiagnosticsForFailedExport($exporter, LogicException::class);
+    }
+
+    public function test_self_diagnostics_partial_success_rejects_at_most_the_batch(): void
+    {
+        /** @var SpanExporterInterface&PartialSuccessInterface&Stub $exporter */
+        $exporter = $this->createStubForIntersectionOfInterfaces([SpanExporterInterface::class, PartialSuccessInterface::class]);
+        $exporter->method('export')->willReturn(new CompletedFuture(false));
+        $exporter->method('getLastRejectedCount')->willReturn(5);
+
+        $this->assertSelfDiagnosticsForFailedExport($exporter, 'rejected');
+    }
+
+    public function test_self_diagnostics_processed_is_counted_when_export_is_called(): void
+    {
+        $clock = new TestClock();
+        $metrics = new InMemoryExporter();
+        $reader = new ExportingReader($metrics);
+        $meterProvider = MeterProviderFactory::create($clock, $reader);
+
+        $processedAtExport = null;
+        $exporter = $this->createMock(SpanExporterInterface::class);
+        $exporter->method('export')->willReturnCallback(function () use ($reader, $metrics, &$processedAtExport) {
+            $reader->collect();
+            $processedData = array_column($metrics->collect(), null, 'name')['otel.sdk.processor.span.processed']->data;
+            assert($processedData instanceof Sum);
+            $processedDps = $processedData->dataPoints;
+            $processedAtExport = reset($processedDps)->value;
+
+            return new CompletedFuture(true);
+        });
+
+        $processor = new BatchSpanProcessor(
+            $exporter,
+            $this->testClock,
+            4,
+            5000,
+            30000,
+            2,
+            false,
+            $meterProvider,
+        );
+
+        $span = $this->createSampledSpanMock();
+        $processor->onEnd($span);
+        $processor->onEnd($span);
+        $processor->forceFlush();
+
+        $this->assertSame(2, $processedAtExport);
+    }
+
+    private function assertSelfDiagnosticsForFailedExport(SpanExporterInterface $exporter, string $errorType): void
+    {
+        $clock = new TestClock();
+        $metrics = new InMemoryExporter();
+        $reader = new ExportingReader($metrics);
+        $meterProvider = MeterProviderFactory::create($clock, $reader);
+
+        $processor = new BatchSpanProcessor(
+            $exporter,
+            $this->testClock,
+            4,
+            5000,
+            30000,
+            2,
+            false,
+            $meterProvider,
+        );
+
+        $span = $this->createSampledSpanMock();
+        $processor->onEnd($span);
+        $processor->onEnd($span);
+        $processor->forceFlush();
+
+        $reader->collect();
+
+        $byName = array_column($metrics->collect(), null, 'name');
+        $processedData = $byName['otel.sdk.processor.span.processed']->data;
+        $exportedData = $byName['otel.sdk.exporter.span.exported']->data;
+        assert($processedData instanceof Sum);
+        assert($exportedData instanceof Sum);
+        $processedDps = $processedData->dataPoints;
+        $exportedDps = $exportedData->dataPoints;
+        assert(is_array($processedDps));
+        assert(is_array($exportedDps));
+
+        $this->assertCount(1, $processedDps);
+        $processedDp = reset($processedDps);
+        $this->assertNull($processedDp->attributes->get('error.type'));
+        $this->assertSame(2, $processedDp->value);
+
+        $this->assertCount(1, $exportedDps);
+        $exportedDp = reset($exportedDps);
+        $this->assertSame($errorType, $exportedDp->attributes->get('error.type'));
+        $this->assertSame(2, $exportedDp->value);
     }
 
     private function createSampledSpanMock()
