@@ -84,6 +84,13 @@ final class SpanProcessorBatch implements ComponentProvider
 }
 ```
 
+### Unknown properties
+
+A property the node doesn't declare fails the parse, so a misspelt property is caught. In a file
+whose `file_format` is a newer minor than the SDK implements, it is dropped with a warning instead,
+as that minor may have added it. See
+[Unknown properties in a newer minor](../README.md#unknown-properties-in-a-newer-minor).
+
 ## Register a component provider
 
 Providers are found with [`tbachert/spi`](https://github.com/Nevay/spi). List them in the package's

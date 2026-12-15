@@ -29,9 +29,13 @@ Every copied file must parse. What to expect:
 - `Unrecognized option "…"` — a new key or component. Add a `ComponentProvider`; a no-op is
   enough for a component the SDK does not implement, and
   `tests/Integration/Config/ComponentProvider/` has examples. Do not drop the file.
+- `uses unknown provider "…"` — a new component. Same fix.
 - `file_format "1.x" is newer than …` (a warning, not a failure) — a minor bump. The files still
   parse, but anything the new minor introduces is ignored until implemented. Bump
   `FILE_FORMAT_MINOR` in `src/Config/SDK/ComponentProvider/OpenTelemetrySdk.php` once it is.
+- `Ignored unrecognized options "…"` in that warning — a new key in a newer-minor file. The SDK
+  drops it rather than failing, but `test_open_telemetry_configuration` fails on the warning. Declare
+  the key in its provider.
 - `unsupported version …` — only a major bump, which this SDK does not accept. It needs
   `FILE_FORMAT_MAJOR` raised alongside the package's own major version, and affects downstream
   config files and contrib. See `src/Config/SDK/README.md`.

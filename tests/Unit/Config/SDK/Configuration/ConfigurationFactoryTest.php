@@ -625,6 +625,26 @@ final class ConfigurationFactoryTest extends TestCase
         $this->assertNotSame('<?php return ', file_get_contents($cacheFile), 'cache was rewritten');
     }
 
+    /**
+     * Without debug, a cache is not checked for freshness, so one written by an older release is
+     * loaded as-is.
+     */
+    public function test_cache_without_dropped_keys_is_usable(): void
+    {
+        $file = $this->cacheDir . '/kitchen-sink.yaml';
+        $cacheFile = $this->cacheDir . '/kitchen-sink.cache';
+        self::factory()->parseFile($file, $cacheFile);
+        $cache = preg_replace("/(\n\s*)'droppedKeys' => \[.*?\\1\],/s", '', file_get_contents($cacheFile));
+        $this->assertStringNotContainsString('droppedKeys', $cache);
+        file_put_contents($cacheFile, $cache);
+
+        $plugin = self::factory()->parseFile($file, $cacheFile, debug: false);
+        $this->assertSame($cache, file_get_contents($cacheFile), 'cache was used');
+
+        $this->expectException(BadMethodCallException::class);
+        $plugin->create(new Context());
+    }
+
     public function test_process_accepts_any_resource_collection(): void
     {
         $resources = new class() implements ResourceCollection {

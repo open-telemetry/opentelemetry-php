@@ -26,6 +26,7 @@ use OpenTelemetry\Config\SDK\Configuration\Internal\NodeDefinition\StringNodeDef
 use OpenTelemetry\Config\SDK\Configuration\Internal\NodeDefinition\VariableNodeDefinition;
 use OpenTelemetry\Config\SDK\Configuration\Internal\NormalizationsAware;
 use OpenTelemetry\Config\SDK\Configuration\Internal\TrackingEnvReader;
+use OpenTelemetry\Config\SDK\Configuration\Internal\UnknownKeys;
 use function serialize;
 use function sprintf;
 use Symfony\Component\Config\Definition\Builder\NodeBuilder;
@@ -159,7 +160,8 @@ final class ConfigurationFactory
         $builder->setNodeClass('string', StringNodeDefinition::class);
         $builder->setNodeClass('enum', EnumNodeDefinition::class);
 
-        $registry = new ComponentProviderRegistry($normalizations, $builder);
+        $unknownKeys = new UnknownKeys();
+        $registry = new ComponentProviderRegistry($normalizations, $builder, $unknownKeys);
 
         foreach ($this->componentProviders as $provider) {
             $registry->register($provider);
@@ -169,6 +171,7 @@ final class ConfigurationFactory
         if ($node instanceof NormalizationsAware) {
             $node->setNormalizations($normalizations);
         }
+        $unknownKeys->attachTo($node);
 
         return new CompiledConfigurationFactory(
             $this->rootComponent,
@@ -177,6 +180,7 @@ final class ConfigurationFactory
                 $registry,
                 $envReader,
             ],
+            $unknownKeys,
         );
     }
 }

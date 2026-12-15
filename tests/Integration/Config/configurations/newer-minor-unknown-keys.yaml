@@ -1,0 +1,28 @@
+file_format: "1.2"
+attribute_limits:
+  attribute_value_depth_limit: 5
+tracer_provider:
+  id_generator:
+    random:
+  limits:
+    attribute_value_depth_limit: 5
+  processors:
+    - batch:
+        exporter:
+          otlp_http:
+            max_request_size: 1048576
+            max_response_size: 1048576
+meter_provider:
+  view_matching_mode/development: independent
+  readers:
+    - periodic:
+        max_export_batch_size/development: 512
+        exporter:
+          memory/development:
+logger_provider:
+  limits:
+    attribute_value_depth_limit: 5
+  processors:
+    - simple:
+        exporter:
+          memory/development:
