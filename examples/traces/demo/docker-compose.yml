@@ -10,7 +10,7 @@ x-otel-common:
 version: '3.7'
 services:
   service-one:
-    image: ghcr.io/open-telemetry/opentelemetry-php/opentelemetry-php-base:8.2@sha256:588b9159b1e35c6a5ca3cd01bd381399015b8dfdd8161e0830a72388ad3b1d7b
+    image: ghcr.io/open-telemetry/opentelemetry-php/opentelemetry-php-base:8.2@sha256:f7449798cc19cff6680e53f49132063fc50b4d0e45eeed83db9e70c38d5248e7
     command: [ 'php', '-S', '0.0.0.0:8000' ]
     volumes:
       - './src:/usr/src/myapp'
@@ -22,7 +22,7 @@ services:
       OTEL_RESOURCE_ATTRIBUTES: 'service.version=0.1'
 
   service-two:
-    image: ghcr.io/open-telemetry/opentelemetry-php/opentelemetry-php-base:8.2@sha256:588b9159b1e35c6a5ca3cd01bd381399015b8dfdd8161e0830a72388ad3b1d7b
+    image: ghcr.io/open-telemetry/opentelemetry-php/opentelemetry-php-base:8.2@sha256:f7449798cc19cff6680e53f49132063fc50b4d0e45eeed83db9e70c38d5248e7
     command: [ 'php', '-S', '0.0.0.0:8000' ]
     volumes:
       - './src:/usr/src/myapp'
@@ -32,7 +32,7 @@ services:
       OTEL_RESOURCE_ATTRIBUTES: 'service.version=0.2'
 
   service-three:
-    image: ghcr.io/open-telemetry/opentelemetry-php/opentelemetry-php-base:8.2@sha256:588b9159b1e35c6a5ca3cd01bd381399015b8dfdd8161e0830a72388ad3b1d7b
+    image: ghcr.io/open-telemetry/opentelemetry-php/opentelemetry-php-base:8.2@sha256:f7449798cc19cff6680e53f49132063fc50b4d0e45eeed83db9e70c38d5248e7
     command: [ 'php', '-S', '0.0.0.0:8000' ]
     volumes:
       - './src:/usr/src/myapp'
