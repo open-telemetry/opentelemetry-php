@@ -7,6 +7,7 @@ namespace OpenTelemetry\Tests\Unit\SDK\Trace;
 use Exception;
 use Http\Discovery\Psr18ClientDiscovery;
 use Http\Discovery\Strategy\MockClientStrategy;
+use OpenTelemetry\API\Behavior\Internal\Logging;
 use OpenTelemetry\Contrib;
 use OpenTelemetry\SDK\Trace\ExporterFactory;
 use OpenTelemetry\SDK\Trace\SpanExporter\ConsoleSpanExporter;
@@ -106,6 +107,19 @@ class ExporterFactoryTest extends TestCase
         ];
     }
 
+    /**
+     * @see https://github.com/open-telemetry/opentelemetry-specification/blob/v1.62.0/specification/configuration/sdk-environment-variables.md#enum
+     */
+    #[Group('trace-compliance')]
+    public function test_otlp_unknown_protocol_uses_default(): void
+    {
+        Logging::disable();
+        $this->setEnvironmentVariable('OTEL_TRACES_EXPORTER', 'otlp');
+        $this->setEnvironmentVariable('OTEL_EXPORTER_OTLP_PROTOCOL', 'foo');
+        $factory = new ExporterFactory();
+        $this->assertInstanceOf(Contrib\Otlp\SpanExporter::class, $factory->create());
+    }
+
     #[DataProvider('invalidEnvProvider')]
     #[Group('trace-compliance')]
     public function test_throws_exception_for_invalid_or_unsupported_exporter_configs(string $exporter, array $env = []): void
@@ -122,10 +136,6 @@ class ExporterFactoryTest extends TestCase
     public static function invalidEnvProvider(): array
     {
         return [
-            'otlp+invalid protocol' => [
-                'otlp',
-                ['OTEL_EXPORTER_OTLP_PROTOCOL' => 'foo'],
-            ],
             'unknown exporter' => ['foo'],
             'multiple exporters' => ['console,zipkin'],
         ];

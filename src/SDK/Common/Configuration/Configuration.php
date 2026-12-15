@@ -117,12 +117,45 @@ class Configuration
      */
     public static function getEnum(string $key, ?string $default = null): string
     {
-        return strtolower((string) self::validateVariableValue(
-            CompositeResolver::instance()->resolve(
-                self::validateVariableType($key, VariableTypes::ENUM),
-                $default
-            )
-        ));
+        $key = self::validateVariableType($key, VariableTypes::ENUM);
+        $knownValues = self::getKnownValues($key);
+        if ($knownValues === null) {
+            return strtolower((string) self::validateVariableValue(CompositeResolver::instance()->resolve($key, $default)));
+        }
+
+        $seen = [];
+        $rejected = null;
+        foreach (CompositeResolver::instance()->values($key) as $value) {
+            $value = strtolower((string) $value);
+            // several resolvers can read the same source
+            if (isset($seen[$value])) {
+                continue;
+            }
+            $seen[$value] = true;
+            // a rejected value is only reported as ignored once there is a next value to try
+            if ($rejected !== null) {
+                self::logWarning(sprintf('Unknown value "%s" for %s, ignoring it', $rejected, $key));
+            }
+            if (self::isKnownEnum($key, $value, $knownValues)) {
+                return $value;
+            }
+            $rejected = $value;
+        }
+
+        $fallback = strtolower((string) self::validateVariableValue($default ?? self::getDefault($key)));
+        if ($rejected !== null) {
+            self::logWarning(sprintf('Unknown value "%s" for %s, using default "%s"', $rejected, $key, $fallback));
+        }
+
+        return $fallback;
+    }
+
+    private static function isKnownEnum(string $key, string $value, array $knownValues): bool
+    {
+        // the OTLP transports also accept a comma-separated list of compressions
+        $values = str_ends_with($key, '_COMPRESSION') ? array_map(trim(...), explode(',', $value)) : [$value];
+
+        return array_diff($values, $knownValues) === [];
     }
 
     public static function getFloat(string $key, ?float $default = null): float
