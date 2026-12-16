@@ -486,6 +486,7 @@ final class OpenTelemetrySdk implements ComponentProvider, DropsUnknownKeys
                 resource: $resource,
                 configurator: $configurator,
                 meterProvider: $selfObservabilityMeterProvider,
+                logger: $context->logger,
             );
             $eventLoggerProvider = new EventLoggerProvider($loggerProvider);
 
