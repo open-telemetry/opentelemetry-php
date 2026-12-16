@@ -13,6 +13,43 @@ namespace OpenTelemetry\SemConv\Attributes;
 interface ServiceAttributes
 {
     /**
+     * The operational criticality of the service.
+     *
+     * Application developers are encouraged to set `service.criticality` to express the operational importance of their services. Telemetry consumers MAY use this attribute to optimize telemetry collection or improve user experience.
+     *
+     * @stable
+     */
+    public const SERVICE_CRITICALITY = 'service.criticality';
+
+    /**
+     * Service is business-critical; downtime directly impacts revenue, user experience, or core functionality.
+     *
+     * @stable
+     */
+    public const SERVICE_CRITICALITY_VALUE_CRITICAL = 'critical';
+
+    /**
+     * Service is important but has degradation tolerance or fallback mechanisms.
+     *
+     * @stable
+     */
+    public const SERVICE_CRITICALITY_VALUE_HIGH = 'high';
+
+    /**
+     * Service provides supplementary functionality; degradation has limited user impact.
+     *
+     * @stable
+     */
+    public const SERVICE_CRITICALITY_VALUE_MEDIUM = 'medium';
+
+    /**
+     * Service is non-essential to core operations; used for background tasks or internal tools.
+     *
+     * @stable
+     */
+    public const SERVICE_CRITICALITY_VALUE_LOW = 'low';
+
+    /**
      * The string ID of the service instance.
      *
      * MUST be unique for each instance of the same `service.namespace,service.name` pair (in other words

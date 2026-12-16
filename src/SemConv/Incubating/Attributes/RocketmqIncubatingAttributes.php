@@ -68,7 +68,7 @@ interface RocketmqIncubatingAttributes
     public const ROCKETMQ_MESSAGE_TAG = 'rocketmq.message.tag';
 
     /**
-     * Type of message.
+     * The [message type](https://github.com/apache/rocketmq-apis/blob/da7c0b23cc43df7947ba9a308c51dd6e73e057fb/apache/rocketmq/v2/definition.proto#L135-L155) as classified by RocketMQ.
      *
      * @experimental
      */
@@ -97,6 +97,18 @@ interface RocketmqIncubatingAttributes
      * @experimental
      */
     public const ROCKETMQ_MESSAGE_TYPE_VALUE_TRANSACTION = 'transaction';
+
+    /**
+     * Lite message
+     * @experimental
+     */
+    public const ROCKETMQ_MESSAGE_TYPE_VALUE_LITE = 'lite';
+
+    /**
+     * Priority message
+     * @experimental
+     */
+    public const ROCKETMQ_MESSAGE_TYPE_VALUE_PRIORITY = 'priority';
 
     /**
      * Namespace of RocketMQ resources, resources in different namespaces are individual.
