@@ -16,12 +16,14 @@ use OpenTelemetry\API\Configuration\Context;
 use OpenTelemetry\API\Instrumentation\AutoInstrumentation\InstrumentationConfiguration;
 use OpenTelemetry\API\Instrumentation\Configuration\General\HttpConfig;
 use OpenTelemetry\API\Instrumentation\Configuration\General\SanitizationConfig;
+use OpenTelemetry\API\Logs\LogRecord;
 use OpenTelemetry\API\Logs\NoopEventLoggerProvider;
 use OpenTelemetry\API\Metrics\Noop\NoopCounter;
 use OpenTelemetry\API\Metrics\ObservableCounterInterface;
 use OpenTelemetry\API\Trace\Propagation\Config\TextMapPropagatorTraceContext;
 use OpenTelemetry\API\Trace\Propagation\TraceContextPropagator;
 use OpenTelemetry\Config\SDK\ComponentProvider\InstrumentationConfigurationRegistry;
+use OpenTelemetry\Config\SDK\ComponentProvider\Logs\LogRecordProcessorBatch;
 use OpenTelemetry\Config\SDK\ComponentProvider\Metrics\MetricExporterConsole;
 use OpenTelemetry\Config\SDK\ComponentProvider\Metrics\MetricReaderPeriodic;
 use OpenTelemetry\Config\SDK\ComponentProvider\OpenTelemetrySdk;
@@ -81,6 +83,7 @@ use OpenTelemetry\SDK\Trace\SpanSuppression\NoopSuppressionStrategy\NoopSuppress
 use OpenTelemetry\SDK\Trace\SpanSuppression\SemanticConventionSuppressionStrategy\SemanticConventionSuppressionStrategy;
 use OpenTelemetry\SDK\Trace\TracerProvider;
 use OpenTelemetry\Tests\Integration\Config\ComponentProvider\Detector\ServiceName;
+use OpenTelemetry\Tests\Integration\Config\ComponentProvider\Logs\LogRecordExporterFailing;
 use OpenTelemetry\Tests\Integration\Config\ComponentProvider\Trace\SpanExporterFailing;
 use OpenTelemetry\Tests\TestState;
 use org\bovigo\vfs\vfsStream;
@@ -707,6 +710,45 @@ final class ConfigurationTest extends TestCase
     {
         yield 'simple' => ['simple'];
         yield 'batch' => ['batch'];
+    }
+
+    public function test_logger_provider_honours_log_level(): void
+    {
+        $this->setEnvironmentVariable('OTEL_LOGRECORD_ATTRIBUTE_COUNT_LIMIT', 1);
+        $messages = [];
+        $logWriter = $this->createMock(LogWriterInterface::class);
+        $logWriter->expects($this->exactly(2))->method('write')->willReturnCallback(
+            static function (mixed $level, string $message) use (&$messages): void {
+                $messages[] = [$level, $message];
+            },
+        );
+
+        try {
+            $factory = new ConfigurationFactory([new LogRecordProcessorBatch(), new LogRecordExporterFailing()], new OpenTelemetrySdk(), new EnvSourceReader([]));
+            $sdk = $factory->process([Yaml::parse(<<<'YAML'
+                file_format: "1.0"
+                log_level: warn
+                logger_provider:
+                  processors:
+                  - batch:
+                      exporter:
+                        failing:
+                YAML)])->create(new Context())->build();
+
+            Logging::setLogWriter($logWriter);
+            Logging::setLogLevel(LogLevel::EMERGENCY);
+            $loggerProvider = $sdk->getLoggerProvider();
+            $this->assertInstanceOf(LoggerProvider::class, $loggerProvider);
+            $loggerProvider->getLogger('test')->emit((new LogRecord('body'))->setAttributes(['a' => 1, 'b' => 2]));
+            $loggerProvider->forceFlush();
+        } finally {
+            Logging::reset();
+        }
+
+        $this->assertEqualsCanonicalizing([
+            [LogLevel::WARNING, 'Dropped log attributes'],
+            [LogLevel::ERROR, 'Unhandled export error'],
+        ], $messages);
     }
 
     /**
