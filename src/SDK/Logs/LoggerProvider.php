@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace OpenTelemetry\SDK\Logs;
 
+use OpenTelemetry\API\Behavior\Internal\ConfiguredLogger;
 use OpenTelemetry\API\Logs\LoggerInterface;
 use OpenTelemetry\API\Logs\NoopLogger;
 use OpenTelemetry\API\Metrics\MeterProviderInterface;
@@ -12,6 +13,7 @@ use OpenTelemetry\SDK\Common\Instrumentation\InstrumentationScopeFactoryInterfac
 use OpenTelemetry\SDK\Common\InstrumentationScope\Configurator;
 use OpenTelemetry\SDK\Resource\ResourceInfo;
 use OpenTelemetry\SDK\Resource\ResourceInfoFactory;
+use Psr\Log\LoggerInterface as PsrLoggerInterface;
 use WeakMap;
 
 class LoggerProvider implements LoggerProviderInterface
@@ -28,12 +30,14 @@ class LoggerProvider implements LoggerProviderInterface
         ?ResourceInfo $resource = null,
         private ?Configurator $configurator = null,
         ?MeterProviderInterface $meterProvider = null,
+        PsrLoggerInterface $logger = new ConfiguredLogger(),
     ) {
         $this->loggerSharedState = new LoggerSharedState(
             $resource ?? ResourceInfoFactory::defaultResource(),
             (new LogRecordLimitsBuilder())->build(),
             $processor,
             $meterProvider,
+            $logger,
         );
         $this->loggers = new WeakMap();
     }

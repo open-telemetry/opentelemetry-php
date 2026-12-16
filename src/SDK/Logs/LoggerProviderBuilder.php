@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace OpenTelemetry\SDK\Logs;
 
+use OpenTelemetry\API\Behavior\Internal\ConfiguredLogger;
 use OpenTelemetry\API\Metrics\MeterProviderInterface;
 use OpenTelemetry\SDK\Common\Attribute\Attributes;
 use OpenTelemetry\SDK\Common\Instrumentation\InstrumentationScopeFactory;
@@ -11,6 +12,7 @@ use OpenTelemetry\SDK\Common\InstrumentationScope\Configurator;
 use OpenTelemetry\SDK\Logs\Processor\MultiLogRecordProcessor;
 use OpenTelemetry\SDK\Logs\Processor\NoopLogRecordProcessor;
 use OpenTelemetry\SDK\Resource\ResourceInfo;
+use Psr\Log\LoggerInterface;
 
 class LoggerProviderBuilder
 {
@@ -19,6 +21,7 @@ class LoggerProviderBuilder
     private ?ResourceInfo $resource = null;
     private ?Configurator $configurator = null;
     private ?MeterProviderInterface $meterProvider = null;
+    private ?LoggerInterface $logger = null;
 
     public function addLogRecordProcessor(LogRecordProcessorInterface $processor): self
     {
@@ -42,6 +45,7 @@ class LoggerProviderBuilder
             $this->resource,
             configurator: $this->configurator ?? Configurator::logger(),
             meterProvider: $this->meterProvider,
+            logger: $this->logger ?? new ConfiguredLogger(),
         );
     }
 
@@ -55,6 +59,19 @@ class LoggerProviderBuilder
     public function setMeterProvider(MeterProviderInterface $meterProvider): self
     {
         $this->meterProvider = $meterProvider;
+
+        return $this;
+    }
+
+    /**
+     * Set the logger for the provider's internal messages. Without one, they go to the global internal
+     * logger, filtered by its global level. Log record processors are built before they are added, so give
+     * them their logger when you build them, for example with the `$logger` argument of
+     * {@see Processor\BatchLogRecordProcessor::__construct()}.
+     */
+    public function setLogger(LoggerInterface $logger): self
+    {
+        $this->logger = $logger;
 
         return $this;
     }
