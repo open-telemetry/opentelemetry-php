@@ -24,9 +24,7 @@ use OpenTelemetry\Config\SDK\ComponentProvider\InstrumentationConfigurationRegis
 use OpenTelemetry\Config\SDK\ComponentProvider\Metrics\MetricExporterConsole;
 use OpenTelemetry\Config\SDK\ComponentProvider\Metrics\MetricReaderPeriodic;
 use OpenTelemetry\Config\SDK\ComponentProvider\OpenTelemetrySdk;
-use OpenTelemetry\Config\SDK\ComponentProvider\OutputStreamParser;
 use OpenTelemetry\Config\SDK\ComponentProvider\Trace\SpanExporterConsole;
-use OpenTelemetry\Config\SDK\ComponentProvider\Trace\SpanExporterOtlpHttp;
 use OpenTelemetry\Config\SDK\ComponentProvider\Trace\SpanProcessorBatch;
 use OpenTelemetry\Config\SDK\ComponentProvider\Trace\SpanProcessorSimple;
 use OpenTelemetry\Config\SDK\Configuration;
@@ -39,6 +37,16 @@ use OpenTelemetry\Context\Propagation\NoopResponsePropagator;
 use OpenTelemetry\Context\Propagation\NoopTextMapPropagator;
 use OpenTelemetry\Context\Propagation\ResponsePropagatorInterface;
 use OpenTelemetry\Context\Propagation\TextMapPropagatorInterface;
+use OpenTelemetry\Contrib\Otlp\Config\LogRecordExporterOtlpFile;
+use OpenTelemetry\Contrib\Otlp\Config\LogRecordExporterOtlpGrpc;
+use OpenTelemetry\Contrib\Otlp\Config\LogRecordExporterOtlpHttp;
+use OpenTelemetry\Contrib\Otlp\Config\MetricExporterOtlpFile;
+use OpenTelemetry\Contrib\Otlp\Config\MetricExporterOtlpGrpc;
+use OpenTelemetry\Contrib\Otlp\Config\MetricExporterOtlpHttp;
+use OpenTelemetry\Contrib\Otlp\Config\OutputStreamParser;
+use OpenTelemetry\Contrib\Otlp\Config\SpanExporterOtlpFile;
+use OpenTelemetry\Contrib\Otlp\Config\SpanExporterOtlpGrpc;
+use OpenTelemetry\Contrib\Otlp\Config\SpanExporterOtlpHttp;
 use OpenTelemetry\Extension\Propagator\B3\B3Propagator;
 use OpenTelemetry\Extension\Propagator\B3\Config\TextMapPropagatorB3;
 use OpenTelemetry\Extension\Propagator\B3\Config\TextMapPropagatorB3Multi;
@@ -1813,6 +1821,25 @@ final class ConfigurationTest extends TestCase
         yield 'tracecontext' => [TextMapPropagatorTraceContext::class];
         yield 'b3' => [TextMapPropagatorB3::class];
         yield 'b3multi' => [TextMapPropagatorB3Multi::class];
+    }
+
+    #[DataProvider('otlpExporterProviderProvider')]
+    public function test_otlp_exporter_provider_is_registered(string $provider): void
+    {
+        $this->assertContains($provider, array_map(get_class(...), self::spiComponentProviders()));
+    }
+
+    public static function otlpExporterProviderProvider(): iterable
+    {
+        yield 'span otlp_file' => [SpanExporterOtlpFile::class];
+        yield 'span otlp_grpc' => [SpanExporterOtlpGrpc::class];
+        yield 'span otlp_http' => [SpanExporterOtlpHttp::class];
+        yield 'metric otlp_file' => [MetricExporterOtlpFile::class];
+        yield 'metric otlp_grpc' => [MetricExporterOtlpGrpc::class];
+        yield 'metric otlp_http' => [MetricExporterOtlpHttp::class];
+        yield 'logs otlp_file' => [LogRecordExporterOtlpFile::class];
+        yield 'logs otlp_grpc' => [LogRecordExporterOtlpGrpc::class];
+        yield 'logs otlp_http' => [LogRecordExporterOtlpHttp::class];
     }
 
     public function test_duplicate_propagators(): void

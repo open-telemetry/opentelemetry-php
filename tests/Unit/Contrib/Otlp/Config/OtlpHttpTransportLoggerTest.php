@@ -2,16 +2,16 @@
 
 declare(strict_types=1);
 
-namespace OpenTelemetry\Tests\Unit\Config\SDK\ComponentProvider;
+namespace OpenTelemetry\Tests\Unit\Contrib\Otlp\Config;
 
 use InvalidArgumentException;
 use OpenTelemetry\API\Behavior\Internal\Logging;
 use OpenTelemetry\API\Behavior\Internal\LogWriter\LogWriterInterface;
 use OpenTelemetry\API\Configuration\Config\ComponentProvider;
 use OpenTelemetry\API\Configuration\Context;
-use OpenTelemetry\Config\SDK\ComponentProvider\Logs\LogRecordExporterOtlpHttp;
-use OpenTelemetry\Config\SDK\ComponentProvider\Metrics\MetricExporterOtlpHttp;
-use OpenTelemetry\Config\SDK\ComponentProvider\Trace\SpanExporterOtlpHttp;
+use OpenTelemetry\Contrib\Otlp\Config\LogRecordExporterOtlpHttp;
+use OpenTelemetry\Contrib\Otlp\Config\MetricExporterOtlpHttp;
+use OpenTelemetry\Contrib\Otlp\Config\SpanExporterOtlpHttp;
 use OpenTelemetry\Contrib\Otlp\OtlpHttpTransportFactory;
 use OpenTelemetry\SDK\Common\Export\Stream\StreamTransport;
 use OpenTelemetry\SDK\Common\Export\TransportFactoryInterface;

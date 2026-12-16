@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace OpenTelemetry\Config\SDK\ComponentProvider;
+namespace OpenTelemetry\Contrib\Otlp\Config;
 
 use InvalidArgumentException;
 use OpenTelemetry\Config\SDK\Configuration\Validation;
