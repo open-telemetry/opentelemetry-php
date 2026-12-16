@@ -449,32 +449,127 @@ interface NetworkIncubatingAttributes
     public const NETWORK_PROTOCOL_VERSION = 'network.protocol.version';
 
     /**
-     * [OSI transport layer](https://wikipedia.org/wiki/Transport_layer) or [inter-process communication method](https://wikipedia.org/wiki/Inter-process_communication).
+     * [OSI transport layer](https://wikipedia.org/wiki/Transport_layer), [IANA protocol number](https://www.iana.org/assignments/protocol-numbers) keyword for IP packets, or [inter-process communication method](https://wikipedia.org/wiki/Inter-process_communication).
      *
      * The value SHOULD be normalized to lowercase.
+     *
+     * For IP packets, well-known values are IANA protocol-number
+     * keywords, lowercased
+     * ([Assigned Internet Protocol Numbers](https://www.iana.org/assignments/protocol-numbers))
+     * from the IPv4 `Protocol` or IPv6 `Next Header` field. `ipv4` and
+     * `ipv6` mean IP-in-IP encapsulation, not `network.type`. `pipe`,
+     * `unix`, and `quic` are not IANA protocol numbers.
      *
      * Consider always setting the transport when setting a port number, since
      * a port number is ambiguous without knowing the transport. For example
      * different processes could be listening on TCP port 12345 and UDP port 12345.
+     *
+     * If the instrumentation unwraps IP-in-IP, GRE, or ESP, it SHOULD set
+     * `network.transport` to the inner protocol. Otherwise it MAY emit
+     * `ipv4`, `ipv6`, `gre`, or `esp`.
      *
      * @stable
      */
     public const NETWORK_TRANSPORT = 'network.transport';
 
     /**
-     * TCP
+     * ICMP (IANA protocol 1)
+     * @stable
+     */
+    public const NETWORK_TRANSPORT_VALUE_ICMP = 'icmp';
+
+    /**
+     * IGMP (IANA protocol 2)
+     * @stable
+     */
+    public const NETWORK_TRANSPORT_VALUE_IGMP = 'igmp';
+
+    /**
+     * IPv4 encapsulation / IP-in-IP (IANA protocol 4).
+     * @stable
+     */
+    public const NETWORK_TRANSPORT_VALUE_IPV4 = 'ipv4';
+
+    /**
+     * TCP (IANA protocol 6)
      * @stable
      */
     public const NETWORK_TRANSPORT_VALUE_TCP = 'tcp';
 
     /**
-     * UDP
+     * UDP (IANA protocol 17)
      * @stable
      */
     public const NETWORK_TRANSPORT_VALUE_UDP = 'udp';
 
     /**
-     * Named or anonymous pipe.
+     * DCCP (IANA protocol 33)
+     * @stable
+     */
+    public const NETWORK_TRANSPORT_VALUE_DCCP = 'dccp';
+
+    /**
+     * IPv6 encapsulation (IANA protocol 41).
+     * @stable
+     */
+    public const NETWORK_TRANSPORT_VALUE_IPV6 = 'ipv6';
+
+    /**
+     * GRE (IANA protocol 47)
+     * @stable
+     */
+    public const NETWORK_TRANSPORT_VALUE_GRE = 'gre';
+
+    /**
+     * IPsec ESP (IANA protocol 50)
+     * @stable
+     */
+    public const NETWORK_TRANSPORT_VALUE_ESP = 'esp';
+
+    /**
+     * IPsec AH (IANA protocol 51)
+     * @stable
+     */
+    public const NETWORK_TRANSPORT_VALUE_AH = 'ah';
+
+    /**
+     * ICMPv6 (IANA protocol 58, keyword IPv6-ICMP)
+     * @stable
+     */
+    public const NETWORK_TRANSPORT_VALUE_IPV6_ICMP = 'ipv6-icmp';
+
+    /**
+     * EIGRP (IANA protocol 88)
+     * @stable
+     */
+    public const NETWORK_TRANSPORT_VALUE_EIGRP = 'eigrp';
+
+    /**
+     * OSPF (IANA protocol 89, keyword OSPFIGP)
+     * @stable
+     */
+    public const NETWORK_TRANSPORT_VALUE_OSPFIGP = 'ospfigp';
+
+    /**
+     * PIM (IANA protocol 103)
+     * @stable
+     */
+    public const NETWORK_TRANSPORT_VALUE_PIM = 'pim';
+
+    /**
+     * VRRP (IANA protocol 112)
+     * @stable
+     */
+    public const NETWORK_TRANSPORT_VALUE_VRRP = 'vrrp';
+
+    /**
+     * SCTP (IANA protocol 132)
+     * @stable
+     */
+    public const NETWORK_TRANSPORT_VALUE_SCTP = 'sctp';
+
+    /**
+     * Named or anonymous pipe. Not IANA protocol 131 (Private IP Encapsulation within IP).
      * @stable
      */
     public const NETWORK_TRANSPORT_VALUE_PIPE = 'pipe';
@@ -486,28 +581,101 @@ interface NetworkIncubatingAttributes
     public const NETWORK_TRANSPORT_VALUE_UNIX = 'unix';
 
     /**
-     * QUIC
+     * QUIC transport protocol. Not an IANA protocol number; QUIC typically runs over UDP.
      * @stable
      */
     public const NETWORK_TRANSPORT_VALUE_QUIC = 'quic';
 
     /**
-     * [OSI network layer](https://wikipedia.org/wiki/Network_layer) or non-OSI equivalent.
+     * [EtherType](https://wikipedia.org/wiki/EtherType) of the observed frame, or [OSI network layer](https://wikipedia.org/wiki/Network_layer) / non-OSI equivalent for non-Ethernet networks.
+     *
      * The value SHOULD be normalized to lowercase.
+     *
+     * Well-known values are IEEE 802 EtherTypes. See
+     * [IANA IEEE 802 Numbers](https://www.iana.org/assignments/ieee-802-numbers#ieee-802-numbers-1).
+     * An EtherType may name an L2 encapsulation (`vlan`) or an L3 payload
+     * (`ipv4`).
+     *
+     * If the instrumentation unwraps L2 encapsulations (`vlan`, `qinq`,
+     * `macsec`, `pbb`), it SHOULD set `network.type` to the inner EtherType.
+     * Otherwise it MAY emit the encapsulation type.
+     *
+     * `ipv4` and `ipv6` here are EtherTypes, not IANA protocol numbers.
+     *
      * @stable
      */
     public const NETWORK_TYPE = 'network.type';
 
     /**
-     * IPv4
+     * IPv4 (EtherType 0x0800)
      * @stable
      */
     public const NETWORK_TYPE_VALUE_IPV4 = 'ipv4';
 
     /**
-     * IPv6
+     * Address Resolution Protocol (ARP). EtherType 0x0806.
+     * @stable
+     */
+    public const NETWORK_TYPE_VALUE_ARP = 'arp';
+
+    /**
+     * Transparent Ethernet Bridging. EtherType 0x6558.
+     * @stable
+     */
+    public const NETWORK_TYPE_VALUE_ETHERNET = 'ethernet';
+
+    /**
+     * IEEE 802.1Q Customer VLAN Tag (C-Tag). EtherType 0x8100.
+     * @stable
+     */
+    public const NETWORK_TYPE_VALUE_VLAN = 'vlan';
+
+    /**
+     * IPv6 (EtherType 0x86DD)
      * @stable
      */
     public const NETWORK_TYPE_VALUE_IPV6 = 'ipv6';
+
+    /**
+     * IEEE 802.1ad / 802.1Q Service VLAN Tag (S-Tag). EtherType 0x88A8.
+     * @stable
+     */
+    public const NETWORK_TYPE_VALUE_QINQ = 'qinq';
+
+    /**
+     * IEEE 802.1AE MACsec. EtherType 0x88E5.
+     * @stable
+     */
+    public const NETWORK_TYPE_VALUE_MACSEC = 'macsec';
+
+    /**
+     * Provider Backbone Bridging instance tag. EtherType 0x88E7.
+     * @stable
+     */
+    public const NETWORK_TYPE_VALUE_PBB = 'pbb';
+
+    /**
+     * Multiple VLAN Registration Protocol (MVRP). EtherType 0x88F5.
+     * @stable
+     */
+    public const NETWORK_TYPE_VALUE_MVRP = 'mvrp';
+
+    /**
+     * Fibre Channel over Ethernet (FCoE). EtherType 0x8906.
+     * @stable
+     */
+    public const NETWORK_TYPE_VALUE_FCOE = 'fcoe';
+
+    /**
+     * RDMA over Converged Ethernet (RoCE). EtherType 0x8915.
+     * @stable
+     */
+    public const NETWORK_TYPE_VALUE_ROCE = 'roce';
+
+    /**
+     * Loopback. EtherType 0x9000.
+     * @stable
+     */
+    public const NETWORK_TYPE_VALUE_LOOPBACK = 'loopback';
 
 }
