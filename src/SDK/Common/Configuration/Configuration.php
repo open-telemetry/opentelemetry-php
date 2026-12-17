@@ -12,6 +12,7 @@ use OpenTelemetry\SDK\Common\Configuration\Parser\MapParser;
 use OpenTelemetry\SDK\Common\Configuration\Parser\RatioParser;
 use OpenTelemetry\SDK\Common\Configuration\Resolver\CompositeResolver;
 use OpenTelemetry\SDK\Common\Util\ClassConstantAccessor;
+use RangeException;
 use UnexpectedValueException;
 
 /**
@@ -173,16 +174,28 @@ class Configuration
         return $value === null ? null : (float) $value;
     }
 
+    /**
+     * @see https://github.com/open-telemetry/opentelemetry-specification/blob/v1.62.0/specification/configuration/common.md#numeric
+     * @throws UnexpectedValueException when no source has a valid ratio and there is no default
+     * @throws RangeException when the default is outside 0 to 1
+     */
     public static function getRatio(string $key, ?float $default = null): float
     {
-        return RatioParser::parse(
-            self::validateVariableValue(
-                CompositeResolver::instance()->resolve(
-                    self::validateVariableType($key, VariableTypes::RATIO),
-                    $default
-                )
-            )
-        );
+        $key = self::validateVariableType($key, VariableTypes::RATIO);
+        $warnings = [];
+        foreach (CompositeResolver::instance()->values($key) as $value) {
+            try {
+                return RatioParser::parse($value);
+            } catch (InvalidArgumentException|RangeException) {
+                self::logWarningOnce($warnings, sprintf(
+                    'Invalid ratio value "%s" for %s, ignoring it',
+                    is_string($value) ? $value : get_debug_type($value),
+                    $key,
+                ));
+            }
+        }
+
+        return RatioParser::parse(self::validateVariableValue($default ?? self::getDefault($key)));
     }
 
     public static function getKnownValues(string $variableName): ?array
@@ -243,13 +256,21 @@ class Configuration
                 return $number;
             }
 
-            if (!in_array($warning, $warnings, true)) {
-                self::logWarning($warning);
-                $warnings[] = $warning;
-            }
+            self::logWarningOnce($warnings, $warning);
         }
 
         return null;
+    }
+
+    /**
+     * @param list<string> $logged
+     */
+    private static function logWarningOnce(array &$logged, string $warning): void
+    {
+        if (!in_array($warning, $logged, true)) {
+            self::logWarning($warning);
+            $logged[] = $warning;
+        }
     }
 
     /**

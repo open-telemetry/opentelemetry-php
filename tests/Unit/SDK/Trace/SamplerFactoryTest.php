@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace OpenTelemetry\Tests\Unit\SDK\Trace;
 
-use Exception;
 use OpenTelemetry\API\Behavior\Internal\Logging;
 use OpenTelemetry\API\Behavior\Internal\LogWriter\LogWriterInterface;
 use OpenTelemetry\SDK\Trace\Sampler\AlwaysOnSampler;
@@ -75,23 +74,26 @@ class SamplerFactoryTest extends TestCase
         ];
     }
 
-    #[DataProvider('invalidSamplerProvider')]
-    public function test_throws_exception_for_invalid_or_unsupported(?string $sampler, ?string $arg = null): void
+    /**
+     * @see https://github.com/open-telemetry/opentelemetry-specification/blob/v1.62.0/specification/configuration/sdk-environment-variables.md#general-sdk-configuration
+     */
+    #[DataProvider('ratioWithoutValidArgProvider')]
+    public function test_ratio_sampler_defaults_to_one_without_a_valid_arg(string $samplerName, string $expected, ?string $arg): void
     {
-        $this->setEnvironmentVariable('OTEL_TRACES_SAMPLER', $sampler);
+        $this->setEnvironmentVariable('OTEL_TRACES_SAMPLER', $samplerName);
         $this->setEnvironmentVariable('OTEL_TRACES_SAMPLER_ARG', $arg);
-        $factory = new SamplerFactory();
-        $this->expectException(Exception::class);
-        $factory->create();
+
+        $this->assertSame($expected, (new SamplerFactory())->create()->getDescription());
     }
 
-    public static function invalidSamplerProvider(): array
+    public static function ratioWithoutValidArgProvider(): array
     {
         return [
-            'ratio without arg' => ['traceidratio'],
-            'parent ratio without arg' => ['parentbased_traceidratio'],
-            'ratio with invalid arg' => ['traceidratio', 'foo'],
-            'parent ratio with invalid arg' => ['parentbased_traceidratio', 'foo'],
+            'ratio without arg' => ['traceidratio', 'TraceIdRatioBased{1.000000}', null],
+            'parent ratio without arg' => ['parentbased_traceidratio', 'ParentBased+TraceIdRatioBased{1.000000}', null],
+            'ratio with invalid arg' => ['traceidratio', 'TraceIdRatioBased{1.000000}', 'foo'],
+            'parent ratio with invalid arg' => ['parentbased_traceidratio', 'ParentBased+TraceIdRatioBased{1.000000}', 'foo'],
+            'ratio with out of range arg' => ['traceidratio', 'TraceIdRatioBased{1.000000}', '2'],
         ];
     }
 }

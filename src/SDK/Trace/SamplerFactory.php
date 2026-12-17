@@ -22,13 +22,14 @@ class SamplerFactory
 
     /**
      * @see https://github.com/open-telemetry/opentelemetry-specification/blob/v1.62.0/specification/configuration/sdk-environment-variables.md#enum
+     * @see https://github.com/open-telemetry/opentelemetry-specification/blob/v1.62.0/specification/configuration/sdk-environment-variables.md#general-sdk-configuration
      */
     public function create(): SamplerInterface
     {
         $name = Configuration::getEnum(Env::OTEL_TRACES_SAMPLER);
 
         if (str_contains($name, self::TRACEIDRATIO_PREFIX)) {
-            $arg = Configuration::getRatio(Env::OTEL_TRACES_SAMPLER_ARG);
+            $arg = Configuration::getRatio(Env::OTEL_TRACES_SAMPLER_ARG, 1.0);
 
             switch ($name) {
                 case Values::VALUE_TRACE_ID_RATIO:
