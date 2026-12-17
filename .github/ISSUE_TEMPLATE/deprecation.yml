@@ -1,0 +1,56 @@
+name: Contrib package deprecation
+description: Propose deprecating a package from opentelemetry-php-contrib
+title: "[opentelemetry-php-contrib] Deprecate "
+labels: ["deprecation"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Use this form to propose deprecating a package in
+        [opentelemetry-php-contrib](https://github.com/open-telemetry/opentelemetry-php-contrib), which has issues
+        turned off. Add the package name to the title. The
+        [maintenance policy](https://github.com/open-telemetry/opentelemetry-php-contrib/blob/main/MAINTENANCE.md)
+        says when a package can be deprecated, and what happens next.
+  - type: input
+    id: package
+    attributes:
+      label: Package
+      description: The package name on Packagist.
+      placeholder: open-telemetry/opentelemetry-auto-example
+    validations:
+      required: true
+  - type: dropdown
+    id: reason
+    attributes:
+      label: Reason
+      options:
+        - The library, extension or service it supports has reached end of life, or its project is archived
+        - Something else replaces it
+        - It has no component owner, and has failed CI or not supported a new PHP or SDK release for 30 days
+        - Other
+    validations:
+      required: true
+  - type: textarea
+    id: details
+    attributes:
+      label: Details
+      description: |
+        Why the package should go, with links that support it, such as the archived project, the replacement, or
+        failing CI runs. For "Other", explain the reason.
+    validations:
+      required: true
+  - type: input
+    id: replacement
+    attributes:
+      label: Replacement
+      description: What users should use instead, or "None".
+    validations:
+      required: true
+  - type: input
+    id: removal-date
+    attributes:
+      label: Earliest removal date
+      description: At least three months after the release that deprecates the package.
+      placeholder: YYYY-MM-DD
+    validations:
+      required: true
