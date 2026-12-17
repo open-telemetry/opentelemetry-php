@@ -41,8 +41,8 @@ It shows what a release from `main` would hold now:
   be parsed
 - each package's entries, collapsed
 
-The version comes from the sections under `Unreleased` in each package's `CHANGELOG.md`, as
-described in
+The version comes from the sections in each package's changelog fragments and under `Unreleased`
+in its `CHANGELOG.md`, as described in
 [Write changelog entries](https://github.com/opentelemetry-php/dev-tools#write-changelog-entries).
 
 The dashboard is rewritten on each push to core's `main` and once a day. Contrib merges and new
@@ -52,8 +52,9 @@ issue are lost at the next rewrite. Only the boxes at its foot do anything.
 ## Fix what the dashboard shows
 
 When a version is wrong because of the changelog, such as an entry under the wrong section or a
-missing entry, fix the changelog in a pull request to `main`. The dashboard then shows the fix, and
-so does every later release pull request.
+missing entry, fix or add the fragment in a pull request to `main`. An entry already in a
+`CHANGELOG.md` is fixed there, and the pull request needs the `skip-changelog` label. The dashboard
+then shows the fix, and so does every later release pull request.
 
 Use an override in the release pull request for a version the changelog can't give, such as a major
 with no breaking entries, or to hold a package back. See
@@ -92,16 +93,20 @@ Tick Open a release PR at the foot of the dashboard issue. Or run the
 workflow and choose the monorepo. A tick needs write access to that monorepo, and running the
 workflow needs write access to core.
 
-The workflow runs `release:prep` on `main`, which dates each changelog section and moves the branch
-aliases. It commits the result as `otelbot-php[bot]` to the branch `otelbot/release`, and opens a pull
-request in the monorepo. Contrib's pull request is in contrib. If one is already open, it is rebuilt
-instead. When there is nothing left to release, the open pull request is closed.
+The workflow runs `release:prep` on `main`. It moves each package's changelog fragments into its
+`CHANGELOG.md`, with a link to the pull request that added each one, and deletes them. Then it dates
+each changelog section and moves the branch aliases. It commits the result as `otelbot-php[bot]` to
+the branch `otelbot/release`, and opens a pull request in the monorepo. Contrib's pull request is in
+contrib. If one is already open, it is rebuilt instead. When there is nothing left to release, the
+open pull request is closed.
 
 The description shows the versions, the tag order and the warnings. Review it, and the changelogs in
-the diff, as you would any release.
+the diff, as you would any release. An entry with no link came from a fragment whose pull request
+wasn't found, such as one committed straight to `main`.
 
-To fix a changelog entry, change it in a pull request to `main`, then rebuild. A commit pushed to
-`otelbot/release` is lost at the next rebuild.
+To fix a changelog entry, change its fragment in a pull request to `main`, then rebuild, as in
+[Fix what the dashboard shows](#fix-what-the-dashboard-shows). A commit pushed to `otelbot/release`
+is lost at the next rebuild.
 
 ## Change a version or skip a package
 
@@ -143,13 +148,13 @@ they change.
 ## Rebuild after main moves
 
 Nothing rebuilds the pull request when `main` moves. Merged as it is, the release would ship the
-changes merged since, with their changelog entries still under `Unreleased`. So the workflow adds a
-note to the top of the description instead, on each push to core's `main` and daily for contrib.
+changes merged since, with their changelog fragments left for the next release. So the workflow adds
+a note to the top of the description instead, on each push to core's `main` and daily for contrib.
 In core, the Release approval check then fails.
 
 To rebuild, tick Open a release PR on the dashboard issue again, or run the Release PR workflow.
-Don't use Update branch or rebase the branch. Either brings in `main` without dating the new
-entries, and the Release approval check fails on it.
+Don't use Update branch or rebase the branch. Either brings in `main` without compiling its new
+fragments, and the Release approval check fails on it.
 
 ## Merge and tag
 
@@ -240,7 +245,7 @@ the split repositories, which it reads from `.gitsplit.yml`. The app is installe
 repository in the organization, so a new split needs nothing more.
 
 The key itself can do more than the token, and the runner holds it for the rest of the job. The job
-installs dev-tools from `dev-main` and the monorepo's dependencies without a lock file, so a
+installs a tagged dev-tools, but neither its dependencies nor the monorepo's have a lock file, so a
 compromised package could read the key.
 
 gitsplit pushes with a token from the same app. Its job runs in a `split` environment, with no

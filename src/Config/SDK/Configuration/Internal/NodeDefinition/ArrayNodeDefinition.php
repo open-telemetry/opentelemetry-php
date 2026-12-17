@@ -21,6 +21,7 @@ class ArrayNodeDefinition extends \Symfony\Component\Config\Definition\Builder\A
 
     private bool $defaultValueSet = false;
     private bool $ignoreUnknownProviders = false;
+    private ?NodeInterface $builtNode = null;
 
     public function __construct(?string $name, ?NodeParentInterface $parent = null)
     {
@@ -61,7 +62,16 @@ class ArrayNodeDefinition extends \Symfony\Component\Config\Definition\Builder\A
             $node->setDefaultValue($this->defaultValue);
         }
 
-        return $node;
+        return $this->builtNode = $node;
+    }
+
+    /**
+     * The node built from this definition, for validation closures that need its path. A list
+     * item's path ends in its index while the item is finalized.
+     */
+    public function builtNode(): ?NodeInterface
+    {
+        return $this->builtNode;
     }
 
     #[\Override]

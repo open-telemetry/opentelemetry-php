@@ -143,6 +143,8 @@ interface OtelIncubatingMetrics
      * The duration of the collect operation of the metric reader.
      * For successful collections, `error.type` MUST NOT be set. For failed collections, `error.type` SHOULD contain the failure cause.
      * It can happen that metrics collection is successful for some MetricProducers, while others fail. In that case `error.type` SHOULD be set to any of the failure causes.
+     * Pull-based metric readers SHOULD record this metric during collection.
+     * When a metric reader delegates collection to a wrapped `MetricReader`, implementations SHOULD NOT record this metric twice for the same collection.
      *
      * Instrument: histogram
      * Unit: s
@@ -156,6 +158,8 @@ interface OtelIncubatingMetrics
      * SDK Batching Log Record Processors MUST use `queue_full` as the value of `error.type` for log records dropped due to a full queue.
      * If a processor reports a log record dropped because it has already been shut down, `error.type` MUST be `already_shutdown`.
      * Whether and when a processor drops such log records is governed by the SDK specification, not by this metric.
+     * `queue_full` drops (and `already_shutdown` drops, when reported) MUST be reflected in this metric no later than the next
+     * collection after they occur, and MUST NOT depend on the processor's background worker, export, flush, or shutdown.
      * For the SDK Simple and Batching Log Record Processors, a log record MUST be counted as successfully processed at the point the
      * processor invokes the export operation. For batching processors, all log records in the batch passed to the exporter are counted
      * at that point; log records accepted into the processor's queue but not yet passed to the exporter have not been processed.
@@ -170,8 +174,8 @@ interface OtelIncubatingMetrics
     public const OTEL_SDK_PROCESSOR_LOG_PROCESSED = 'otel.sdk.processor.log.processed';
 
     /**
-     * The maximum number of log records the queue of a given instance of an SDK Log Record processor can hold.
-     * Only applies to Log Record processors which use a queue, e.g. the SDK Batching Log Record Processor.
+     * The maximum number of log records the queue of a given instance of an SDK log processor can hold.
+     * Only applies to log record processors which use a queue, e.g. the SDK Batching Log Record Processor.
      *
      * Instrument: updowncounter
      * Unit: {log_record}
@@ -195,6 +199,10 @@ interface OtelIncubatingMetrics
      * SDK Batching Span Processors MUST use `queue_full` as the value of `error.type` for spans dropped due to a full queue.
      * If a processor reports a span dropped because it has already been shut down, `error.type` MUST be `already_shutdown`.
      * Whether and when a processor drops such spans is governed by the SDK specification, not by this metric.
+     * `queue_full` drops (and `already_shutdown` drops, when reported) MUST be reflected in this metric no later than the next
+     * collection after they occur, and MUST NOT depend on the processor's background worker, export, flush, or shutdown.
+     * For the SDK Simple and Batching Span Processors, non-sampled spans (i.e. spans without the `Sampled` flag set,
+     * such as `RECORD_ONLY` spans) MUST NOT be counted by this metric, either during normal operation or after shutdown.
      * For the SDK Simple and Batching Span Processors, a span MUST be counted as successfully processed at the point the processor
      * invokes the export operation. For batching processors, all spans in the batch passed to the exporter are counted at that point;
      * spans accepted into the processor's queue but not yet passed to the exporter have not been processed.

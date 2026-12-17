@@ -118,12 +118,45 @@ class Configuration
      */
     public static function getEnum(string $key, ?string $default = null): string
     {
-        return strtolower((string) self::validateVariableValue(
-            CompositeResolver::instance()->resolve(
-                self::validateVariableType($key, VariableTypes::ENUM),
-                $default
-            )
-        ));
+        $key = self::validateVariableType($key, VariableTypes::ENUM);
+        $knownValues = self::getKnownValues($key);
+        if ($knownValues === null) {
+            return strtolower((string) self::validateVariableValue(CompositeResolver::instance()->resolve($key, $default)));
+        }
+
+        $seen = [];
+        $rejected = null;
+        foreach (CompositeResolver::instance()->values($key) as $value) {
+            $value = strtolower((string) $value);
+            // several resolvers can read the same source
+            if (isset($seen[$value])) {
+                continue;
+            }
+            $seen[$value] = true;
+            // a rejected value is only reported as ignored once there is a next value to try
+            if ($rejected !== null) {
+                self::logWarning(sprintf('Unknown value "%s" for %s, ignoring it', $rejected, $key));
+            }
+            if (self::isKnownEnum($key, $value, $knownValues)) {
+                return $value;
+            }
+            $rejected = $value;
+        }
+
+        $fallback = strtolower((string) self::validateVariableValue($default ?? self::getDefault($key)));
+        if ($rejected !== null) {
+            self::logWarning(sprintf('Unknown value "%s" for %s, using default "%s"', $rejected, $key, $fallback));
+        }
+
+        return $fallback;
+    }
+
+    private static function isKnownEnum(string $key, string $value, array $knownValues): bool
+    {
+        // the OTLP transports also accept a comma-separated list of compressions
+        $values = str_ends_with($key, '_COMPRESSION') ? array_map(trim(...), explode(',', $value)) : [$value];
+
+        return array_diff($values, $knownValues) === [];
     }
 
     public static function getFloat(string $key, ?float $default = null): float
@@ -143,6 +176,8 @@ class Configuration
 
     /**
      * @see https://github.com/open-telemetry/opentelemetry-specification/blob/v1.62.0/specification/configuration/common.md#numeric
+     * @throws UnexpectedValueException when no source has a valid ratio and there is no default
+     * @throws RangeException when the default is outside 0 to 1
      */
     public static function getRatio(string $key, ?float $default = null): float
     {
@@ -222,27 +257,6 @@ class Configuration
             }
 
             self::logWarningOnce($warnings, $warning);
-        }
-
-        return null;
-    }
-
-    /**
-     * @internal
-     * @param list<string> $values
-     * @see https://github.com/open-telemetry/opentelemetry-specification/blob/v1.62.0/specification/configuration/sdk-environment-variables.md#enum
-     */
-    public static function resolveEnum(string $key, array $values): ?string
-    {
-        $key = self::validateVariableType($key, VariableTypes::ENUM);
-        $warnings = [];
-        foreach (CompositeResolver::instance()->values($key) as $value) {
-            $enum = strtolower((string) $value);
-            if (in_array($enum, $values, true)) {
-                return $enum;
-            }
-
-            self::logWarningOnce($warnings, sprintf('Unknown value "%s" for %s, ignoring it', $value, $key));
         }
 
         return null;

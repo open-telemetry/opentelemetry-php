@@ -37,12 +37,23 @@ class MetricExporterFactoryTest extends TestCase
         $this->transport = $this->createMock(TransportInterface::class);
     }
 
-    public function test_unknown_protocol_exception(): void
+    /**
+     * @see https://github.com/open-telemetry/opentelemetry-specification/blob/v1.62.0/specification/configuration/sdk-environment-variables.md#enum
+     */
+    public function test_unknown_protocol_uses_default(): void
     {
-        $this->expectException(\RuntimeException::class);
+        Logging::disable();
         $this->setEnvironmentVariable(Variables::OTEL_EXPORTER_OTLP_PROTOCOL, 'foo');
-        $factory = new MetricExporterFactory();
-        $factory->create();
+        // @phpstan-ignore-next-line
+        $this->transportFactory
+            ->expects($this->once())
+            ->method('create')
+            ->with($this->anything(), 'application/x-protobuf')
+            ->willReturn($this->transport);
+        // @phpstan-ignore-next-line
+        $this->transport->method('contentType')->willReturn('application/x-protobuf');
+
+        (new MetricExporterFactory($this->transportFactory))->create();
     }
 
     /**
@@ -56,6 +67,7 @@ class MetricExporterFactoryTest extends TestCase
         // @phpstan-ignore-next-line
         $this->transport->method('contentType')->willReturn('application/json');
 
+        Logging::disable();
         foreach ($env as $k => $v) {
             $this->setEnvironmentVariable($k, $v);
         }
@@ -111,6 +123,13 @@ class MetricExporterFactoryTest extends TestCase
                 InstrumentType::ASYNCHRONOUS_COUNTER,
                 Temporality::CUMULATIVE,
             ],
+            'unknown' => [
+                [
+                    'OTEL_EXPORTER_OTLP_METRICS_TEMPORALITY_PREFERENCE' => 'foo',
+                ],
+                InstrumentType::COUNTER,
+                Temporality::CUMULATIVE,
+            ],
             'CuMuLaTiVe (mixed case)' => [
                 [
                     'OTEL_EXPORTER_OTLP_METRICS_TEMPORALITY_PREFERENCE' => 'CuMuLaTiVe',
@@ -127,6 +146,7 @@ class MetricExporterFactoryTest extends TestCase
     #[DataProvider('configProvider')]
     public function test_create(array $env, string $endpoint, string $protocol, string $compression, array $headerKeys = [], array $expectedValues = []): void
     {
+        Logging::disable();
         foreach ($env as $k => $v) {
             $this->setEnvironmentVariable($k, $v);
         }
@@ -209,6 +229,17 @@ class MetricExporterFactoryTest extends TestCase
                 'compression' => 'none',
                 'headerKeys' => $defaultHeaderKeys,
             ],
+            'unknown signal-specific protocol falls back to general protocol' => [
+                'env' => [
+                    Variables::OTEL_EXPORTER_OTLP_PROTOCOL => KnownValues::VALUE_GRPC,
+                    Variables::OTEL_EXPORTER_OTLP_METRICS_PROTOCOL => 'bogus',
+                    Variables::OTEL_EXPORTER_OTLP_ENDPOINT => 'http://collector:4317',
+                ],
+                'endpoint' => 'http://collector:4317/opentelemetry.proto.collector.metrics.v1.MetricsService/Export',
+                'protocol' => 'application/x-protobuf',
+                'compression' => 'none',
+                'headerKeys' => $defaultHeaderKeys,
+            ],
             'signal-specific protocol' => [
                 'env' => [
                     Variables::OTEL_EXPORTER_OTLP_PROTOCOL => KnownValues::VALUE_HTTP_JSON,
@@ -237,6 +268,16 @@ class MetricExporterFactoryTest extends TestCase
             'signal-specific compression' => [
                 'env' => [
                     Variables::OTEL_EXPORTER_OTLP_METRICS_COMPRESSION => 'gzip',
+                ],
+                'endpoint' => 'http://localhost:4318/v1/metrics',
+                'protocol' => 'application/x-protobuf',
+                'compression' => 'gzip',
+                'headerKeys' => $defaultHeaderKeys,
+            ],
+            'unknown signal-specific compression falls back to general compression' => [
+                'env' => [
+                    Variables::OTEL_EXPORTER_OTLP_COMPRESSION => 'gzip',
+                    Variables::OTEL_EXPORTER_OTLP_METRICS_COMPRESSION => 'bogus',
                 ],
                 'endpoint' => 'http://localhost:4318/v1/metrics',
                 'protocol' => 'application/x-protobuf',

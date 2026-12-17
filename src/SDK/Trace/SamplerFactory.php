@@ -4,8 +4,9 @@ declare(strict_types=1);
 
 namespace OpenTelemetry\SDK\Trace;
 
-use InvalidArgumentException;
+use OpenTelemetry\API\Behavior\LogsMessagesTrait;
 use OpenTelemetry\SDK\Common\Configuration\Configuration;
+use OpenTelemetry\SDK\Common\Configuration\Defaults;
 use OpenTelemetry\SDK\Common\Configuration\KnownValues as Values;
 use OpenTelemetry\SDK\Common\Configuration\Variables as Env;
 use OpenTelemetry\SDK\Trace\Sampler\AlwaysOffSampler;
@@ -15,6 +16,8 @@ use OpenTelemetry\SDK\Trace\Sampler\TraceIdRatioBasedSampler;
 
 class SamplerFactory
 {
+    use LogsMessagesTrait;
+
     private const TRACEIDRATIO_PREFIX = 'traceidratio';
 
     /**
@@ -41,7 +44,14 @@ class SamplerFactory
             Values::VALUE_ALWAYS_OFF => new AlwaysOffSampler(),
             Values::VALUE_PARENT_BASED_ALWAYS_ON => new ParentBased(new AlwaysOnSampler()),
             Values::VALUE_PARENT_BASED_ALWAYS_OFF => new ParentBased(new AlwaysOffSampler()),
-            default => throw new InvalidArgumentException(sprintf('Unknown sampler: %s', $name)),
+            default => self::unknownSampler($name),
         };
+    }
+
+    private static function unknownSampler(string $name): SamplerInterface
+    {
+        self::logWarning(sprintf('Unknown sampler: %s, using default "%s"', $name, Defaults::OTEL_TRACES_SAMPLER));
+
+        return new ParentBased(new AlwaysOnSampler());
     }
 }

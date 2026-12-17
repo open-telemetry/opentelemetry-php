@@ -13,6 +13,7 @@ use OpenTelemetry\API\Metrics\ObserverInterface;
 use OpenTelemetry\API\Metrics\UpDownCounterInterface;
 use OpenTelemetry\Context\Context;
 use OpenTelemetry\Context\ContextInterface;
+use OpenTelemetry\SDK\Common\Export\PartialSuccessInterface;
 use OpenTelemetry\SDK\Common\Future\CancellationInterface;
 use OpenTelemetry\SDK\Common\Instrumentation\InstrumentationScopeInterface;
 use OpenTelemetry\SDK\Logs\ExtendedLogRecordProcessorInterface;
@@ -154,7 +155,8 @@ class BatchLogRecordProcessor implements ExtendedLogRecordProcessorInterface
         }
 
         if ($this->queueSize === $this->maxQueueSize) {
-            $this->logProcessedCounter?->add(1, $this->processorAttributes + ['error.type' => '_OTHER']);
+            // @see https://github.com/open-telemetry/semantic-conventions/blob/v1.36.0/docs/otel/sdk-metrics.md#metric-otelsdkprocessorlogprocessed
+            $this->logProcessedCounter?->add(1, $this->processorAttributes + ['error.type' => 'queue_full']);
 
             return;
         }
@@ -253,13 +255,26 @@ class BatchLogRecordProcessor implements ExtendedLogRecordProcessorInterface
                 $this->logInflightCounter?->add($batchSize, $this->exporterAttributes);
 
                 try {
-                    $this->exporter->export($this->queue->dequeue())->await();
-                    $this->logExportedCounter?->add($batchSize, $this->exporterAttributes);
                     $this->logProcessedCounter?->add($batchSize, $this->processorAttributes);
+                    $result = $this->exporter->export($this->queue->dequeue())->await();
+                    $rejected = $result === false && $this->exporter instanceof PartialSuccessInterface
+                        ? min($batchSize, $this->exporter->getLastRejectedCount())
+                        : 0;
+                    if ($rejected > 0) {
+                        // partial success: the receiver accepted the rest of the batch
+                        if ($rejected < $batchSize) {
+                            $this->logExportedCounter?->add($batchSize - $rejected, $this->exporterAttributes);
+                        }
+                        // @see https://github.com/open-telemetry/semantic-conventions/blob/v1.36.0/docs/otel/sdk-metrics.md#metric-otelsdkexporterlogexported
+                        $this->logExportedCounter?->add($rejected, $this->exporterAttributes + ['error.type' => 'rejected']);
+                    } else {
+                        // '_OTHER' is the semconv catch-all for errors with no specific exception class or protocol code
+                        // @see https://github.com/open-telemetry/semantic-conventions/blob/v1.36.0/docs/registry/attributes/error.md
+                        $errorAttrs = $result === false ? ['error.type' => '_OTHER'] : [];
+                        $this->logExportedCounter?->add($batchSize, $this->exporterAttributes + $errorAttrs);
+                    }
                 } catch (Throwable $e) {
-                    $errorAttrs = ['error.type' => $e::class];
-                    $this->logExportedCounter?->add($batchSize, $this->exporterAttributes + $errorAttrs);
-                    $this->logProcessedCounter?->add($batchSize, $this->processorAttributes + $errorAttrs);
+                    $this->logExportedCounter?->add($batchSize, $this->exporterAttributes + ['error.type' => $e::class]);
                     self::logError('Unhandled export error', ['exception' => $e]);
                 } finally {
                     $this->queueSize -= $batchSize;

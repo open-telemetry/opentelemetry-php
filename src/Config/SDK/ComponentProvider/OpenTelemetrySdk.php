@@ -14,6 +14,8 @@ use OpenTelemetry\API\Logs\Severity;
 use OpenTelemetry\API\Metrics\Noop\NoopMeterProvider;
 use OpenTelemetry\Config\SDK\Configuration;
 use OpenTelemetry\Config\SDK\Configuration\IgnoresUnknownProviders;
+use OpenTelemetry\Config\SDK\Configuration\Internal\DroppedKeys;
+use OpenTelemetry\Config\SDK\Configuration\Internal\DropsUnknownKeys;
 use OpenTelemetry\Config\SDK\Configuration\Internal\LazyConfigProvider;
 use OpenTelemetry\Config\SDK\Configuration\Validation;
 use OpenTelemetry\Config\SDK\Parser\AttributesParser;
@@ -67,7 +69,7 @@ use Symfony\Component\Config\Definition\Builder\NodeBuilder;
  *
  * @implements ComponentProvider<SdkBuilder>
  */
-final class OpenTelemetrySdk implements ComponentProvider
+final class OpenTelemetrySdk implements ComponentProvider, DropsUnknownKeys
 {
     /**
      * The schema version this SDK targets. `MINOR` versions are additive, so a file declaring a
@@ -232,11 +234,13 @@ final class OpenTelemetrySdk implements ComponentProvider
         // Warned here rather than during validation, so that it honors `log_level` and is not
         // lost when the processed configuration is read back from the cache.
         if ((int) explode('.', $properties['file_format'])[1] > self::FILE_FORMAT_MINOR) {
+            $dropped = $context->getExtension(DroppedKeys::class);
             $context->logger->log(LogLevel::WARNING, sprintf(
-                'file_format "%s" is newer than the %d.%d implemented by this SDK; configuration it introduces may be ignored',
+                'file_format "%s" is newer than the %d.%d implemented by this SDK; configuration it introduces may be ignored%s',
                 $properties['file_format'],
                 self::FILE_FORMAT_MAJOR,
                 self::FILE_FORMAT_MINOR,
+                $dropped ? sprintf('. Ignored unrecognized options "%s"', implode('", "', $dropped->paths)) : '',
             ));
         }
         if (array_key_exists('response_propagator/development', $properties)) {
@@ -491,6 +495,30 @@ final class OpenTelemetrySdk implements ComponentProvider
         }
 
         return $sdkBuilder;
+    }
+
+    /**
+     * A newer `MINOR` may add properties to any type, which this SDK's schema rejects as
+     * unrecognized. They are dropped instead, and {@see createPlugin()} names them. Only a
+     * literal `file_format` counts, as substitution happens later, during normalization.
+     *
+     * @see https://github.com/open-telemetry/opentelemetry-configuration/blob/v1.0.0/VERSIONING.md#file-format
+     */
+    #[\Override]
+    public function dropsUnknownKeys(array $configs): bool
+    {
+        $fileFormat = null;
+        foreach ($configs as $config) {
+            if (is_array($config) && isset($config['file_format'])) {
+                $fileFormat = $config['file_format'];
+            }
+        }
+
+        if (!is_string($fileFormat) || !preg_match('/^(\d+)\.(\d+)$/', $fileFormat, $matches)) {
+            return false;
+        }
+
+        return (int) $matches[1] === self::FILE_FORMAT_MAJOR && (int) $matches[2] > self::FILE_FORMAT_MINOR;
     }
 
     #[\Override]

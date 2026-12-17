@@ -4,12 +4,16 @@ declare(strict_types=1);
 
 namespace OpenTelemetry\Tests\Unit\SDK\Trace;
 
-use Exception;
+use OpenTelemetry\API\Behavior\Internal\Logging;
+use OpenTelemetry\API\Behavior\Internal\LogWriter\LogWriterInterface;
+use OpenTelemetry\SDK\Trace\Sampler\AlwaysOnSampler;
+use OpenTelemetry\SDK\Trace\Sampler\ParentBased;
 use OpenTelemetry\SDK\Trace\SamplerFactory;
 use OpenTelemetry\Tests\TestState;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
+use Psr\Log\LogLevel;
 
 #[CoversClass(SamplerFactory::class)]
 class SamplerFactoryTest extends TestCase
@@ -45,6 +49,32 @@ class SamplerFactoryTest extends TestCase
     }
 
     /**
+     * @see https://github.com/open-telemetry/opentelemetry-specification/blob/v1.62.0/specification/configuration/sdk-environment-variables.md#enum
+     */
+    #[DataProvider('unusableSamplerProvider')]
+    public function test_unusable_sampler_uses_default(string $samplerName): void
+    {
+        $this->setEnvironmentVariable('OTEL_TRACES_SAMPLER', $samplerName);
+        $logWriter = $this->createMock(LogWriterInterface::class);
+        $logWriter->expects($this->once())
+            ->method('write')
+            ->with(LogLevel::WARNING, $this->stringContains($samplerName), $this->anything());
+        Logging::setLogWriter($logWriter);
+
+        $sampler = (new SamplerFactory())->create();
+
+        $this->assertSame((new ParentBased(new AlwaysOnSampler()))->getDescription(), $sampler->getDescription());
+    }
+
+    public static function unusableSamplerProvider(): array
+    {
+        return [
+            'unknown' => ['not-a-sampler'],
+            'known but not supported' => ['xray'],
+        ];
+    }
+
+    /**
      * @see https://github.com/open-telemetry/opentelemetry-specification/blob/v1.62.0/specification/configuration/sdk-environment-variables.md#general-sdk-configuration
      */
     #[DataProvider('ratioWithoutValidArgProvider')]
@@ -64,23 +94,6 @@ class SamplerFactoryTest extends TestCase
             'ratio with invalid arg' => ['traceidratio', 'TraceIdRatioBased{1.000000}', 'foo'],
             'parent ratio with invalid arg' => ['parentbased_traceidratio', 'ParentBased+TraceIdRatioBased{1.000000}', 'foo'],
             'ratio with out of range arg' => ['traceidratio', 'TraceIdRatioBased{1.000000}', '2'],
-        ];
-    }
-
-    #[DataProvider('invalidSamplerProvider')]
-    public function test_throws_exception_for_invalid_or_unsupported(?string $sampler, ?string $arg = null): void
-    {
-        $this->setEnvironmentVariable('OTEL_TRACES_SAMPLER', $sampler);
-        $this->setEnvironmentVariable('OTEL_TRACES_SAMPLER_ARG', $arg);
-        $factory = new SamplerFactory();
-        $this->expectException(Exception::class);
-        $factory->create();
-    }
-
-    public static function invalidSamplerProvider(): array
-    {
-        return [
-            'unknown sampler' => ['foo'],
         ];
     }
 }

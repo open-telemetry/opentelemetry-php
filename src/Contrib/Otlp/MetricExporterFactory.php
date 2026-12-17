@@ -28,9 +28,7 @@ class MetricExporterFactory implements MetricExporterFactoryInterface
     #[\Override]
     public function create(): MetricExporterInterface
     {
-        $protocol = Configuration::has(Variables::OTEL_EXPORTER_OTLP_METRICS_PROTOCOL)
-            ? Configuration::getEnum(Variables::OTEL_EXPORTER_OTLP_METRICS_PROTOCOL)
-            : Configuration::getEnum(Variables::OTEL_EXPORTER_OTLP_PROTOCOL);
+        $protocol = Configuration::getEnum(Variables::OTEL_EXPORTER_OTLP_METRICS_PROTOCOL, Configuration::getEnum(Variables::OTEL_EXPORTER_OTLP_PROTOCOL));
         $temporality = $this->getTemporality();
 
         return new MetricExporter($this->buildTransport($protocol), $temporality);
@@ -79,9 +77,10 @@ class MetricExporterFactory implements MetricExporterFactoryInterface
 
     private function getCompression(): string
     {
-        return Configuration::has(Variables::OTEL_EXPORTER_OTLP_METRICS_COMPRESSION) ?
-            Configuration::getEnum(Variables::OTEL_EXPORTER_OTLP_METRICS_COMPRESSION) :
-            Configuration::getEnum(Variables::OTEL_EXPORTER_OTLP_COMPRESSION, self::DEFAULT_COMPRESSION);
+        return Configuration::getEnum(
+            Variables::OTEL_EXPORTER_OTLP_METRICS_COMPRESSION,
+            Configuration::getEnum(Variables::OTEL_EXPORTER_OTLP_COMPRESSION, self::DEFAULT_COMPRESSION),
+        );
     }
 
     private function getTimeout(): float

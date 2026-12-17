@@ -27,9 +27,7 @@ class LogsExporterFactory implements LogRecordExporterFactoryInterface
     #[\Override]
     public function create(): LogRecordExporterInterface
     {
-        $protocol = Configuration::has(Variables::OTEL_EXPORTER_OTLP_LOGS_PROTOCOL)
-            ? Configuration::getEnum(Variables::OTEL_EXPORTER_OTLP_LOGS_PROTOCOL)
-            : Configuration::getEnum(Variables::OTEL_EXPORTER_OTLP_PROTOCOL);
+        $protocol = Configuration::getEnum(Variables::OTEL_EXPORTER_OTLP_LOGS_PROTOCOL, Configuration::getEnum(Variables::OTEL_EXPORTER_OTLP_PROTOCOL));
 
         return new LogsExporter($this->buildTransport($protocol));
     }
@@ -66,9 +64,10 @@ class LogsExporterFactory implements LogRecordExporterFactoryInterface
 
     private function getCompression(): string
     {
-        return Configuration::has(Variables::OTEL_EXPORTER_OTLP_LOGS_COMPRESSION) ?
-            Configuration::getEnum(Variables::OTEL_EXPORTER_OTLP_LOGS_COMPRESSION) :
-            Configuration::getEnum(Variables::OTEL_EXPORTER_OTLP_COMPRESSION, self::DEFAULT_COMPRESSION);
+        return Configuration::getEnum(
+            Variables::OTEL_EXPORTER_OTLP_LOGS_COMPRESSION,
+            Configuration::getEnum(Variables::OTEL_EXPORTER_OTLP_COMPRESSION, self::DEFAULT_COMPRESSION),
+        );
     }
 
     private function getEndpoint(string $protocol): string

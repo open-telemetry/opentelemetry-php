@@ -136,7 +136,6 @@ deptrac:
           - PsrLog
           - Composer
           - Context
-          - Contrib
           - Extension
           - Polyfills
           - DotenvProvider
@@ -161,6 +160,8 @@ deptrac:
           - +OtelProto
           - Grpc
           - Prometheus
+          - SymfonyConfig
+          - ConfigSDK
       Extension:
           - +API
       OtelProto:

@@ -33,12 +33,23 @@ class SpanExporterFactoryTest extends TestCase
         $this->transport = $this->createMock(TransportInterface::class);
     }
 
-    public function test_unknown_protocol_exception(): void
+    /**
+     * @see https://github.com/open-telemetry/opentelemetry-specification/blob/v1.62.0/specification/configuration/sdk-environment-variables.md#enum
+     */
+    public function test_unknown_protocol_uses_default(): void
     {
-        $this->expectException(\UnexpectedValueException::class);
+        Logging::disable();
         $this->setEnvironmentVariable(Variables::OTEL_EXPORTER_OTLP_PROTOCOL, 'foo');
-        $factory = new SpanExporterFactory();
-        $factory->create();
+        // @phpstan-ignore-next-line
+        $this->transportFactory
+            ->expects($this->once())
+            ->method('create')
+            ->with($this->anything(), 'application/x-protobuf')
+            ->willReturn($this->transport);
+        // @phpstan-ignore-next-line
+        $this->transport->method('contentType')->willReturn('application/x-protobuf');
+
+        (new SpanExporterFactory($this->transportFactory))->create();
     }
 
     /**
@@ -47,6 +58,7 @@ class SpanExporterFactoryTest extends TestCase
     #[DataProvider('configProvider')]
     public function test_create(array $env, string $endpoint, string $protocol, string $compression, array $headerKeys = [], array $expectedValues = []): void
     {
+        Logging::disable();
         foreach ($env as $k => $v) {
             $this->setEnvironmentVariable($k, $v);
         }
@@ -129,6 +141,17 @@ class SpanExporterFactoryTest extends TestCase
                 'compression' => 'none',
                 'headerKeys' => $defaultHeaderKeys,
             ],
+            'unknown signal-specific protocol falls back to general protocol' => [
+                'env' => [
+                    Variables::OTEL_EXPORTER_OTLP_PROTOCOL => KnownValues::VALUE_GRPC,
+                    Variables::OTEL_EXPORTER_OTLP_TRACES_PROTOCOL => 'bogus',
+                    Variables::OTEL_EXPORTER_OTLP_ENDPOINT => 'http://collector:4317',
+                ],
+                'endpoint' => 'http://collector:4317/opentelemetry.proto.collector.trace.v1.TraceService/Export',
+                'protocol' => 'application/x-protobuf',
+                'compression' => 'none',
+                'headerKeys' => $defaultHeaderKeys,
+            ],
             'signal-specific protocol' => [
                 'env' => [
                     Variables::OTEL_EXPORTER_OTLP_PROTOCOL => KnownValues::VALUE_HTTP_JSON,
@@ -157,6 +180,16 @@ class SpanExporterFactoryTest extends TestCase
             'signal-specific compression' => [
                 'env' => [
                     Variables::OTEL_EXPORTER_OTLP_TRACES_COMPRESSION => 'gzip',
+                ],
+                'endpoint' => 'http://localhost:4318/v1/traces',
+                'protocol' => 'application/x-protobuf',
+                'compression' => 'gzip',
+                'headerKeys' => $defaultHeaderKeys,
+            ],
+            'unknown signal-specific compression falls back to general compression' => [
+                'env' => [
+                    Variables::OTEL_EXPORTER_OTLP_COMPRESSION => 'gzip',
+                    Variables::OTEL_EXPORTER_OTLP_TRACES_COMPRESSION => 'bogus',
                 ],
                 'endpoint' => 'http://localhost:4318/v1/traces',
                 'protocol' => 'application/x-protobuf',

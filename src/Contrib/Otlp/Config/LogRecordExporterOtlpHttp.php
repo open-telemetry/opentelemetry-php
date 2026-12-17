@@ -2,18 +2,16 @@
 
 declare(strict_types=1);
 
-namespace OpenTelemetry\Config\SDK\ComponentProvider\Logs;
+namespace OpenTelemetry\Contrib\Otlp\Config;
 
-use Nevay\SPI\ServiceProviderDependency\PackageDependency;
 use OpenTelemetry\API\Common\Time\ClockInterface;
 use OpenTelemetry\API\Configuration\Config\ComponentProvider;
 use OpenTelemetry\API\Configuration\Config\ComponentProviderRegistry;
 use OpenTelemetry\API\Configuration\Context;
-use OpenTelemetry\API\Signals;
-use OpenTelemetry\Config\SDK\ComponentProvider\OtlpExporterNodes;
+use OpenTelemetry\Contrib\Otlp\ContentTypes;
 use OpenTelemetry\Contrib\Otlp\LogsExporter;
+use OpenTelemetry\Contrib\Otlp\OtlpHttpTransportFactory;
 use OpenTelemetry\Contrib\Otlp\OtlpUtil;
-use OpenTelemetry\Contrib\Otlp\Protocols;
 use OpenTelemetry\SDK\Logs\LogRecordExporterInterface;
 use OpenTelemetry\SDK\Registry;
 use Symfony\Component\Config\Definition\Builder\ArrayNodeDefinition;
@@ -23,9 +21,7 @@ use Symfony\Component\Config\Definition\Builder\NodeBuilder;
  * @internal
  * @implements ComponentProvider<LogRecordExporterInterface>
  */
-#[PackageDependency('open-telemetry/exporter-otlp', '^1.7')]
-#[PackageDependency('open-telemetry/transport-grpc', '^1')]
-final class LogRecordExporterOtlpGrpc implements ComponentProvider
+final class LogRecordExporterOtlpHttp implements ComponentProvider
 {
     /**
      * @param array{
@@ -34,24 +30,29 @@ final class LogRecordExporterOtlpGrpc implements ComponentProvider
      *         ca_file: ?string,
      *         cert_file: ?string,
      *         key_file: ?string,
-     *         insecure: ?bool,
      *     },
      *     headers: list<array{name: non-empty-string, value: ?string}>,
      *     headers_list: ?string,
      *     compression: 'gzip'|'none'|null,
      *     timeout: int<0, max>,
+     *     encoding: 'protobuf'|'json',
      * } $properties
      */
     #[\Override]
     public function createPlugin(array $properties, Context $context): LogRecordExporterInterface
     {
-        $protocol = Protocols::GRPC;
         $headers = OtlpUtil::headers($properties['headers'], $properties['headers_list']);
-        $endpoint = OtlpUtil::applyScheme($properties['endpoint'], $properties['tls']['insecure']);
+        $transportFactory = Registry::transportFactory('http');
+        if ($transportFactory instanceof OtlpHttpTransportFactory) {
+            $transportFactory = $transportFactory->withLogger($context->logger);
+        }
 
-        return new LogsExporter(Registry::transportFactory($protocol)->create(
-            endpoint: $endpoint . OtlpUtil::path(Signals::LOGS, $protocol),
-            contentType: Protocols::contentType($protocol),
+        return new LogsExporter($transportFactory->create(
+            endpoint: $properties['endpoint'],
+            contentType: match ($properties['encoding']) {
+                'protobuf' => ContentTypes::PROTOBUF,
+                'json' => ContentTypes::JSON,
+            },
             headers: $headers,
             compression: $properties['compression'],
             timeout: $properties['timeout'] / ClockInterface::MILLIS_PER_SECOND,
@@ -64,6 +65,6 @@ final class LogRecordExporterOtlpGrpc implements ComponentProvider
     #[\Override]
     public function getConfig(ComponentProviderRegistry $registry, NodeBuilder $builder): ArrayNodeDefinition
     {
-        return OtlpExporterNodes::grpc($builder);
+        return OtlpExporterNodes::http($builder, 'http://localhost:4318/v1/logs');
     }
 }

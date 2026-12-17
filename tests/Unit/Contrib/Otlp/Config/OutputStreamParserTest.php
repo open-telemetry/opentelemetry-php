@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace OpenTelemetry\Tests\Unit\Config\SDK\ComponentProvider;
+namespace OpenTelemetry\Tests\Unit\Contrib\Otlp\Config;
 
-use OpenTelemetry\Config\SDK\ComponentProvider\OutputStreamParser;
+use OpenTelemetry\Contrib\Otlp\Config\OutputStreamParser;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;

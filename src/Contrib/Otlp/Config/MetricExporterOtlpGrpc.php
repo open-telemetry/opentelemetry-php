@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace OpenTelemetry\Config\SDK\ComponentProvider\Trace;
+namespace OpenTelemetry\Contrib\Otlp\Config;
 
 use Nevay\SPI\ServiceProviderDependency\PackageDependency;
 use OpenTelemetry\API\Common\Time\ClockInterface;
@@ -10,22 +10,21 @@ use OpenTelemetry\API\Configuration\Config\ComponentProvider;
 use OpenTelemetry\API\Configuration\Config\ComponentProviderRegistry;
 use OpenTelemetry\API\Configuration\Context;
 use OpenTelemetry\API\Signals;
-use OpenTelemetry\Config\SDK\ComponentProvider\OtlpExporterNodes;
+use OpenTelemetry\Contrib\Otlp\MetricExporter;
 use OpenTelemetry\Contrib\Otlp\OtlpUtil;
 use OpenTelemetry\Contrib\Otlp\Protocols;
-use OpenTelemetry\Contrib\Otlp\SpanExporter;
+use OpenTelemetry\SDK\Metrics\MetricExporterInterface;
+use OpenTelemetry\SDK\Metrics\TemporalityPreference;
 use OpenTelemetry\SDK\Registry;
-use OpenTelemetry\SDK\Trace\SpanExporterInterface;
 use Symfony\Component\Config\Definition\Builder\ArrayNodeDefinition;
 use Symfony\Component\Config\Definition\Builder\NodeBuilder;
 
 /**
  * @internal
- * @implements ComponentProvider<SpanExporterInterface>
+ * @implements ComponentProvider<MetricExporterInterface>
  */
-#[PackageDependency('open-telemetry/exporter-otlp', '^1.7')]
 #[PackageDependency('open-telemetry/transport-grpc', '^1')]
-final class SpanExporterOtlpGrpc implements ComponentProvider
+final class MetricExporterOtlpGrpc implements ComponentProvider
 {
     /**
      * @param array{
@@ -40,17 +39,23 @@ final class SpanExporterOtlpGrpc implements ComponentProvider
      *     headers_list: ?string,
      *     compression: 'gzip'|'none'|null,
      *     timeout: int<0, max>,
+     *     temporality_preference: 'cumulative'|'delta'|'low_memory',
+     *     default_histogram_aggregation: 'explicit_bucket_histogram'|'base2_exponential_bucket_histogram',
      * } $properties
      */
     #[\Override]
-    public function createPlugin(array $properties, Context $context): SpanExporterInterface
+    public function createPlugin(array $properties, Context $context): MetricExporterInterface
     {
         $protocol = Protocols::GRPC;
+
         $headers = OtlpUtil::headers($properties['headers'], $properties['headers_list']);
+
+        $temporality = TemporalityPreference::fromName($properties['temporality_preference']);
+
         $endpoint = OtlpUtil::applyScheme($properties['endpoint'], $properties['tls']['insecure']);
 
-        return new SpanExporter(Registry::transportFactory($protocol)->create(
-            endpoint: $endpoint . OtlpUtil::path(Signals::TRACE, $protocol),
+        return new MetricExporter(Registry::transportFactory($protocol)->create(
+            endpoint: $endpoint . OtlpUtil::path(Signals::METRICS, $protocol),
             contentType: Protocols::contentType($protocol),
             headers: $headers,
             compression: $properties['compression'],
@@ -58,12 +63,27 @@ final class SpanExporterOtlpGrpc implements ComponentProvider
             cacert: $properties['tls']['ca_file'],
             cert: $properties['tls']['cert_file'],
             key: $properties['tls']['key_file'],
-        ), logger: $context->logger);
+        ), $temporality, logger: $context->logger);
     }
 
     #[\Override]
     public function getConfig(ComponentProviderRegistry $registry, NodeBuilder $builder): ArrayNodeDefinition
     {
-        return OtlpExporterNodes::grpc($builder);
+        $node = OtlpExporterNodes::grpc($builder);
+        $node
+            ->children()
+                ->enumNode('temporality_preference')
+                    ->values(['cumulative', 'delta', 'low_memory'])
+                    ->defaultValue('cumulative')
+                ->end()
+                // TODO honour default_histogram_aggregation
+                ->enumNode('default_histogram_aggregation')
+                    ->values(['explicit_bucket_histogram', 'base2_exponential_bucket_histogram'])
+                    ->defaultValue('explicit_bucket_histogram')
+                ->end()
+            ->end()
+        ;
+
+        return $node;
     }
 }
