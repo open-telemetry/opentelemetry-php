@@ -9,6 +9,43 @@ coverage:
     project: true
     patch: false
 
+# One component per split package, for its coverage badge. dev-tools packages:badges matches a
+# package by its prefix followed by /**, so keep that form.
+component_management:
+  individual_components:
+    - component_id: context
+      name: open-telemetry/context
+      paths:
+        - "src/Context/**"
+    - component_id: api
+      name: open-telemetry/api
+      paths:
+        - "src/API/**"
+    - component_id: sdk
+      name: open-telemetry/sdk
+      paths:
+        - "src/SDK/**"
+    - component_id: sdk_configuration
+      name: open-telemetry/sdk-configuration
+      paths:
+        - "src/Config/SDK/**"
+    - component_id: exporter_otlp
+      name: open-telemetry/exporter-otlp
+      paths:
+        - "src/Contrib/Otlp/**"
+    - component_id: transport_grpc
+      name: open-telemetry/transport-grpc
+      paths:
+        - "src/Contrib/Grpc/**"
+    - component_id: exporter_zipkin
+      name: open-telemetry/exporter-zipkin
+      paths:
+        - "src/Contrib/Zipkin/**"
+    - component_id: extension_propagator_b3
+      name: open-telemetry/extension-propagator-b3
+      paths:
+        - "src/Extension/Propagator/B3/**"
+
 parsers:
   gcov:
     branch_detection:

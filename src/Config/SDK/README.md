@@ -1,3 +1,8 @@
+<!-- package-badges:start -->
+[![CI](https://github.com/open-telemetry/opentelemetry-php/actions/workflows/php.yml/badge.svg?branch=main)](https://github.com/open-telemetry/opentelemetry-php/actions/workflows/php.yml?query=branch%3Amain)
+[![Coverage](https://codecov.io/gh/open-telemetry/opentelemetry-php/branch/main/graph/badge.svg?component=sdk_configuration)](https://app.codecov.io/gh/open-telemetry/opentelemetry-php/components?components%5B0%5D=sdk_configuration)
+<!-- package-badges:end -->
+
 # OpenTelemetry SDK configuration
 
 ## Installation
