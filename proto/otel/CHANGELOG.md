@@ -10,6 +10,8 @@ the protocol itself are in the
 
 ## Unreleased
 
+## 1.12.0 - 2026-12-17
+
 ### Changed
 
 - Generated from `opentelemetry-proto` v1.12.0, up from v1.11.1 ([#NNNN]).

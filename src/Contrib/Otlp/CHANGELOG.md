@@ -6,10 +6,29 @@ upgraders can check them in one place.
 
 ## Unreleased
 
+## 1.8.0 - 2026-12-17
+
+### Breaking changes
+
+- Conflicts with `open-telemetry/sdk-configuration` below 0.13, which registers the same OTLP exporter providers.
+  Upgrade it with this package ([#2202]).
+
 ### Added
 
 - `OtlpHttpTransportFactory::withLogger()` returns a copy whose transports log their internal messages through the
   given PSR-3 logger ([#2179]).
+- `SpanExporter` and `LogsExporter` implement `PartialSuccessInterface`, so the batch processors count only the
+  spans or log records the collector rejected as failed ([#2175]).
+- The `otlp_http`, `otlp_grpc` and `otlp_file/development` span, metric and log record exporter providers for
+  declarative configuration, registered through SPI. They used to ship in `open-telemetry/sdk-configuration` ([#2202]).
+
+### Fixed
+
+- With the next `open-telemetry/sdk` release, an unrecognized protocol or temporality preference logs a warning and
+  the default is used, instead of throwing an exception, as reported in
+  [#2137](https://github.com/open-telemetry/opentelemetry-php/issues/2137). For an unrecognized signal-specific
+  protocol, `OTEL_EXPORTER_OTLP_PROTOCOL` is used if set, and for an unrecognized signal-specific compression,
+  `OTEL_EXPORTER_OTLP_COMPRESSION` ([#2173]).
 
 ## 1.7.0 - 2026-12-04
 
@@ -112,4 +131,7 @@ See the [GitHub releases](https://github.com/opentelemetry-php/exporter-otlp/rel
 [#2129]: https://github.com/open-telemetry/opentelemetry-php/pull/2129
 [#2144]: https://github.com/open-telemetry/opentelemetry-php/pull/2144
 [#2160]: https://github.com/open-telemetry/opentelemetry-php/pull/2160
+[#2173]: https://github.com/open-telemetry/opentelemetry-php/pull/2173
+[#2175]: https://github.com/open-telemetry/opentelemetry-php/pull/2175
 [#2179]: https://github.com/open-telemetry/opentelemetry-php/pull/2179
+[#2202]: https://github.com/open-telemetry/opentelemetry-php/pull/2202
