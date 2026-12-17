@@ -10,6 +10,12 @@ conventions themselves are in the
 
 ## Unreleased
 
+## 1.46.0 - 2026-12-17
+
+### Changed
+
+- Generated from [semantic conventions 1.46.0](https://github.com/open-telemetry/semantic-conventions/releases/tag/v1.46.0) ([#2204]).
+
 ## 1.45.1 - 2026-11-26
 
 ### Fixed
@@ -26,6 +32,7 @@ conventions themselves are in the
 - Generated from [semantic conventions 1.45.0](https://github.com/open-telemetry/semantic-conventions/releases/tag/v1.45.0) ([#2111]).
 
 [#2111]: https://github.com/open-telemetry/opentelemetry-php/pull/2111
+[#2204]: https://github.com/open-telemetry/opentelemetry-php/pull/2204
 
 ## 1.44.0 and earlier
 

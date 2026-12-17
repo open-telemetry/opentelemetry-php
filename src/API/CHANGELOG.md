@@ -6,6 +6,8 @@ upgraders can check them in one place.
 
 ## Unreleased
 
+## 1.14.0 - 2026-12-17
+
 ### Breaking changes
 
 - `ConfigProviderInterface::getInstrumentationConfig()` no longer takes a `Context`. A call that passes one by name
@@ -23,6 +25,9 @@ upgraders can check them in one place.
   `Globals::configProvider()->getInstrumentationConfig()`. Read it inside a hook, not from the autoload file: any
   `Globals` call made before the SDK autoloader has run leaves every global noop ([#2152]).
 - `EnvResolver::MAXIMUM_INTEGER`, the default upper limit of `int()` and `numeric()`, 2147483647 ([#2194]).
+- `SanitizationConfig`, the general sanitization options of declarative configuration.
+  Instrumentations read it from the instrumentation configuration to learn which query parameters
+  to redact from URLs. It is experimental ([#2170]).
 
 ### Fixed
 
@@ -114,3 +119,4 @@ See the [GitHub releases](https://github.com/opentelemetry-php/api/releases).
 [#2152]: https://github.com/open-telemetry/opentelemetry-php/pull/2152
 [#2186]: https://github.com/open-telemetry/opentelemetry-php/issues/2186
 [#2194]: https://github.com/open-telemetry/opentelemetry-php/pull/2194
+[#2170]: https://github.com/open-telemetry/opentelemetry-php/pull/2170

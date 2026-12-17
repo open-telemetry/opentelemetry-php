@@ -6,6 +6,8 @@ upgraders can check them in one place.
 
 ## Unreleased
 
+## 1.4.1 - 2026-12-17
+
 ### Fixed
 
 - The process could abort at exit with `Check failed: wakeup_fd_->Wakeup().ok()`. ext-grpc kept the transport's
