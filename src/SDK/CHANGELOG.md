@@ -6,12 +6,18 @@ upgraders can check them in one place.
 
 ## Unreleased
 
+## 1.20.0 - 2026-12-17
+
 ### Breaking changes
 
 - `ReadableLogRecord::$convertedAttributes` is nullable, and the attributes are built when first read. A subclass
   that redeclares the property, or sets it without calling the parent constructor, must change ([#2131]).
 - Requires `open-telemetry/api` 1.14, for `Configurator::withConfigProvider()` and the new
   `ConfigProviderInterface::getInstrumentationConfig()` signature ([#2152]).
+- `ConsoleExporterFactory` (logs) and `ConsoleSpanExporterFactory` create their exporter without a transport, as
+  `ConsoleMetricExporterFactory` already does, so it writes to `php://stdout` by default. A custom `stream` transport
+  factory registered in the `Registry` no longer applies to them; to use a different transport, construct the
+  exporter with it directly ([#2214]).
 
 ### Added
 
@@ -26,6 +32,8 @@ upgraders can check them in one place.
 - `ExtendedLogRecordProcessorInterface`, with `isEnabled()`. `Logger::isEnabled()` returns false when the processor
   reports that it would drop the record. The batch, simple, multi and noop processors implement it. The interface is
   experimental ([#2131]).
+- `OpenTelemetry\SDK\Common\Export\PartialSuccessInterface`: an exporter can implement it to report how many items
+  the receiver rejected in a partial success, so the batch processors count only those as failed ([#2175]).
 
 ### Changed
 
@@ -35,6 +43,8 @@ upgraders can check them in one place.
   does this for every initializer, so environment-based configuration is covered too. Instrumentation registered
   through the `Instrumentation` SPI, such as `open-telemetry/opentelemetry-auto-psr18` 1.5.0, no longer traces the
   exports of the span processors or the batch log record processor with either ([#2186]).
+- `Logs\Exporter\ConsoleExporter` and `Trace\SpanExporter\ConsoleSpanExporter` write to `php://stdout` when no
+  transport is given, as `ConsoleMetricExporter` already does. Passing a transport works as before ([#2199]).
 
 ### Fixed
 
@@ -52,6 +62,22 @@ upgraders can check them in one place.
 - Each series of a metric stream keeps its own exemplars. They shared one reservoir, so one series' measurements
   replaced another's exemplars, and a histogram could export an exemplar for only one of its series. A fixed-size
   reservoir also fills its empty slots before it starts sampling ([#2180]).
+- An unrecognized enum `OTEL_*` value, such as `OTEL_TRACES_SAMPLER=not-a-sampler`, logs a warning and the default
+  is used, as reported in [#2137](https://github.com/open-telemetry/opentelemetry-php/issues/2137). It used to abort
+  SDK initialization for the sampler and span processor, and an unknown `OTEL_METRICS_EXEMPLAR_FILTER` now means
+  `trace_based` instead of no exemplars. `OTEL_TRACES_SAMPLER=xray`, which the SDK can't build, also falls back to
+  `parentbased_always_on`. An unrecognized value in one source is skipped and the next source, such as php.ini, is
+  used ([#2173]).
+- `BatchSpanProcessor` and `BatchLogRecordProcessor` internal metrics follow the semantic conventions. If you collect
+  them, counts and attributes change: a drop because the queue is full has `error.type` `queue_full` instead of
+  `_OTHER`; `processed` counts a batch when it is passed to the exporter, without `error.type` even if the export
+  fails; and `exported` has `error.type` `_OTHER` when the export returns `false`, which counted as a success.
+  When the exporter implements the new `PartialSuccessInterface` and reports a partial success, only the rejected
+  items have `error.type` `rejected` ([#2175]).
+- `Configuration::getRatio()` ignores an invalid ratio with a warning and tries the next source, then the default. It
+  threw on the first invalid value, even when php.ini set a valid one ([#2195]).
+- The `traceidratio` and `parentbased_traceidratio` samplers use a ratio of 1.0 when `OTEL_TRACES_SAMPLER_ARG` is
+  unset or invalid, as the spec requires. SDK setup used to fail ([#2195]).
 
 ## 1.19.0 - 2026-12-04
 
@@ -321,4 +347,9 @@ See the [GitHub releases](https://github.com/opentelemetry-php/sdk/releases).
 [#2186]: https://github.com/open-telemetry/opentelemetry-php/issues/2186
 [#2180]: https://github.com/open-telemetry/opentelemetry-php/pull/2180
 [#2190]: https://github.com/open-telemetry/opentelemetry-php/pull/2190
+[#2173]: https://github.com/open-telemetry/opentelemetry-php/pull/2173
+[#2175]: https://github.com/open-telemetry/opentelemetry-php/pull/2175
+[#2195]: https://github.com/open-telemetry/opentelemetry-php/pull/2195
+[#2199]: https://github.com/open-telemetry/opentelemetry-php/pull/2199
+[#2214]: https://github.com/open-telemetry/opentelemetry-php/pull/2214
 [GHSA-fc6f-cp96-6g5w]: https://github.com/open-telemetry/opentelemetry-php/security/advisories/GHSA-fc6f-cp96-6g5w
