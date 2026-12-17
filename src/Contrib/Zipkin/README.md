@@ -3,6 +3,10 @@
 [![Mirror](https://img.shields.io/badge/mirror-opentelemetry--php:exporter--zipkin-blue)](https://github.com/opentelemetry-php/exporter-zipkin)
 [![Latest Version](http://poser.pugx.org/open-telemetry/exporter-zipkin/v/unstable)](https://packagist.org/packages/open-telemetry/exporter-zipkin/)
 [![Stable](http://poser.pugx.org/open-telemetry/exporter-zipkin/v/stable)](https://packagist.org/packages/open-telemetry/exporter-zipkin/)
+<!-- package-badges:start -->
+[![CI](https://github.com/open-telemetry/opentelemetry-php/actions/workflows/php.yml/badge.svg?branch=main)](https://github.com/open-telemetry/opentelemetry-php/actions/workflows/php.yml?query=branch%3Amain)
+[![Coverage](https://codecov.io/gh/open-telemetry/opentelemetry-php/branch/main/graph/badge.svg?component=exporter_zipkin)](https://app.codecov.io/gh/open-telemetry/opentelemetry-php/components?components%5B0%5D=exporter_zipkin)
+<!-- package-badges:end -->
 
 # OpenTelemetry Zipkin Exporter
 

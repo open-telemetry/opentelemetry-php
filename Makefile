@@ -12,7 +12,7 @@ help: ## Show this help
 	@awk 'BEGIN {FS = ":.*?## "} /^[a-zA-Z0-9_-]+:.*?## / {printf "  \033[32m%-18s\033[0m %s\n", $$1, $$2}' $(MAKEFILE_LIST)
 all: update all-checks ## Update to latest and run all checks
 all-lowest: update-lowest all-checks ## Update to lowest dependencies and run all checks
-all-checks: rector style deptrac psr4 packages-composer phan psalm phpstan test spi ## Run all checks
+all-checks: rector style deptrac psr4 packages-composer phan psalm phpstan test spi package-badges ## Run all checks
 pull: ## Pull latest developer image
 	$(DOCKER_COMPOSE) pull php
 build: ## Build developer image locally
@@ -60,6 +60,8 @@ phpmetrics: ## Run php metrics
 	$(DC_RUN_PHP) env XDEBUG_MODE=off vendor-bin/phpmetrics/vendor/bin/phpmetrics --config=./phpmetrics.json --junit=junit.xml
 spi: ## Validate SPI package dependencies
 	$(DC_RUN_PHP) env XDEBUG_MODE=off vendor/bin/otel packages:spi:check
+package-badges: ## Update each package's CI and coverage badges, and the README's table of them
+	$(DC_RUN_PHP) env XDEBUG_MODE=off vendor/bin/otel packages:badges --coverage=component --write
 php-support: ## Update the supported PHP versions in the README and docs
 	$(DC_RUN_PHP) env XDEBUG_MODE=off vendor/bin/otel php:support --write --file README.md --file docs/versioning.md
 smoke-test-examples: smoke-test-isolated-examples smoke-test-exporter-examples smoke-test-collector-integration smoke-test-prometheus-example ## Run smoke test examples

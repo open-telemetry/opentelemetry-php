@@ -57,6 +57,7 @@ make test-unit      # Unit tests only
 make test-integration # Integration tests only
 make style          # Run php-cs-fixer (auto-fix)
 make php-support    # Update the supported PHP versions in the README and docs
+make package-badges # Update each package's CI and coverage badges, and the README's table of them
 make rector-write   # Apply rector refactoring
 make deptrac        # Check architectural layer dependencies
 make phan           # Phan static analysis
@@ -199,6 +200,7 @@ The blocking checks in `.github/workflows/php.yml` run on PHP 8.2 to 8.6:
 5. `make phpstan`: no static analysis errors
 6. `make test`: unit and integration tests pass
 7. `make spi`: no outdated SPI package dependencies
+8. `make package-badges`: CI runs `packages:badges --check`, so run it locally to update the badges
 
 Phan and Psalm run in CI but don't block, and Rector isn't run in CI. `make all-checks` runs all of the above plus
 `rector`, `phan` and `psalm`.
