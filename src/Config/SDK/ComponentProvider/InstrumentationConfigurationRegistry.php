@@ -11,8 +11,10 @@ use OpenTelemetry\API\Configuration\Context;
 use OpenTelemetry\API\Instrumentation\AutoInstrumentation\ConfigurationRegistry;
 use OpenTelemetry\API\Instrumentation\AutoInstrumentation\InstrumentationConfiguration;
 use OpenTelemetry\API\Instrumentation\Configuration\General\Config\HttpConfigProvider;
+use OpenTelemetry\API\Instrumentation\Configuration\General\Config\SanitizationConfigProvider;
 use OpenTelemetry\API\Instrumentation\Configuration\General\Config\SemconvConfig;
 use OpenTelemetry\API\Instrumentation\Configuration\General\HttpConfig;
+use OpenTelemetry\API\Instrumentation\Configuration\General\SanitizationConfig;
 use OpenTelemetry\Config\SDK\Configuration\IgnoresUnknownProviders;
 use OpenTelemetry\Config\SDK\Configuration\Validation;
 use Symfony\Component\Config\Definition\Builder\ArrayNodeDefinition;
@@ -47,7 +49,10 @@ class InstrumentationConfigurationRegistry implements ComponentProvider
      * @param array{
      *     "instrumentation/development"?: array{
      *         php?: array<string, ComponentPlugin<?InstrumentationConfiguration>>,
-     *         general?: array{http?: array}
+     *         general?: array{
+     *             http?: array,
+     *             sanitization?: array{url?: array{sensitive_query_parameters?: list<string>|null}},
+     *         }
      *     }
      * } $properties
      */
@@ -64,6 +69,9 @@ class InstrumentationConfigurationRegistry implements ComponentProvider
         }
         if (($http = $instrumentation['general']['http'] ?? null) !== null) {
             $configurationRegistry->add(new HttpConfig($http));
+        }
+        if (($sanitization = $instrumentation['general']['sanitization'] ?? null) !== null) {
+            $configurationRegistry->add(new SanitizationConfig($sanitization));
         }
 
         return $configurationRegistry;
@@ -106,7 +114,7 @@ class InstrumentationConfigurationRegistry implements ComponentProvider
     /**
      * `ExperimentalGeneralInstrumentation`: fixed properties, not a component map, because a scalar
      * sibling such as `stability_opt_in_list` cannot resolve to a provider. Everything but `http`
-     * is validated and discarded, since nothing in this SDK reads it yet.
+     * and `sanitization` is validated and discarded, since nothing in this SDK reads it yet.
      */
     private function getGeneralConfig(ComponentProviderRegistry $registry, NodeBuilder $builder): ArrayNodeDefinition
     {
@@ -120,7 +128,7 @@ class InstrumentationConfigurationRegistry implements ComponentProvider
                 ->append($this->getSemconvOnlyConfig('gen_ai', $builder))
                 ->append($this->getSemconvOnlyConfig('messaging', $builder))
                 ->append($this->getSemconvOnlyConfig('rpc', $builder))
-                ->append($this->getSanitizationConfig($builder))
+                ->append((new SanitizationConfigProvider())->getConfig($registry, $builder))
                 ->scalarNode('stability_opt_in_list')
                     ->defaultNull()
                     ->validate()->always(Validation::ensureString())->end()
@@ -138,26 +146,6 @@ class InstrumentationConfigurationRegistry implements ComponentProvider
             ->ignoreExtraKeys()
             ->children()
                 ->append(SemconvConfig::node($builder))
-            ->end()
-        ;
-
-        return $node;
-    }
-
-    private function getSanitizationConfig(NodeBuilder $builder): ArrayNodeDefinition
-    {
-        $node = $builder->arrayNode('sanitization');
-        $node
-            ->ignoreExtraKeys()
-            ->children()
-                ->arrayNode('url')
-                    ->ignoreExtraKeys()
-                    ->children()
-                        ->arrayNode('sensitive_query_parameters')
-                            ->scalarPrototype()->validate()->always(Validation::ensureString())->end()->end()
-                        ->end()
-                    ->end()
-                ->end()
             ->end()
         ;
 

@@ -17,6 +17,9 @@ deptrac:
     OpenTelemetry\API\Instrumentation\Configuration\General\Config\HttpConfigProvider:
       - Symfony\Component\Config\Definition\Builder\ArrayNodeDefinition
       - Symfony\Component\Config\Definition\Builder\NodeBuilder
+    OpenTelemetry\API\Instrumentation\Configuration\General\Config\SanitizationConfigProvider:
+      - Symfony\Component\Config\Definition\Builder\ArrayNodeDefinition
+      - Symfony\Component\Config\Definition\Builder\NodeBuilder
     OpenTelemetry\API\Instrumentation\Configuration\General\Config\SemconvConfig:
       - Symfony\Component\Config\Definition\Builder\ArrayNodeDefinition
       - Symfony\Component\Config\Definition\Builder\NodeBuilder
