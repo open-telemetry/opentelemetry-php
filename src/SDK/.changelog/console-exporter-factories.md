@@ -1,4 +1,4 @@
-### Changed
+### Breaking changes
 
 - `ConsoleExporterFactory` (logs) and `ConsoleSpanExporterFactory` create their exporter without a transport, as
   `ConsoleMetricExporterFactory` already does, so it writes to `php://stdout` by default. A custom `stream` transport
