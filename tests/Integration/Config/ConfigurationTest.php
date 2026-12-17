@@ -723,27 +723,23 @@ final class ConfigurationTest extends TestCase
             },
         );
 
-        try {
-            $factory = new ConfigurationFactory([new LogRecordProcessorBatch(), new LogRecordExporterFailing()], new OpenTelemetrySdk(), new EnvSourceReader([]));
-            $sdk = $factory->process([Yaml::parse(<<<'YAML'
-                file_format: "1.0"
-                log_level: warn
-                logger_provider:
-                  processors:
-                  - batch:
-                      exporter:
-                        failing:
-                YAML)])->create(new Context())->build();
+        $factory = new ConfigurationFactory([new LogRecordProcessorBatch(), new LogRecordExporterFailing()], new OpenTelemetrySdk(), new EnvSourceReader([]));
+        $sdk = $factory->process([Yaml::parse(<<<'YAML'
+            file_format: "1.0"
+            log_level: warn
+            logger_provider:
+              processors:
+              - batch:
+                  exporter:
+                    failing:
+            YAML)])->create(new Context())->build();
 
-            Logging::setLogWriter($logWriter);
-            Logging::setLogLevel(LogLevel::EMERGENCY);
-            $loggerProvider = $sdk->getLoggerProvider();
-            $this->assertInstanceOf(LoggerProvider::class, $loggerProvider);
-            $loggerProvider->getLogger('test')->emit((new LogRecord('body'))->setAttributes(['a' => 1, 'b' => 2]));
-            $loggerProvider->forceFlush();
-        } finally {
-            Logging::reset();
-        }
+        Logging::setLogWriter($logWriter);
+        Logging::setLogLevel(LogLevel::EMERGENCY);
+        $loggerProvider = $sdk->getLoggerProvider();
+        $this->assertInstanceOf(LoggerProvider::class, $loggerProvider);
+        $loggerProvider->getLogger('test')->emit((new LogRecord('body'))->setAttributes(['a' => 1, 'b' => 2]));
+        $loggerProvider->forceFlush();
 
         $this->assertEqualsCanonicalizing([
             [LogLevel::WARNING, 'Dropped log attributes'],
