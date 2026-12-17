@@ -1,0 +1,41 @@
+name: Deprecation reminders
+
+# Contrib has issues turned off, so proposals to deprecate a contrib package are issues here,
+# labelled deprecation. This comments on each one as its deadlines in contrib's MAINTENANCE.md pass.
+# It runs on open and edit too, so an unreadable removal date is reported straight away.
+
+on:
+  schedule:
+    - cron: '41 21 * * *' # daily
+  workflow_dispatch:
+  issues:
+    types: [ opened, edited ]
+
+permissions:
+  contents: read
+
+jobs:
+  remind:
+    name: Comment on passed deadlines
+    runs-on: ubuntu-latest
+    if: >-
+      github.repository == 'open-telemetry/opentelemetry-php' && (
+        github.event_name != 'issues' || contains(github.event.issue.labels.*.name, 'deprecation')
+      )
+    # Queue rather than cancel, so two runs can't both post the same reminder
+    concurrency:
+      group: ${{ github.workflow }}
+      cancel-in-progress: false
+    permissions:
+      contents: read
+      issues: write # to comment on deprecation issues
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Comment on passed deadlines
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: script/deprecation-reminders.sh
