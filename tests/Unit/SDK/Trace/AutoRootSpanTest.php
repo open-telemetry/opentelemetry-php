@@ -841,8 +841,7 @@ class AutoRootSpanTest extends TestCase
         $this->setEnvironmentVariable('OTEL_PHP_DEBUG_SCOPES_DISABLED', 'true');
         $this->setEnvironmentVariable(Variables::OTEL_PHP_INSTRUMENTATION_HTTP_SERVER_CAPTURE_REQUEST_BODY, 'true');
         $request = new ServerRequest('POST', 'https://example.com/foo', ['Content-Type' => 'text/plain'], 'hello');
-        $span = $this->createMock(SpanInterface::class);
-        $this->tracer->method('spanBuilder')->willReturn($this->spanBuilderReturning($span));
+        $this->tracer->method('spanBuilder')->willReturn($this->spanBuilderReturning($this->createMock(SpanInterface::class)));
         $property = new \ReflectionProperty(AutoRootSpan::class, 'request');
 
         $rootScope = new \ReflectionProperty(AutoRootSpan::class, 'rootScope');
@@ -867,9 +866,7 @@ class AutoRootSpanTest extends TestCase
         $this->setEnvironmentVariable('OTEL_PHP_DEBUG_SCOPES_DISABLED', 'true');
         $this->setEnvironmentVariable(Variables::OTEL_PHP_INSTRUMENTATION_HTTP_SERVER_CAPTURE_REQUEST_BODY, 'not-a-boolean');
         $request = new ServerRequest('POST', 'https://example.com/foo', ['Content-Type' => 'text/plain'], 'hello');
-
-        $span = $this->createMock(SpanInterface::class);
-        $this->tracer->method('spanBuilder')->willReturn($this->spanBuilderReturning($span));
+        $this->tracer->method('spanBuilder')->willReturn($this->spanBuilderReturning($this->createMock(SpanInterface::class)));
 
         $this->useThrowingLogWriter();
 
