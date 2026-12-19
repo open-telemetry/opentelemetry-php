@@ -250,8 +250,8 @@ class SdkAutoloaderTest extends TestCase
     }
 
     /**
-     * Isolated because the SPI registration below has to happen before anything in this process has
-     * loaded the EnvComponentLoader service.
+     * Isolated because an SPI registration lasts for the rest of the process, and would add the
+     * recorder to every later test that loads configuration from the environment.
      */
     #[RunInSeparateProcess]
     #[PreserveGlobalState(false)]
@@ -260,7 +260,6 @@ class SdkAutoloaderTest extends TestCase
         ServiceLoader::register(EnvComponentLoader::class, GeneralExtensionEnvRecorder::class);
 
         $this->setEnvironmentVariable(Variables::OTEL_PHP_AUTOLOAD_ENABLED, 'true');
-        $this->setEnvironmentVariable('OTEL_PHP_INSTRUMENTATION_HTTP_REQUEST_HEADERS', 'Accept');
 
         $this->assertTrue(SdkAutoloader::autoload());
         $configuration = Globals::configProvider()->getInstrumentationConfig();
