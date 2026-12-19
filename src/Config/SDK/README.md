@@ -209,6 +209,23 @@ builds the SDK, and a call made before the SDK autoloader has run leaves every g
 `ConfigProperties` is marked experimental. The spec's accessors will be added alongside `get()`,
 which stays.
 
+The `general` configurations, such as `General\HttpConfig` and `General\SanitizationConfig`, are
+created before the `php` ones, so a `php` instrumentation's component provider can read them from
+its `Context`. The extension is null when the file has no matching `general` section, and with an
+older `sdk-configuration` that doesn't provide it, so keep a fallback:
+
+```php
+use OpenTelemetry\API\Configuration\Context;
+use OpenTelemetry\API\Instrumentation\AutoInstrumentation\InstrumentationConfiguration;
+use OpenTelemetry\API\Instrumentation\Configuration\General\SanitizationConfig;
+
+public function createPlugin(array $properties, Context $context): InstrumentationConfiguration
+{
+    $sanitization = $context->getExtension(SanitizationConfig::class);
+    // ...
+}
+```
+
 ## Contributing
 
 This repository is a read-only git subtree split.

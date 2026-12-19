@@ -61,17 +61,23 @@ class InstrumentationConfigurationRegistry implements ComponentProvider
     {
         $instrumentation = $properties['instrumentation/development'] ?? [];
 
+        $general = [];
+        if (($http = $instrumentation['general']['http'] ?? null) !== null) {
+            $general[] = new HttpConfig($http);
+        }
+        if (($sanitization = $instrumentation['general']['sanitization'] ?? null) !== null) {
+            $general[] = new SanitizationConfig($sanitization);
+        }
+
         $configurationRegistry = new ConfigurationRegistry();
+        foreach ($general as $configuration) {
+            $configurationRegistry->add($configuration);
+            $context = $context->withExtension($configuration);
+        }
         foreach ($instrumentation['php'] ?? [] as $plugin) {
             if (($configuration = $plugin->create($context)) !== null) {
                 $configurationRegistry->add($configuration);
             }
-        }
-        if (($http = $instrumentation['general']['http'] ?? null) !== null) {
-            $configurationRegistry->add(new HttpConfig($http));
-        }
-        if (($sanitization = $instrumentation['general']['sanitization'] ?? null) !== null) {
-            $configurationRegistry->add(new SanitizationConfig($sanitization));
         }
 
         return $configurationRegistry;
