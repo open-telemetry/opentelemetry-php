@@ -30,7 +30,7 @@ class AttributesParser
 {
     public static function parseAttributesList(?string $list): array
     {
-        return MapParser::parse($list);
+        return MapParser::decode(MapParser::parse($list));
     }
 
     /**

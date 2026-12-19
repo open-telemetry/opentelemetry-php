@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace OpenTelemetry\SDK\Common\Configuration\Parser;
 
 use InvalidArgumentException;
+use function rawurldecode;
 
 class MapParser
 {
@@ -34,6 +35,23 @@ class MapParser
         }
 
         return $result;
+    }
+
+    /**
+     * Percent-decode resource attribute values (RFC 3986).
+     * Keys are left untouched, matching the other SDKs: Go, Java, Python and .NET decode values only.
+     * `+` stays a literal plus: use rawurldecode, not urldecode.
+     *
+     * @see https://github.com/open-telemetry/opentelemetry-specification/blob/v1.63.0/specification/resource/sdk.md#specifying-resource-information-via-an-environment-variable
+     */
+    public static function decode(array $attributes): array
+    {
+        $decoded = [];
+        foreach ($attributes as $key => $value) {
+            $decoded[$key] = rawurldecode($value);
+        }
+
+        return $decoded;
     }
 
     private static function validateKeyValuePair(string $pair)

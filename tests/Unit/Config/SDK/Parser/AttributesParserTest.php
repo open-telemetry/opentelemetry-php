@@ -24,6 +24,17 @@ class AttributesParserTest extends TestCase
         $this->assertEquals($expected, AttributesParser::parseAttributesList($string));
     }
 
+    public function test_parse_attributes_list_decodes_percent_encoded_values(): void
+    {
+        $string = 'my%3Dkey=a+b,key2=%2C%3D';
+        $expected = [
+            'my%3Dkey' => 'a+b',
+            'key2' => ',=',
+        ];
+
+        $this->assertEquals($expected, AttributesParser::parseAttributesList($string));
+    }
+
     public function test_apply_include_exclude(): void
     {
         $attributes = [
