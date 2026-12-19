@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace OpenTelemetry\SemConv;
 
-// @mago-expect lint:too-many-enum-cases
 enum Version: string
 {
     case VERSION_1_46_0 = '1.46.0';
