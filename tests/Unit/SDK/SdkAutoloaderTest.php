@@ -9,6 +9,9 @@ use OpenTelemetry\API\Behavior\Internal\Logging;
 use OpenTelemetry\API\Behavior\Internal\LogWriter\LogWriterInterface;
 use OpenTelemetry\API\Configuration\Config\ComponentProvider;
 use OpenTelemetry\API\Configuration\Config\ComponentProviderRegistry;
+use OpenTelemetry\API\Configuration\ConfigEnv\EnvComponentLoader;
+use OpenTelemetry\API\Configuration\ConfigEnv\EnvComponentLoaderRegistry;
+use OpenTelemetry\API\Configuration\ConfigEnv\EnvResolver;
 use OpenTelemetry\API\Configuration\Context;
 use OpenTelemetry\API\Globals;
 use OpenTelemetry\API\Instrumentation\AutoInstrumentation\InstrumentationConfiguration;
@@ -246,6 +249,27 @@ class SdkAutoloaderTest extends TestCase
         $this->assertSame(['Accept'], $http->config['server']['request_captured_headers']);
     }
 
+    /**
+     * Isolated because the SPI registration below has to happen before anything in this process has
+     * loaded the EnvComponentLoader service.
+     */
+    #[RunInSeparateProcess]
+    #[PreserveGlobalState(false)]
+    public function test_autoload_from_environment_gives_general_configs_to_instrumentation_loaders(): void
+    {
+        ServiceLoader::register(EnvComponentLoader::class, GeneralExtensionEnvRecorder::class);
+
+        $this->setEnvironmentVariable(Variables::OTEL_PHP_AUTOLOAD_ENABLED, 'true');
+        $this->setEnvironmentVariable('OTEL_PHP_INSTRUMENTATION_HTTP_REQUEST_HEADERS', 'Accept');
+
+        $this->assertTrue(SdkAutoloader::autoload());
+        $configuration = Globals::configProvider()->getInstrumentationConfig();
+        $recorded = $configuration->get(RecordedGeneralExtensions::class);
+        $this->assertInstanceOf(RecordedGeneralExtensions::class, $recorded);
+        $this->assertNotNull($configuration->get(HttpConfig::class));
+        $this->assertSame($configuration->get(HttpConfig::class), $recorded->http);
+    }
+
     public static function sdkDisabledProvider(): iterable
     {
         yield 'sdk enabled' => ['false'];
@@ -396,5 +420,30 @@ final class ThrowingInstrumentationProvider implements ComponentProvider
     public function getConfig(ComponentProviderRegistry $registry, NodeBuilder $builder): ArrayNodeDefinition
     {
         return $builder->arrayNode('throwing_instrumentation');
+    }
+}
+
+/**
+ * @implements EnvComponentLoader<InstrumentationConfiguration>
+ */
+final class GeneralExtensionEnvRecorder implements EnvComponentLoader
+{
+    #[Override]
+    public function load(EnvResolver $env, EnvComponentLoaderRegistry $registry, Context $context): InstrumentationConfiguration
+    {
+        return new RecordedGeneralExtensions($context->getExtension(HttpConfig::class));
+    }
+
+    #[Override]
+    public function name(): string
+    {
+        return self::class;
+    }
+}
+
+final class RecordedGeneralExtensions implements InstrumentationConfiguration
+{
+    public function __construct(public readonly ?HttpConfig $http)
+    {
     }
 }

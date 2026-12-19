@@ -389,6 +389,46 @@ final class ConfigurationTest extends TestCase
         $this->assertNull($registry->get(SanitizationConfig::class));
     }
 
+    public function test_general_configs_are_context_extensions_for_php_providers(): void
+    {
+        $provider = new GeneralExtensionRecorder();
+        $factory = new ConfigurationFactory([$provider], new InstrumentationConfigurationRegistry(), new EnvSourceReader([]));
+
+        $registry = $factory->process([Yaml::parse(<<<'YAML'
+            instrumentation/development:
+              general:
+                http:
+                  client:
+                    request_captured_headers: [x-request-id]
+                sanitization:
+                  url:
+                    sensitive_query_parameters: [token]
+              php:
+                recorder: {}
+            YAML)])->create(new Context());
+
+        $this->assertNotNull($registry->get(HttpConfig::class));
+        $this->assertSame($registry->get(HttpConfig::class), $provider->http);
+        $this->assertNotNull($registry->get(SanitizationConfig::class));
+        $this->assertSame($registry->get(SanitizationConfig::class), $provider->sanitization);
+    }
+
+    public function test_php_providers_get_no_general_extensions_without_a_general_node(): void
+    {
+        $provider = new GeneralExtensionRecorder();
+        $factory = new ConfigurationFactory([$provider], new InstrumentationConfigurationRegistry(), new EnvSourceReader([]));
+
+        $factory->process([Yaml::parse(<<<'YAML'
+            instrumentation/development:
+              php:
+                recorder: {}
+            YAML)])->create(new Context());
+
+        $this->assertTrue($provider->created);
+        $this->assertNull($provider->http);
+        $this->assertNull($provider->sanitization);
+    }
+
     public function test_unknown_general_key_is_dropped(): void
     {
         $registry = self::instrumentationFactory()->process([Yaml::parse(<<<'YAML'
@@ -3604,5 +3644,32 @@ final class LegacySpiKeyProvider implements ComponentProvider
     public function getConfig(ComponentProviderRegistry $registry, NodeBuilder $builder): ArrayNodeDefinition
     {
         return $builder->arrayNode('legacy_spi_key');
+    }
+}
+
+/**
+ * @implements ComponentProvider<InstrumentationConfiguration>
+ */
+final class GeneralExtensionRecorder implements ComponentProvider
+{
+    public bool $created = false;
+    public ?HttpConfig $http = null;
+    public ?SanitizationConfig $sanitization = null;
+
+    #[Override]
+    public function createPlugin(array $properties, Context $context): InstrumentationConfiguration
+    {
+        $this->created = true;
+        $this->http = $context->getExtension(HttpConfig::class);
+        $this->sanitization = $context->getExtension(SanitizationConfig::class);
+
+        return new class() implements InstrumentationConfiguration {
+        };
+    }
+
+    #[Override]
+    public function getConfig(ComponentProviderRegistry $registry, NodeBuilder $builder): ArrayNodeDefinition
+    {
+        return $builder->arrayNode('recorder');
     }
 }

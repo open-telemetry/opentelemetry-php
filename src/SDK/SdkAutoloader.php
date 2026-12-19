@@ -235,6 +235,7 @@ class SdkAutoloader
         $configuration = new ConfigurationRegistry();
         foreach ($loaderRegistry->loadAll(GeneralInstrumentationConfiguration::class, $env, $context) as $instrumentation) {
             $configuration->add($instrumentation);
+            $context = $context->withExtension($instrumentation);
         }
         foreach ($loaderRegistry->loadAll(InstrumentationConfiguration::class, $env, $context) as $instrumentation) {
             $configuration->add($instrumentation);
