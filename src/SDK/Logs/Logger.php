@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace OpenTelemetry\SDK\Logs;
 
-use OpenTelemetry\API\Behavior\LogsMessagesTrait;
 use OpenTelemetry\API\Logs\LoggerInterface;
 use OpenTelemetry\API\Logs\LogRecord;
 use OpenTelemetry\API\Logs\LogRecordBuilderInterface;
@@ -13,10 +12,18 @@ use OpenTelemetry\Context\Context;
 use OpenTelemetry\Context\ContextInterface;
 use OpenTelemetry\SDK\Common\Instrumentation\InstrumentationScopeInterface;
 use OpenTelemetry\SDK\Common\InstrumentationScope\Configurator;
+use OpenTelemetry\SDK\Common\Util\LogsToLoggerTrait;
+use Psr\Log\LoggerInterface as PsrLoggerInterface;
 
 class Logger implements LoggerInterface
 {
-    use LogsMessagesTrait;
+    use LogsToLoggerTrait {
+        logDebug as private;
+        logInfo as private;
+        logNotice as private;
+        logWarning as private;
+        logError as private;
+    }
     private LoggerConfig $config;
 
     /**
@@ -59,7 +66,7 @@ class Logger implements LoggerInterface
             $readWriteLogRecord->getContext(),
         );
         if ($readWriteLogRecord->getAttributes()->getDroppedAttributesCount()) {
-            self::logWarning('Dropped log attributes', [
+            $this->logWarning('Dropped log attributes', [
                 'attributes' => $readWriteLogRecord->getAttributes()->getDroppedAttributesCount(),
             ]);
         }
@@ -87,5 +94,11 @@ class Logger implements LoggerInterface
     public function updateConfig(Configurator $configurator): void
     {
         $this->config = $configurator->resolve($this->scope);
+    }
+
+    #[\Override]
+    private function logger(): PsrLoggerInterface
+    {
+        return $this->loggerSharedState->getLogger();
     }
 }

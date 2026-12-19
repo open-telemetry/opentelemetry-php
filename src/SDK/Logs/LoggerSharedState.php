@@ -4,12 +4,14 @@ declare(strict_types=1);
 
 namespace OpenTelemetry\SDK\Logs;
 
+use OpenTelemetry\API\Behavior\Internal\ConfiguredLogger;
 use OpenTelemetry\API\Metrics\CounterInterface;
 use OpenTelemetry\API\Metrics\MeterProviderInterface;
 use OpenTelemetry\SDK\Common\Future\CancellationInterface;
 use OpenTelemetry\SDK\Resource\ResourceInfo;
 use OpenTelemetry\SemConv\Incubating\Metrics\OtelIncubatingMetrics;
 use OpenTelemetry\SemConv\Version;
+use Psr\Log\LoggerInterface;
 
 class LoggerSharedState
 {
@@ -21,6 +23,7 @@ class LoggerSharedState
         private readonly LogRecordLimits $limits,
         private readonly LogRecordProcessorInterface $processor,
         ?MeterProviderInterface $meterProvider = null,
+        private readonly LoggerInterface $logger = new ConfiguredLogger(),
     ) {
         if ($meterProvider !== null) {
             $this->logCreatedCounter = $meterProvider
@@ -38,6 +41,11 @@ class LoggerSharedState
     public function getLogCreatedCounter(): ?CounterInterface
     {
         return $this->logCreatedCounter;
+    }
+
+    public function getLogger(): LoggerInterface
+    {
+        return $this->logger;
     }
 
     public function hasShutdown(): bool

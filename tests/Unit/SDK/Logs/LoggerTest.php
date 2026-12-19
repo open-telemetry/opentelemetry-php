@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace OpenTelemetry\Tests\Unit\SDK\Logs;
 
+use OpenTelemetry\API\Behavior\Internal\ConfiguredLogger;
 use OpenTelemetry\API\Behavior\Internal\Logging;
 use OpenTelemetry\API\Behavior\Internal\LogWriter\LogWriterInterface;
 use OpenTelemetry\API\Logs\LogRecord;
@@ -49,6 +50,7 @@ class LoggerTest extends TestCase
         $this->sharedState->method('getLogRecordLimits')->willReturn($limits);
         $this->processor = $this->createMock(LogRecordProcessorInterface::class);
         $this->sharedState->method('getProcessor')->willReturn($this->processor);
+        $this->sharedState->method('getLogger')->willReturn(new ConfiguredLogger());
         $this->scope = new InstrumentationScope('foo', '1.0', 'schema.url', Attributes::create([])); //final
 
         $this->logWriter = $this->createMock(LogWriterInterface::class);
