@@ -13,11 +13,12 @@ def removal_date:
   | [match("### Earliest removal date\n+([^\n]*)").captures[0].string] | first // ""
   | gsub("^\\s+|\\s+$"; "");
 
-# strptime accepts 2027-02-30 and mktime rolls it over, so check the date survives the round trip.
+# strptime throws on 2027-13-01, but accepts 2027-02-30 and mktime rolls it over, so check the
+# date survives the round trip too.
 def epoch:
   if test("^[0-9]{4}-[0-9]{2}-[0-9]{2}$") then
-    (strptime("%Y-%m-%d") | mktime) as $t
-    | if ($t | strftime("%Y-%m-%d")) == . then $t else null end
+    (try (strptime("%Y-%m-%d") | mktime) catch null) as $t
+    | if $t != null and ($t | strftime("%Y-%m-%d")) == . then $t else null end
   else null end;
 
 ($today | if . == "" then now else epoch end) as $now
