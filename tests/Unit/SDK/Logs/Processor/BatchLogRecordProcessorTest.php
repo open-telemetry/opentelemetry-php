@@ -417,7 +417,7 @@ class BatchLogRecordProcessorTest extends MockeryTestCase
             $meterProvider,
         );
 
-        $processor->onEmit($this->createMock(ReadWriteLogRecord::class));
+        $processor->onEmit($this->createStub(ReadWriteLogRecord::class));
         $processor->forceFlush();
 
         $reader->collect();
@@ -511,8 +511,8 @@ class BatchLogRecordProcessorTest extends MockeryTestCase
             ->willReturn(new CompletedFuture(0));
 
         $processor = new BatchLogRecordProcessor($exporter, $this->testClock, 2, 5000, 30000, 3);
-        $processor->onEmit($this->createMock(ReadWriteLogRecord::class));
-        $processor->onEmit($this->createMock(ReadWriteLogRecord::class));
+        $processor->onEmit($this->createStub(ReadWriteLogRecord::class));
+        $processor->onEmit($this->createStub(ReadWriteLogRecord::class));
     }
 
     public function test_self_diagnostics_processed_and_exported_counter_values(): void

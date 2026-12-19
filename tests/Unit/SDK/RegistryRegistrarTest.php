@@ -34,7 +34,7 @@ class RegistryRegistrarTest extends TestCase
         $this->resetRegistry();
         CountingRegistrar::$runs = 0;
         Logging::reset();
-        LoggerHolder::set($this->createMock(LoggerInterface::class));
+        LoggerHolder::set($this->createStub(LoggerInterface::class));
     }
 
     #[\Override]
