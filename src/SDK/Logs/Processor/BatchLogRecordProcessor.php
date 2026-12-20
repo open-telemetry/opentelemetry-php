@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace OpenTelemetry\SDK\Logs\Processor;
 
 use InvalidArgumentException;
-use OpenTelemetry\API\Behavior\LogsMessagesTrait;
+use OpenTelemetry\API\Behavior\Internal\ConfiguredLogger;
 use OpenTelemetry\API\Common\Time\ClockInterface;
 use OpenTelemetry\API\Metrics\CounterInterface;
 use OpenTelemetry\API\Metrics\MeterProviderInterface;
@@ -16,18 +16,26 @@ use OpenTelemetry\Context\ContextInterface;
 use OpenTelemetry\SDK\Common\Export\PartialSuccessInterface;
 use OpenTelemetry\SDK\Common\Future\CancellationInterface;
 use OpenTelemetry\SDK\Common\Instrumentation\InstrumentationScopeInterface;
+use OpenTelemetry\SDK\Common\Util\LogsToLoggerTrait;
 use OpenTelemetry\SDK\Logs\ExtendedLogRecordProcessorInterface;
 use OpenTelemetry\SDK\Logs\LogRecordExporterInterface;
 use OpenTelemetry\SDK\Logs\ReadWriteLogRecord;
 use OpenTelemetry\SemConv\Incubating\Attributes\OtelIncubatingAttributes;
 use OpenTelemetry\SemConv\Incubating\Metrics\OtelIncubatingMetrics;
 use OpenTelemetry\SemConv\Version;
+use Psr\Log\LoggerInterface;
 use SplQueue;
 use Throwable;
 
 class BatchLogRecordProcessor implements ExtendedLogRecordProcessorInterface
 {
-    use LogsMessagesTrait;
+    use LogsToLoggerTrait {
+        logDebug as private;
+        logInfo as private;
+        logNotice as private;
+        logWarning as private;
+        logError as private;
+    }
 
     public const DEFAULT_SCHEDULE_DELAY = 1000;
     public const DEFAULT_EXPORT_TIMEOUT = 30000;
@@ -70,6 +78,7 @@ class BatchLogRecordProcessor implements ExtendedLogRecordProcessorInterface
         int $maxExportBatchSize = self::DEFAULT_MAX_EXPORT_BATCH_SIZE,
         private readonly bool $autoFlush = true,
         ?MeterProviderInterface $meterProvider = null,
+        private readonly LoggerInterface $logger = new ConfiguredLogger(),
     ) {
         if ($maxQueueSize <= 0) {
             throw new InvalidArgumentException(sprintf('Maximum queue size (%d) must be greater than zero', $maxQueueSize));
@@ -84,7 +93,7 @@ class BatchLogRecordProcessor implements ExtendedLogRecordProcessorInterface
             throw new InvalidArgumentException(sprintf('Maximum export batch size (%d) must be greater than zero', $maxExportBatchSize));
         }
         if ($maxExportBatchSize > $maxQueueSize) {
-            self::logWarning(sprintf('Maximum export batch size (%d) exceeds maximum queue size (%d), using %2$d', $maxExportBatchSize, $maxQueueSize));
+            $this->logWarning(sprintf('Maximum export batch size (%d) exceeds maximum queue size (%d), using %2$d', $maxExportBatchSize, $maxQueueSize));
             $maxExportBatchSize = $maxQueueSize;
         }
         $this->maxQueueSize = $maxQueueSize;
@@ -235,7 +244,7 @@ class BatchLogRecordProcessor implements ExtendedLogRecordProcessorInterface
                         if ($propagateResult) {
                             $exception = $e;
                         } else {
-                            self::logError(sprintf('Unhandled %s error', $flushMethod), ['exception' => $e]);
+                            $this->logError(sprintf('Unhandled %s error', $flushMethod), ['exception' => $e]);
                         }
                     } finally {
                         $scope->detach();
@@ -275,7 +284,7 @@ class BatchLogRecordProcessor implements ExtendedLogRecordProcessorInterface
                     }
                 } catch (Throwable $e) {
                     $this->logExportedCounter?->add($batchSize, $this->exporterAttributes + ['error.type' => $e::class]);
-                    self::logError('Unhandled export error', ['exception' => $e]);
+                    $this->logError('Unhandled export error', ['exception' => $e]);
                 } finally {
                     $this->queueSize -= $batchSize;
                     $this->logInflightCounter?->add(-$batchSize, $this->exporterAttributes);
@@ -307,5 +316,11 @@ class BatchLogRecordProcessor implements ExtendedLogRecordProcessorInterface
         $this->queue->enqueue($this->batch);
         $this->batch = [];
         $this->nextScheduledRun = null;
+    }
+
+    #[\Override]
+    private function logger(): LoggerInterface
+    {
+        return $this->logger;
     }
 }
