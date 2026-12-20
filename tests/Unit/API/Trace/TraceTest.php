@@ -122,12 +122,17 @@ final class TraceTest extends TestCase
             throw new RuntimeException($message);
         };
         $r = WeakReference::create($c);
+        // php.ini-production leaves the arguments out of backtraces, and a leaked closure would go unnoticed without them.
+        ini_set('zend.exception_ignore_args', '0');
 
         try {
             trace(Span::getInvalid(), $c);
-        } catch (Exception) {
+        } catch (Exception $e) {
+            // $e has to stay: it keeps the exception, and the backtrace arguments with it, alive for the assertion.
             $c = null;
             $this->assertNull($r->get());
+        } finally {
+            ini_restore('zend.exception_ignore_args');
         }
     }
 

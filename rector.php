@@ -14,6 +14,7 @@ use Rector\Php55\Rector\FuncCall\GetCalledClassToStaticClassRector;
 use Rector\Php55\Rector\String_\StringClassNameToClassConstantRector;
 use Rector\Php56\Rector\FuncCall\PowToExpRector;
 use Rector\Php74\Rector\If_\IfToNullCoalescingAssignRector;
+use Rector\Php80\Rector\Catch_\RemoveUnusedVariableInCatchRector;
 use Rector\Php80\Rector\Class_\ClassPropertyAssignToConstructorPromotionRector;
 use Rector\Php80\Rector\Class_\StringableForToStringRector;
 use Rector\Php80\Rector\NotIdentical\MbStrContainsRector;
@@ -32,6 +33,7 @@ return RectorConfig::configure()
         __DIR__ . '/src',
         __DIR__ . '/tests',
     ])
+    // explicit: with no arguments, rector also uses polyfilled functions that the split packages don't require
     ->withPhpSets(php82: true)
     ->withSets([
         SetList::CODE_QUALITY,
@@ -70,6 +72,11 @@ return RectorConfig::configure()
             __DIR__ . '/tests/Unit/SDK/Trace/TracerSharedStateTest.php',
             __DIR__ . '/tests/Unit/SDK/Trace/TracerTest.php',
         ],
+        // the leak test needs the caught exception to stay alive, used or not
+        RemoveUnusedVariableInCatchRector::class => [
+            __DIR__ . '/tests/Unit/API/Trace/TraceTest.php',
+        ],
+        // deferred: each of these changes src
         GetCalledClassToStaticClassRector::class,
         StringClassNameToClassConstantRector::class,
         PowToExpRector::class,
