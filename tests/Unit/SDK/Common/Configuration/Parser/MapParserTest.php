@@ -84,6 +84,14 @@ class MapParserTest extends TestCase
         );
     }
 
+    public function test_parse_percent_encoded_decodes_an_array_in_order(): void
+    {
+        $this->assertSame(
+            ['a=b' => 'c+d', 'n' => 1, 'x' => '2'],
+            MapParser::parsePercentEncoded(['a%3Db' => 'c+d', 'n' => 1, 'x' => '1', '%78' => '2']),
+        );
+    }
+
     #[TestWith(['a.b=1,a%2Eb=2', ['a.b' => '2']])]
     #[TestWith(['a=1,%61=2,a=3', ['a' => '3']])]
     public function test_parse_percent_encoded_keeps_the_last_of_keys_that_decode_alike(string $value, array $expected): void
@@ -111,7 +119,9 @@ class MapParserTest extends TestCase
     #[TestWith(['%20=x'])]
     #[TestWith(['k=50%,k=ok'])]
     #[TestWith(['k=ok,foo'])]
-    public function test_parse_percent_encoded_rejects_bad_encoding(string $value): void
+    #[TestWith([['k' => '50%']])]
+    #[TestWith([['%20' => 'x']])]
+    public function test_parse_percent_encoded_rejects_bad_encoding(string|array $value): void
     {
         $this->expectException(InvalidArgumentException::class);
 

@@ -84,6 +84,16 @@ class EnvironmentTest extends TestCase
         $this->assertSame(['my=key,' => 'value'], $resource->getAttributes()->toArray());
     }
 
+    public function test_environment_get_resource_from_server_array(): void
+    {
+        $this->setEnvironmentVariable('OTEL_RESOURCE_ATTRIBUTES', null);
+        $_SERVER['OTEL_RESOURCE_ATTRIBUTES'] = ['service.name' => 'a+b%2C', 'my%3Dkey' => 'value'];
+
+        $resource = $this->detector->getResource();
+
+        $this->assertSame(['service.name' => 'a+b,', 'my=key' => 'value'], $resource->getAttributes()->toArray());
+    }
+
     public function test_environment_get_resource_keeps_the_last_of_keys_that_decode_alike(): void
     {
         $this->setEnvironmentVariable('OTEL_RESOURCE_ATTRIBUTES', 'a=1,%61=2,a=3');

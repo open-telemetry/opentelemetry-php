@@ -17,7 +17,7 @@ class MapParser
             return $value;
         }
         $result = [];
-        foreach (self::pairs($value === null ? null : (string) $value) as [$key, $value]) {
+        foreach (self::pairs($value === null ? null : (string) $value) as $key => $value) {
             $result[$key] = $value;
         }
 
@@ -25,29 +25,32 @@ class MapParser
     }
 
     /**
-     * Like {@see parse()}, but percent-decodes each key and value. `+` stays a plus, as in RFC 3986 rather
-     * than form encoding. Pairs are decoded in order, so of keys that decode alike the last one wins.
+     * Like {@see parse()}, but percent-decodes each key and string value. `+` stays a plus, as in RFC 3986
+     * rather than form encoding. Pairs are decoded in order, so of keys that decode alike the last one wins.
      *
      * @throws InvalidArgumentException when a pair is malformed, a `%` doesn't start an encoded byte, a key
      *     or value doesn't decode to UTF-8, or a key decodes to blank
      * @see https://github.com/open-telemetry/opentelemetry-specification/blob/v1.61.0/specification/resource/sdk.md#specifying-resource-information-via-an-environment-variable
      */
-    public static function parsePercentEncoded(?string $value): array
+    public static function parsePercentEncoded(mixed $value): array
     {
         $result = [];
-        foreach (self::pairs($value) as [$key, $value]) {
-            $decodedKey = self::decode($key);
+        $pairs = is_array($value) ? $value : self::pairs($value === null ? null : (string) $value);
+        foreach ($pairs as $key => $value) {
+            $decodedKey = self::decode((string) $key);
             if (trim($decodedKey) === '') {
                 throw new InvalidArgumentException(sprintf('Key "%s" decodes to an empty key', $key));
             }
-            $result[$decodedKey] = self::decode($value);
+            $result[$decodedKey] = is_string($value) ? self::decode($value) : $value;
         }
 
         return $result;
     }
 
     /**
-     * @return iterable<array{string, string}>
+     * Keys may repeat, as they do in the list.
+     *
+     * @return iterable<string, string>
      */
     private static function pairs(?string $value): iterable
     {
@@ -64,7 +67,7 @@ class MapParser
             /** @psalm-suppress PossiblyUndefinedArrayOffset */
             [$key, $value] = explode(self::KEY_VALUE_SEPARATOR, $pair, 2);
 
-            yield [trim($key), trim($value)];
+            yield trim($key) => trim($value);
         }
     }
 
