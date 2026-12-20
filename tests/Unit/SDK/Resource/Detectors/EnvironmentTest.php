@@ -84,6 +84,15 @@ class EnvironmentTest extends TestCase
         $this->assertSame(['my=key,' => 'value'], $resource->getAttributes()->toArray());
     }
 
+    public function test_environment_get_resource_keeps_the_last_of_keys_that_decode_alike(): void
+    {
+        $this->setEnvironmentVariable('OTEL_RESOURCE_ATTRIBUTES', 'a=1,%61=2,a=3');
+
+        $resource = $this->detector->getResource();
+
+        $this->assertSame(['a' => '3'], $resource->getAttributes()->toArray());
+    }
+
     public function test_environment_get_resource_with_service_name_from_resource_attributes(): void
     {
         $this->setEnvironmentVariable('OTEL_RESOURCE_ATTRIBUTES', 'service.name=test-service');
@@ -104,6 +113,7 @@ class EnvironmentTest extends TestCase
     #[TestWith(['service.name=%E2%82'])]
     #[TestWith(['service.name=50%'])]
     #[TestWith(['service.name=a,%20=x'])]
+    #[TestWith(['service.name=50%,service.name=a'])]
     public function test_malformed_resource_attributes_are_discarded_with_a_warning(string $value): void
     {
         $this->setEnvironmentVariable('OTEL_RESOURCE_ATTRIBUTES', $value);

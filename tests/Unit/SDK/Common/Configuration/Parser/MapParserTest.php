@@ -76,34 +76,46 @@ class MapParserTest extends TestCase
     /**
      * @see https://github.com/open-telemetry/opentelemetry-specification/blob/v1.61.0/specification/resource/sdk.md#specifying-resource-information-via-an-environment-variable
      */
-    public function test_decode_percent_decodes_keys_and_string_values(): void
+    public function test_parse_percent_encoded_decodes_keys_and_values(): void
     {
         $this->assertSame(
-            ['a=b' => 'c+d e', 7 => '%', 'int' => 1, 'list' => ['x%2C']],
-            MapParser::decode(['a%3Db' => 'c+d%20e', 7 => '%25', 'int' => 1, 'list' => ['x%2C']]),
+            ['a=b' => 'c+d e', 7 => '%'],
+            MapParser::parsePercentEncoded('a%3Db = c+d%20e, 7=%25'),
         );
     }
 
-    public function test_decode_keeps_the_last_of_keys_that_decode_alike(): void
+    #[TestWith(['a.b=1,a%2Eb=2', ['a.b' => '2']])]
+    #[TestWith(['a=1,%61=2,a=3', ['a' => '3']])]
+    public function test_parse_percent_encoded_keeps_the_last_of_keys_that_decode_alike(string $value, array $expected): void
     {
-        $this->assertSame(['a.b' => '2'], MapParser::decode(['a.b' => '1', 'a%2Eb' => '2']));
+        $this->assertSame($expected, MapParser::parsePercentEncoded($value));
+    }
+
+    #[TestWith([null])]
+    #[TestWith([''])]
+    #[TestWith([' , '])]
+    public function test_parse_percent_encoded_empty_list(?string $value): void
+    {
+        $this->assertSame([], MapParser::parsePercentEncoded($value));
     }
 
     /**
      * @see https://github.com/open-telemetry/opentelemetry-specification/blob/v1.61.0/specification/resource/sdk.md#specifying-resource-information-via-an-environment-variable
      */
-    #[TestWith([['%FF' => 'x']])]
-    #[TestWith([['k' => '%E2%82']])]
-    #[TestWith([['k' => "\xFF"]])]
-    #[TestWith([['k' => '50%']])]
-    #[TestWith([['k' => '%2G']])]
-    #[TestWith([['%' => 'x']])]
-    #[TestWith([['%20' => 'x']])]
-    public function test_decode_rejects_bad_encoding(array $map): void
+    #[TestWith(['%FF=x'])]
+    #[TestWith(['k=%E2%82'])]
+    #[TestWith(["k=\xFF"])]
+    #[TestWith(['k=50%'])]
+    #[TestWith(['k=%2G'])]
+    #[TestWith(['%=x'])]
+    #[TestWith(['%20=x'])]
+    #[TestWith(['k=50%,k=ok'])]
+    #[TestWith(['k=ok,foo'])]
+    public function test_parse_percent_encoded_rejects_bad_encoding(string $value): void
     {
         $this->expectException(InvalidArgumentException::class);
 
-        MapParser::decode($map);
+        MapParser::parsePercentEncoded($value);
     }
 
     public static function mapValueProvider(): array

@@ -54,14 +54,14 @@ final class Validation
 
     /**
      * Accepts a `key1=value1,key2=value2` list whose keys and values are percent-encoded, as read by
-     * {@see MapParser::decode()}.
+     * {@see MapParser::parsePercentEncoded()}.
      */
     public static function ensurePercentEncodedKeyValueList(): Closure
     {
         return static function (mixed $value): ?string {
             $value = self::ensureString()($value);
             if ($value !== null) {
-                MapParser::decode(MapParser::parse($value));
+                MapParser::parsePercentEncoded($value);
             }
 
             return $value;

@@ -35,7 +35,7 @@ class AttributesParser
      */
     public static function parseAttributesList(?string $list): array
     {
-        return MapParser::decode(MapParser::parse($list));
+        return MapParser::parsePercentEncoded($list);
     }
 
     /**

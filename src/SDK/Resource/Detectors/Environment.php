@@ -29,7 +29,7 @@ final class Environment implements ResourceDetectorInterface
         $attributes = [];
         if (Configuration::has(Variables::OTEL_RESOURCE_ATTRIBUTES)) {
             try {
-                $attributes = MapParser::decode(Configuration::getMap(Variables::OTEL_RESOURCE_ATTRIBUTES, []));
+                $attributes = MapParser::parsePercentEncoded((string) Configuration::getMixed(Variables::OTEL_RESOURCE_ATTRIBUTES));
             } catch (InvalidArgumentException $e) {
                 self::logWarning(sprintf('Ignoring %s: %s', Variables::OTEL_RESOURCE_ATTRIBUTES, $e->getMessage()));
             }

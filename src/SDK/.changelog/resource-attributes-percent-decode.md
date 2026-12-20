@@ -8,4 +8,4 @@
 
 ### Added
 
-- `MapParser::decode()` percent-decodes the keys and values of a parsed map.
+- `MapParser::parsePercentEncoded()` parses a map whose keys and values are percent-encoded.

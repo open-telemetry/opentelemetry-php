@@ -3095,6 +3095,7 @@ final class ConfigurationTest extends TestCase
     #[TestWith(['service.name=%E2%82'])]
     #[TestWith(['service.name=50%'])]
     #[TestWith(['%20=x'])]
+    #[TestWith(['service.name=50%,service.name=a'])]
     public function test_badly_encoded_attributes_list_is_rejected_with_path(string $list): void
     {
         $factory = new ConfigurationFactory(self::spiComponentProviders(), new OpenTelemetrySdk(), new EnvSourceReader([]));

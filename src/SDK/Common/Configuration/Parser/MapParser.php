@@ -17,12 +17,45 @@ class MapParser
             return $value;
         }
         $result = [];
-
-        if (null === $value || trim((string) $value) === '') {
-            return $result;
+        foreach (self::pairs($value === null ? null : (string) $value) as [$key, $value]) {
+            $result[$key] = $value;
         }
 
-        foreach (explode(self::VARIABLE_SEPARATOR, (string) $value) as $pair) {
+        return $result;
+    }
+
+    /**
+     * Like {@see parse()}, but percent-decodes each key and value. `+` stays a plus, as in RFC 3986 rather
+     * than form encoding. Pairs are decoded in order, so of keys that decode alike the last one wins.
+     *
+     * @throws InvalidArgumentException when a pair is malformed, a `%` doesn't start an encoded byte, a key
+     *     or value doesn't decode to UTF-8, or a key decodes to blank
+     * @see https://github.com/open-telemetry/opentelemetry-specification/blob/v1.61.0/specification/resource/sdk.md#specifying-resource-information-via-an-environment-variable
+     */
+    public static function parsePercentEncoded(?string $value): array
+    {
+        $result = [];
+        foreach (self::pairs($value) as [$key, $value]) {
+            $decodedKey = self::decode($key);
+            if (trim($decodedKey) === '') {
+                throw new InvalidArgumentException(sprintf('Key "%s" decodes to an empty key', $key));
+            }
+            $result[$decodedKey] = self::decode($value);
+        }
+
+        return $result;
+    }
+
+    /**
+     * @return iterable<array{string, string}>
+     */
+    private static function pairs(?string $value): iterable
+    {
+        if ($value === null || trim($value) === '') {
+            return;
+        }
+
+        foreach (explode(self::VARIABLE_SEPARATOR, $value) as $pair) {
             if (trim($pair) === '') {
                 continue;
             }
@@ -30,35 +63,12 @@ class MapParser
 
             /** @psalm-suppress PossiblyUndefinedArrayOffset */
             [$key, $value] = explode(self::KEY_VALUE_SEPARATOR, $pair, 2);
-            $result[trim($key)] = trim($value);
-        }
 
-        return $result;
+            yield [trim($key), trim($value)];
+        }
     }
 
-    /**
-     * Percent-decodes keys and string values. `+` stays a plus, as in RFC 3986 rather than form encoding.
-     * Keys that decode alike collide, and the last one wins, as for keys written the same.
-     *
-     * @throws InvalidArgumentException when a `%` doesn't start an encoded byte, a key or value doesn't
-     *     decode to UTF-8, or a key decodes to blank
-     * @see https://github.com/open-telemetry/opentelemetry-specification/blob/v1.61.0/specification/resource/sdk.md#specifying-resource-information-via-an-environment-variable
-     */
-    public static function decode(array $map): array
-    {
-        $result = [];
-        foreach ($map as $key => $value) {
-            $decodedKey = self::decodeString((string) $key);
-            if (trim($decodedKey) === '') {
-                throw new InvalidArgumentException(sprintf('Key "%s" decodes to an empty key', $key));
-            }
-            $result[$decodedKey] = is_string($value) ? self::decodeString($value) : $value;
-        }
-
-        return $result;
-    }
-
-    private static function decodeString(string $encoded): string
+    private static function decode(string $encoded): string
     {
         if (preg_match('/%(?![0-9A-Fa-f]{2})/', $encoded)) {
             throw new InvalidArgumentException(sprintf('"%s" has a "%%" that is not followed by two hex digits', $encoded));
