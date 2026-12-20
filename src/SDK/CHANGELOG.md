@@ -6,6 +6,23 @@ upgraders can check them in one place.
 
 ## Unreleased
 
+## 1.21.0 - 2026-12-20
+
+### Breaking changes
+
+- `Logger` and `BatchLogRecordProcessor` no longer give subclasses the `protected static` log helpers from
+  `LogsMessagesTrait`. `logDebug()` to `logError()` are now private instance methods, so a subclass that calls them
+  gets an error, and one that redeclares them is no longer called. A subclass that logs can use `LogsMessagesTrait`
+  itself ([#2206]).
+
+### Added
+
+- With configuration from environment variables, an instrumentation's `EnvComponentLoader` finds the
+  general configurations, such as `General\HttpConfig`, as extensions of its `Context` ([#2220]).
+- `LoggerProvider`, `LoggerProviderBuilder::setLogger()` and `BatchLogRecordProcessor` accept a PSR-3 logger for the
+  SDK's internal messages. Loggers log through their provider's logger. Without one, messages still go to the global
+  internal logger and its level ([#2206]).
+
 ## 1.20.0 - 2026-12-17
 
 ### Breaking changes
@@ -352,4 +369,6 @@ See the [GitHub releases](https://github.com/opentelemetry-php/sdk/releases).
 [#2195]: https://github.com/open-telemetry/opentelemetry-php/pull/2195
 [#2199]: https://github.com/open-telemetry/opentelemetry-php/pull/2199
 [#2214]: https://github.com/open-telemetry/opentelemetry-php/pull/2214
+[#2206]: https://github.com/open-telemetry/opentelemetry-php/pull/2206
+[#2220]: https://github.com/open-telemetry/opentelemetry-php/pull/2220
 [GHSA-fc6f-cp96-6g5w]: https://github.com/open-telemetry/opentelemetry-php/security/advisories/GHSA-fc6f-cp96-6g5w
