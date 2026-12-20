@@ -39,6 +39,7 @@ use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 use Psr\Log\LogLevel;
+use ReflectionClass;
 use Symfony\Component\Config\Definition\Builder\ArrayNodeDefinition;
 use Symfony\Component\Config\Definition\Builder\NodeBuilder;
 use TypeError;
@@ -220,6 +221,44 @@ class SdkAutoloaderTest extends TestCase
 
         $this->assertTrue(SdkAutoloader::autoload());
         $this->assertNotInstanceOf(NoopTracerProvider::class, Globals::tracerProvider());
+    }
+
+    #[RunInSeparateProcess]
+    #[PreserveGlobalState(false)]
+    public function test_autoload_from_config_file_warns_when_no_component_providers_are_registered(): void
+    {
+        $messages = [];
+        $logWriter = $this->createStub(LogWriterInterface::class);
+        $logWriter->method('write')->willReturnCallback(static function (mixed $level, string $message) use (&$messages): void {
+            $messages[] = $message;
+        });
+        Logging::setLogWriter($logWriter);
+        $serviceLoader = new ReflectionClass(ServiceLoader::class);
+        $serviceLoader->setStaticPropertyValue('mappings', [ComponentProvider::class => []] + $serviceLoader->getStaticPropertyValue('mappings'));
+        $this->setEnvironmentVariable(Variables::OTEL_PHP_AUTOLOAD_ENABLED, 'true');
+        $this->setEnvironmentVariable(Variables::OTEL_CONFIG_FILE, __DIR__ . '/fixtures/otel-sdk-minimal.yaml');
+
+        $this->assertTrue(SdkAutoloader::autoload());
+
+        $pluginWarnings = array_values(array_filter($messages, static fn (string $message): bool => str_contains($message, 'tbachert/spi')));
+        $this->assertCount(1, $pluginWarnings);
+        $this->assertStringContainsString('allow-plugins', $pluginWarnings[0]);
+    }
+
+    public function test_autoload_from_config_file_does_not_mention_the_spi_plugin_when_component_providers_are_registered(): void
+    {
+        $messages = [];
+        $logWriter = $this->createStub(LogWriterInterface::class);
+        $logWriter->method('write')->willReturnCallback(static function (mixed $level, string $message) use (&$messages): void {
+            $messages[] = $message;
+        });
+        Logging::setLogWriter($logWriter);
+        $this->setEnvironmentVariable(Variables::OTEL_PHP_AUTOLOAD_ENABLED, 'true');
+        $this->setEnvironmentVariable(Variables::OTEL_CONFIG_FILE, __DIR__ . '/fixtures/otel-sdk.yaml');
+
+        $this->assertTrue(SdkAutoloader::autoload());
+
+        $this->assertSame([], array_filter($messages, static fn (string $message): bool => str_contains($message, 'tbachert/spi')));
     }
 
     /**
