@@ -28,6 +28,11 @@ use function trim;
  */
 class AttributesParser
 {
+    /**
+     * The list has the format of `OTEL_RESOURCE_ATTRIBUTES`, so its keys and values are percent-decoded.
+     *
+     * @see https://github.com/open-telemetry/opentelemetry-configuration/blob/v1.0.0/schema/resource.yaml#L24
+     */
     public static function parseAttributesList(?string $list): array
     {
         return MapParser::decode(MapParser::parse($list));

@@ -100,6 +100,10 @@ class EnvironmentTest extends TestCase
     #[TestWith(['foo'])]
     #[TestWith(['=x,service.name=a'])]
     #[TestWith(['service.name=a,foo'])]
+    #[TestWith(['service.name=a,%FF=x'])]
+    #[TestWith(['service.name=%E2%82'])]
+    #[TestWith(['service.name=50%'])]
+    #[TestWith(['service.name=a,%20=x'])]
     public function test_malformed_resource_attributes_are_discarded_with_a_warning(string $value): void
     {
         $this->setEnvironmentVariable('OTEL_RESOURCE_ATTRIBUTES', $value);

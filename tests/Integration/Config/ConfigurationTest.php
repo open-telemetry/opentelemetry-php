@@ -96,6 +96,7 @@ use PHPUnit\Framework\Attributes\DoesNotPerformAssertions;
 use PHPUnit\Framework\Attributes\PreserveGlobalState;
 use PHPUnit\Framework\Attributes\RequiresPhpExtension;
 use PHPUnit\Framework\Attributes\RunInSeparateProcess;
+use PHPUnit\Framework\Attributes\TestWith;
 use PHPUnit\Framework\TestCase;
 use Psr\Http\Client\ClientInterface;
 use Psr\Log\LoggerInterface;
@@ -3085,6 +3086,23 @@ final class ConfigurationTest extends TestCase
                 ];
             }
         }
+    }
+
+    /**
+     * @see https://github.com/open-telemetry/opentelemetry-specification/blob/v1.61.0/specification/resource/sdk.md#specifying-resource-information-via-an-environment-variable
+     */
+    #[TestWith(['%FF=x'])]
+    #[TestWith(['service.name=%E2%82'])]
+    #[TestWith(['service.name=50%'])]
+    #[TestWith(['%20=x'])]
+    public function test_badly_encoded_attributes_list_is_rejected_with_path(string $list): void
+    {
+        $factory = new ConfigurationFactory(self::spiComponentProviders(), new OpenTelemetrySdk(), new EnvSourceReader([]));
+
+        $this->expectException(InvalidConfigurationException::class);
+        $this->expectExceptionMessageMatches('/path "[^"]*resource\.attributes_list"/');
+
+        $factory->process([Yaml::parse("file_format: \"1.0\"\nresource:\n  attributes_list: \"$list\"")]);
     }
 
     public function test_key_value_list_tolerates_blank_entries(): void

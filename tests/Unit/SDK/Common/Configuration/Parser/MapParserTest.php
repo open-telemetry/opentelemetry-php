@@ -8,6 +8,7 @@ use InvalidArgumentException;
 use OpenTelemetry\SDK\Common\Configuration\Parser\MapParser;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\TestWith;
 use PHPUnit\Framework\TestCase;
 
 #[CoversClass(MapParser::class)]
@@ -72,12 +73,37 @@ class MapParserTest extends TestCase
         MapParser::parse($value);
     }
 
+    /**
+     * @see https://github.com/open-telemetry/opentelemetry-specification/blob/v1.61.0/specification/resource/sdk.md#specifying-resource-information-via-an-environment-variable
+     */
     public function test_decode_percent_decodes_keys_and_string_values(): void
     {
         $this->assertSame(
             ['a=b' => 'c+d e', 7 => '%', 'int' => 1, 'list' => ['x%2C']],
             MapParser::decode(['a%3Db' => 'c+d%20e', 7 => '%25', 'int' => 1, 'list' => ['x%2C']]),
         );
+    }
+
+    public function test_decode_keeps_the_last_of_keys_that_decode_alike(): void
+    {
+        $this->assertSame(['a.b' => '2'], MapParser::decode(['a.b' => '1', 'a%2Eb' => '2']));
+    }
+
+    /**
+     * @see https://github.com/open-telemetry/opentelemetry-specification/blob/v1.61.0/specification/resource/sdk.md#specifying-resource-information-via-an-environment-variable
+     */
+    #[TestWith([['%FF' => 'x']])]
+    #[TestWith([['k' => '%E2%82']])]
+    #[TestWith([['k' => "\xFF"]])]
+    #[TestWith([['k' => '50%']])]
+    #[TestWith([['k' => '%2G']])]
+    #[TestWith([['%' => 'x']])]
+    #[TestWith([['%20' => 'x']])]
+    public function test_decode_rejects_bad_encoding(array $map): void
+    {
+        $this->expectException(InvalidArgumentException::class);
+
+        MapParser::decode($map);
     }
 
     public static function mapValueProvider(): array

@@ -53,6 +53,22 @@ final class Validation
     }
 
     /**
+     * Accepts a `key1=value1,key2=value2` list whose keys and values are percent-encoded, as read by
+     * {@see MapParser::decode()}.
+     */
+    public static function ensurePercentEncodedKeyValueList(): Closure
+    {
+        return static function (mixed $value): ?string {
+            $value = self::ensureString()($value);
+            if ($value !== null) {
+                MapParser::decode(MapParser::parse($value));
+            }
+
+            return $value;
+        };
+    }
+
+    /**
      * Accepts a Unix path, a Windows drive path or a UNC path.
      */
     public static function ensureAbsolutePath(): Closure
