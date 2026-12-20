@@ -126,7 +126,7 @@ class ArrayAccessGetterSetterTest extends TestCase
         $carrier = new stdClass();
         $map = new ArrayAccessGetterSetter();
         $this->expectException(InvalidArgumentException::class);
-        $this->expectExceptionMessage('Unsupported carrier type: ' . \get_class($carrier) . '. Unable to set value associated with key:a');
+        $this->expectExceptionMessage('Unsupported carrier type: ' . $carrier::class . '. Unable to set value associated with key:a');
         $map->set($carrier, 'a', 'alpha');
     }
 
@@ -173,7 +173,7 @@ class ArrayAccessGetterSetterTest extends TestCase
         $map = new ArrayAccessGetterSetter();
 
         $this->expectException(InvalidArgumentException::class);
-        $this->expectExceptionMessage('Unsupported carrier type: ' . \get_class($carrier) . '. Unable to get value associated with key:a');
+        $this->expectExceptionMessage('Unsupported carrier type: ' . $carrier::class . '. Unable to get value associated with key:a');
         $map->getAll($carrier, 'a');
     }
 }

@@ -53,7 +53,7 @@ function parseRequestFromGlobals(): RequestInterface
     // Build headers
     $headers = [];
     foreach ($_SERVER as $key => $value) {
-        if (strpos($key, 'HTTP_') === 0) {
+        if (str_starts_with($key, 'HTTP_')) {
             $headers[substr($key, 5)] = $value;
         }
     }

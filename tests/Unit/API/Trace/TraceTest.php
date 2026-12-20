@@ -78,7 +78,7 @@ final class TraceTest extends TestCase
             trace($span, function (): never {
                 throw new RuntimeException();
             });
-        } catch (RuntimeException $e) {
+        } catch (RuntimeException) {
         }
     }
 
@@ -97,7 +97,7 @@ final class TraceTest extends TestCase
             trace($span, function (): never {
                 throw new RuntimeException();
             });
-        } catch (RuntimeException $e) {
+        } catch (RuntimeException) {
         }
     }
 
@@ -110,7 +110,7 @@ final class TraceTest extends TestCase
             trace($span, function (): never {
                 throw new RuntimeException();
             });
-        } catch (RuntimeException $e) {
+        } catch (RuntimeException) {
         }
     }
 
@@ -125,7 +125,7 @@ final class TraceTest extends TestCase
 
         try {
             trace(Span::getInvalid(), $c);
-        } catch (Exception $e) {
+        } catch (Exception) {
             $c = null;
             $this->assertNull($r->get());
         }

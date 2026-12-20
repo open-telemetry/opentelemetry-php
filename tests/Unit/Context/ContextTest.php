@@ -107,7 +107,7 @@ class ContextTest extends TestCase
         $context = Context::getRoot();
         $arr = [];
         foreach (range(0, 9) as $i) {
-            $r = rand(0, 100);
+            $r = random_int(0, 100);
             $key = Context::createKey((string) $r);
             $context = $context->with($key, $r);
             $arr[$r] = $key;

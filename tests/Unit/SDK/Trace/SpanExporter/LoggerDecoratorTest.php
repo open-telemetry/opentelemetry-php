@@ -17,7 +17,7 @@ class LoggerDecoratorTest extends AbstractLoggerAwareTestCase
     /**
      * @var SpanExporterInterface|null
      */
-    private ?SpanExporterInterface $decorated;
+    private ?SpanExporterInterface $decorated = null;
 
     /**
      * @psalm-suppress PossiblyUndefinedMethod
