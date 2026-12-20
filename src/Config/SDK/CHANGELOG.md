@@ -9,6 +9,25 @@ error straight away, with no deprecation step.
 
 ## Unreleased
 
+## 1.0.0-RC1 - 2026-12-20
+
+### Breaking changes
+
+- Requires `open-telemetry/sdk` 1.21, for the logger provider's and the `batch` log record processor's loggers ([#2206]).
+
+### Added
+
+- A `php` instrumentation's component provider finds the `general` configurations, such as
+  `General\HttpConfig` and `General\SanitizationConfig`, as extensions of its `Context` ([#2220]).
+
+### Changed
+
+- When a `php` instrumentation's configuration has the same class as a `general` one,
+  `getInstrumentationConfig()->get()` now returns the `php` one, where it used to return the
+  `general` one. Configuration from environment variables already worked this way ([#2220]).
+- The logger provider's and the `batch` log record processor's internal messages honour the configured `log_level`.
+  They used to follow the global log level ([#2206]).
+
 ## 0.13.0 - 2026-12-17
 
 ### Breaking changes
@@ -271,3 +290,5 @@ See the [GitHub releases](https://github.com/opentelemetry-php/config-sdk/releas
 [#2179]: https://github.com/open-telemetry/opentelemetry-php/pull/2179
 [#2193]: https://github.com/open-telemetry/opentelemetry-php/pull/2193
 [#2202]: https://github.com/open-telemetry/opentelemetry-php/pull/2202
+[#2206]: https://github.com/open-telemetry/opentelemetry-php/pull/2206
+[#2220]: https://github.com/open-telemetry/opentelemetry-php/pull/2220
