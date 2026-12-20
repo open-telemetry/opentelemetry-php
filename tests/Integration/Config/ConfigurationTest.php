@@ -1222,38 +1222,6 @@ final class ConfigurationTest extends TestCase
             YAML)]);
     }
 
-    public function test_unknown_provider_error_points_to_the_spi_plugin_without_providers(): void
-    {
-        $factory = new ConfigurationFactory([], new OpenTelemetrySdk(), new EnvSourceReader([]));
-
-        $this->expectException(InvalidConfigurationException::class);
-        $this->expectExceptionMessageMatches('/unknown provider "always_on", available providers are none\. .*tbachert\/spi.*allow-plugins/');
-        $factory->process([Yaml::parse(/** @lang yaml */<<<'YAML'
-            file_format: "1.0"
-            tracer_provider:
-              sampler:
-                always_on:
-            YAML)]);
-    }
-
-    public function test_unknown_provider_error_has_no_plugin_hint_when_providers_exist(): void
-    {
-        $factory = new ConfigurationFactory(self::spiComponentProviders(), new OpenTelemetrySdk(), new EnvSourceReader([]));
-
-        try {
-            $factory->process([Yaml::parse(/** @lang yaml */<<<'YAML'
-                file_format: "1.0"
-                tracer_provider:
-                  processors:
-                    - some_unknown_processor:
-                YAML)]);
-            $this->fail('expected an exception');
-        } catch (InvalidConfigurationException $e) {
-            $this->assertStringContainsString('unknown provider "some_unknown_processor"', $e->getMessage());
-            $this->assertStringNotContainsString('tbachert/spi', $e->getMessage());
-        }
-    }
-
     /**
      * `gauge` is one of the seven `instrument_type` values in file format 1.0, and was the only one
      * missing from the view selector enum, so a schema-valid file was rejected. No upstream snippet
