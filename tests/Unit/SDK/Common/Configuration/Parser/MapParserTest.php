@@ -72,6 +72,14 @@ class MapParserTest extends TestCase
         MapParser::parse($value);
     }
 
+    public function test_decode_percent_decodes_keys_and_string_values(): void
+    {
+        $this->assertSame(
+            ['a=b' => 'c+d e', 7 => '%', 'int' => 1, 'list' => ['x%2C']],
+            MapParser::decode(['a%3Db' => 'c+d%20e', 7 => '%25', 'int' => 1, 'list' => ['x%2C']]),
+        );
+    }
+
     public static function mapValueProvider(): array
     {
         return self::MAP_VALUES;

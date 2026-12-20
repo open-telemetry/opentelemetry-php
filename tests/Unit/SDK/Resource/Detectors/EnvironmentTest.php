@@ -47,6 +47,9 @@ class EnvironmentTest extends TestCase
         $this->assertSame('value_bar', $resource->getAttributes()->get('key_bar'));
     }
 
+    /**
+     * @see https://github.com/open-telemetry/opentelemetry-specification/blob/v1.61.0/specification/resource/sdk.md#specifying-resource-information-via-an-environment-variable
+     */
     #[DataProvider('encodedResourceValueProvider')]
     public function test_environment_get_resource_with_encoded_value(string $value, string $expected): void
     {
@@ -63,7 +66,22 @@ class EnvironmentTest extends TestCase
         return [
             ['%28%24foo%29', '($foo)'],
             ['%21%40%23%24%25%5E', '!@#$%^'],
+            ['a+b', 'a+b'],
+            ['%2B', '+'],
+            ['%2C%3D', ',='],
         ];
+    }
+
+    /**
+     * @see https://github.com/open-telemetry/opentelemetry-specification/blob/v1.61.0/specification/resource/sdk.md#specifying-resource-information-via-an-environment-variable
+     */
+    public function test_environment_get_resource_with_encoded_key(): void
+    {
+        $this->setEnvironmentVariable('OTEL_RESOURCE_ATTRIBUTES', 'my%3Dkey%2C=value');
+
+        $resource = $this->detector->getResource();
+
+        $this->assertSame(['my=key,' => 'value'], $resource->getAttributes()->toArray());
     }
 
     public function test_environment_get_resource_with_service_name_from_resource_attributes(): void

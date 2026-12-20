@@ -8,6 +8,7 @@ use InvalidArgumentException;
 use OpenTelemetry\API\Behavior\LogsMessagesTrait;
 use OpenTelemetry\SDK\Common\Attribute\Attributes;
 use OpenTelemetry\SDK\Common\Configuration\Configuration;
+use OpenTelemetry\SDK\Common\Configuration\Parser\MapParser;
 use OpenTelemetry\SDK\Common\Configuration\Variables;
 use OpenTelemetry\SDK\Resource\ResourceDetectorInterface;
 use OpenTelemetry\SDK\Resource\ResourceInfo;
@@ -28,17 +29,12 @@ final class Environment implements ResourceDetectorInterface
         $attributes = [];
         if (Configuration::has(Variables::OTEL_RESOURCE_ATTRIBUTES)) {
             try {
-                $attributes = self::decode(Configuration::getMap(Variables::OTEL_RESOURCE_ATTRIBUTES, []));
+                $attributes = MapParser::decode(Configuration::getMap(Variables::OTEL_RESOURCE_ATTRIBUTES, []));
             } catch (InvalidArgumentException $e) {
                 self::logWarning(sprintf('Ignoring %s: %s', Variables::OTEL_RESOURCE_ATTRIBUTES, $e->getMessage()));
             }
         }
 
         return ResourceInfo::create(Attributes::create($attributes), Version::VERSION_1_38_0->url());
-    }
-
-    private static function decode(array $attributes): array
-    {
-        return array_map(urldecode(...), $attributes);
     }
 }

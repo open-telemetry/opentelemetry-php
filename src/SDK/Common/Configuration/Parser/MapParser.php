@@ -36,6 +36,21 @@ class MapParser
         return $result;
     }
 
+    /**
+     * Percent-decodes keys and string values. `+` stays a plus, as in RFC 3986 rather than form encoding.
+     *
+     * @see https://github.com/open-telemetry/opentelemetry-specification/blob/v1.61.0/specification/resource/sdk.md#specifying-resource-information-via-an-environment-variable
+     */
+    public static function decode(array $map): array
+    {
+        $result = [];
+        foreach ($map as $key => $value) {
+            $result[rawurldecode((string) $key)] = is_string($value) ? rawurldecode($value) : $value;
+        }
+
+        return $result;
+    }
+
     private static function validateKeyValuePair(string $pair)
     {
         if (!str_contains($pair, self::KEY_VALUE_SEPARATOR)) {
