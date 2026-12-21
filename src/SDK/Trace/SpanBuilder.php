@@ -10,12 +10,16 @@ use OpenTelemetry\Context\Context;
 use OpenTelemetry\Context\ContextInterface;
 use OpenTelemetry\SDK\Common\Attribute\AttributesBuilderInterface;
 use OpenTelemetry\SDK\Common\Instrumentation\InstrumentationScopeInterface;
+use OpenTelemetry\SDK\Common\Util\LogsToLoggerTrait;
 use OpenTelemetry\SDK\Trace\SpanSuppression\NoopSuppressionStrategy\NoopSuppressor;
 use OpenTelemetry\SDK\Trace\SpanSuppression\SpanSuppressor;
 use OpenTelemetry\SemConv\Incubating\Attributes\OtelIncubatingAttributes;
+use Psr\Log\LoggerInterface;
 
 final class SpanBuilder implements API\SpanBuilderInterface
 {
+    use LogsToLoggerTrait;
+
     private ContextInterface|false|null $parentContext = null;
 
     /**
@@ -23,6 +27,8 @@ final class SpanBuilder implements API\SpanBuilderInterface
      * @phpstan-var API\SpanKind::KIND_*
      */
     private int $spanKind = API\SpanKind::KIND_INTERNAL;
+
+    private string $spanType = '';
 
     /** @var list<LinkInterface> */
     private array $links = [];
@@ -111,6 +117,15 @@ final class SpanBuilder implements API\SpanBuilderInterface
 
     /** @inheritDoc */
     #[\Override]
+    public function setSpanType(string $spanType): API\SpanBuilderInterface
+    {
+        $this->spanType = $spanType;
+
+        return $this;
+    }
+
+    /** @inheritDoc */
+    #[\Override]
     public function setStartTimestamp(int $timestampNanos): API\SpanBuilderInterface
     {
         if (0 > $timestampNanos) {
@@ -145,6 +160,8 @@ final class SpanBuilder implements API\SpanBuilderInterface
             $traceId = $parentSpanContext->getTraceId();
             $flags = $parentSpanContext->getTraceFlags() & API\TraceFlags::RANDOM;
         }
+
+        $spanType = $this->validSpanType();
 
         $samplingResult = $this
             ->tracerSharedState
@@ -212,6 +229,27 @@ final class SpanBuilder implements API\SpanBuilderInterface
             $spanSuppression,
             $this->tracerSharedState->getSpanLiveCounter(),
             $this->tracerSharedState->getLogger(),
+            $spanType,
         );
+    }
+
+    /**
+     * @see https://github.com/open-telemetry/opentelemetry-specification/blob/v1.63.0/specification/trace/sdk.md#sdk-span-creation
+     */
+    private function validSpanType(): string
+    {
+        if ($this->spanType === '' || preg_match('/^[A-Za-z][A-Za-z0-9_.]{0,254}$/D', $this->spanType) === 1) {
+            return $this->spanType;
+        }
+
+        $this->logError('Invalid span type, creating the span without a type', ['span_type' => $this->spanType]);
+
+        return '';
+    }
+
+    #[\Override]
+    private function logger(): LoggerInterface
+    {
+        return $this->tracerSharedState->getLogger();
     }
 }

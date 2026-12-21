@@ -47,6 +47,7 @@ class ImmutableSpanTest extends TestCase
         $this->status = $this->createMock(StatusDataInterface::class);
 
         $this->span->method('getKind')->willReturn(SpanKind::KIND_INTERNAL);
+        $this->span->method('getSpanType')->willReturn('http.client');
         $this->span->method('getContext')->willReturn($this->context);
         $this->span->method('getParentContext')->willReturn($this->parentContext);
         $this->span->method('getInstrumentationScope')->willReturn($this->instrumentationScope);
@@ -74,6 +75,7 @@ class ImmutableSpanTest extends TestCase
         );
 
         $this->assertSame(SpanKind::KIND_INTERNAL, $span->getKind());
+        $this->assertSame('http.client', $span->getSpanType());
         $this->assertSame($this->context, $span->getContext());
         $this->assertSame($this->parentContext, $span->getParentContext());
         $this->assertSame($this->traceId, $span->getTraceId());

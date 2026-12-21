@@ -26,6 +26,7 @@ class FriendlySpanConverter implements SpanConverterInterface
     private const RESOURCE_ATTR = 'resource';
     private const PARENT_SPAN_ATTR = 'parent_span_id';
     private const KIND_ATTR = 'kind';
+    private const TYPE_ATTR = 'type';
     private const START_ATTR = 'start';
     private const END_ATTR = 'end';
     private const ATTRIBUTES_ATTR = 'attributes';
@@ -59,6 +60,7 @@ class FriendlySpanConverter implements SpanConverterInterface
             self::RESOURCE_ATTR => $this->convertResource($span->getResource()),
             self::PARENT_SPAN_ATTR => $this->covertParentContext($span->getParentContext()),
             self::KIND_ATTR => $this->convertKind($span->getKind()),
+            ...$this->convertSpanType($span->getSpanType()),
             self::START_ATTR => $span->getStartEpochNanos(),
             self::END_ATTR => $span->getEndEpochNanos(),
             self::ATTRIBUTES_ATTR => $this->convertAttributes($span->getAttributes()),
@@ -98,6 +100,11 @@ class FriendlySpanConverter implements SpanConverterInterface
             (new ReflectionClass(SpanKind::class))
                 ->getConstants()
         )[$kind];
+    }
+
+    private function convertSpanType(string $spanType): array
+    {
+        return $spanType === '' ? [] : [self::TYPE_ATTR => $spanType];
     }
 
     private function convertAttributes(AttributesInterface $attributes): array

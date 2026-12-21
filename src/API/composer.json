@@ -22,7 +22,7 @@
         "psr/log": "^1.1|^2.0|^3.0"
     },
     "conflict": {
-        "open-telemetry/sdk": "<=1.11",
+        "open-telemetry/sdk": "<1.22",
         "open-telemetry/sdk-configuration": "<0.10"
     },
     "suggest": {

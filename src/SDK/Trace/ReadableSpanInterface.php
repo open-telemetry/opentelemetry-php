@@ -39,6 +39,14 @@ interface ReadableSpanInterface
     public function getKind(): int;
 
     /**
+     * Returns the span type, or an empty string if the span has none.
+     *
+     * @experimental
+     * @see https://github.com/open-telemetry/opentelemetry-specification/blob/v1.63.0/specification/trace/sdk.md#additional-span-interfaces
+     */
+    public function getSpanType(): string;
+
+    /**
      * Returns the value of the attribute with the provided *key*.
      * Returns `null` if there are no attributes set, or no attribute with that key exists.
      *

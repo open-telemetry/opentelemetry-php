@@ -358,6 +358,14 @@ class SpanConverterTest extends TestCase
         ];
     }
 
+    public function test_span_type(): void
+    {
+        $span = (new SpanData())->setSpanType('http.client');
+        /** @psalm-suppress InvalidArgument,PossiblyNullReference */
+        $row = (new SpanConverter())->convert([$span])->getResourceSpans()[0]->getScopeSpans()[0]->getSpans()[0];
+        $this->assertSame('http.client', $row->getType());
+    }
+
     public function test_span_with_error_status(): void
     {
         $span = (new SpanData())->setStatus(StatusData::error());

@@ -33,6 +33,7 @@ class SpanData implements SDK\SpanDataInterface
 
     private AttributesBuilderInterface $attributesBuilder;
     private int $kind = API\SpanKind::KIND_INTERNAL;
+    private string $spanType = '';
     private StatusData $status;
     private ResourceInfo $resource;
     private InstrumentationScope $instrumentationScope;
@@ -160,6 +161,19 @@ class SpanData implements SDK\SpanDataInterface
     public function setKind(int $kind): self
     {
         $this->kind = $kind;
+
+        return $this;
+    }
+
+    #[\Override]
+    public function getSpanType(): string
+    {
+        return $this->spanType;
+    }
+
+    public function setSpanType(string $spanType): self
+    {
+        $this->spanType = $spanType;
 
         return $this;
     }

@@ -91,7 +91,17 @@ class FriendlySpanConverterTest extends TestCase
         );
     }
 
-    private function createSpanDataInterfaceMock(): SpanDataInterface
+    public function test_convert_shows_span_type(): void
+    {
+        $this->assertEquals(
+            self::TEST_DATA + ['type' => 'http.client'],
+            (new FriendlySpanConverter())->convert(
+                [$this->createSpanDataInterfaceMock('http.client')]
+            )[0]
+        );
+    }
+
+    private function createSpanDataInterfaceMock(string $spanType = ''): SpanDataInterface
     {
         $mock = $this->createMock(SpanDataInterface::class);
 
@@ -121,6 +131,9 @@ class FriendlySpanConverterTest extends TestCase
 
         $mock->method('getKind')
             ->willReturn(SpanKind::KIND_INTERNAL);
+
+        $mock->method('getSpanType')
+            ->willReturn($spanType);
 
         $mock->method('getStartEpochNanos')
             ->willReturn(self::TEST_DATA['start']);

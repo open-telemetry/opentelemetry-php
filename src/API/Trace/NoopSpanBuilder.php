@@ -55,6 +55,12 @@ final class NoopSpanBuilder implements SpanBuilderInterface
     }
 
     #[\Override]
+    public function setSpanType(string $spanType): SpanBuilderInterface
+    {
+        return $this;
+    }
+
+    #[\Override]
     public function startSpan(): SpanInterface
     {
         $parentContext = Context::resolve($this->parentContext, $this->contextStorage);

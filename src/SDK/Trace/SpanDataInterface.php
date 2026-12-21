@@ -18,6 +18,15 @@ interface SpanDataInterface
 {
     public function getName(): string;
     public function getKind(): int;
+
+    /**
+     * Returns the span type, or an empty string if the span has none.
+     *
+     * @experimental
+     * @see https://github.com/open-telemetry/opentelemetry-specification/blob/v1.63.0/specification/trace/sdk.md#additional-span-interfaces
+     */
+    public function getSpanType(): string;
+
     public function getContext(): API\SpanContextInterface;
     public function getParentContext(): API\SpanContextInterface;
     public function getTraceId(): string;
