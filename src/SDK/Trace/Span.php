@@ -54,6 +54,7 @@ final class Span extends API\Span implements ReadWriteSpanInterface
         private readonly SpanSuppression $spanSuppression,
         ?UpDownCounterInterface $spanLiveCounter = null,
         private readonly LoggerInterface $logger = new ConfiguredLogger(),
+        private readonly string $spanType = '',
     ) {
         $this->status = StatusData::unset();
         $this->spanLiveCounter = $spanLiveCounter;
@@ -87,6 +88,7 @@ final class Span extends API\Span implements ReadWriteSpanInterface
         SpanSuppression $spanSuppression = new NoopSuppression(),
         ?UpDownCounterInterface $spanLiveCounter = null,
         LoggerInterface $logger = new ConfiguredLogger(),
+        string $spanType = '',
     ): self {
         $span = new self(
             $name,
@@ -104,6 +106,7 @@ final class Span extends API\Span implements ReadWriteSpanInterface
             $spanSuppression,
             $spanLiveCounter,
             $logger,
+            $spanType,
         );
 
         $samplingResultAttr = $context->isSampled() ? OtelIncubatingAttributes::OTEL_SPAN_SAMPLING_RESULT_VALUE_RECORD_AND_SAMPLE : OtelIncubatingAttributes::OTEL_SPAN_SAMPLING_RESULT_VALUE_RECORD_ONLY;
@@ -360,6 +363,13 @@ final class Span extends API\Span implements ReadWriteSpanInterface
     public function getKind(): int
     {
         return $this->kind;
+    }
+
+    /** @inheritDoc */
+    #[\Override]
+    public function getSpanType(): string
+    {
+        return $this->spanType;
     }
 
     /** @inheritDoc */

@@ -41,6 +41,12 @@ final class ImmutableSpan implements SpanDataInterface
     }
 
     #[\Override]
+    public function getSpanType(): string
+    {
+        return $this->span->getSpanType();
+    }
+
+    #[\Override]
     public function getContext(): API\SpanContextInterface
     {
         return $this->span->getContext();

@@ -40,6 +40,18 @@ interface SpanBuilderInterface
     public function setSpanKind(int $spanKind): SpanBuilderInterface;
 
     /**
+     * Sets the span type, the class of spans that this span belongs to, such as HTTP client requests.
+     *
+     * The span type is expected to uniquely identify the span structure. It MUST have low cardinality and MUST
+     * conform to the span type syntax: an ASCII letter, followed by up to 254 ASCII letters, digits, `_` or `.`.
+     * An empty span type is the same as no span type.
+     *
+     * @experimental
+     * @see https://github.com/open-telemetry/opentelemetry-specification/blob/v1.63.0/specification/trace/api.md#span-type
+     */
+    public function setSpanType(string $spanType): SpanBuilderInterface;
+
+    /**
      * Starts and returns a new {@see SpanInterface}.
      *
      * The user _MUST_ manually end the span by calling {@see SpanInterface::end}.
