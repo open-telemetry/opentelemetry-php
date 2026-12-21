@@ -32,7 +32,7 @@ function handleTraceContext(RequestInterface $serviceRequest, TracerInterface $t
 
     try {
         $context = $traceCtxPropagator->extract($serviceRequest->getHeaders(), $propagationGetter);
-    } catch (InvalidArgumentException $th) {
+    } catch (InvalidArgumentException) {
         $context = Context::getCurrent();
     }
 

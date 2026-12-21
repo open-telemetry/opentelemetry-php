@@ -865,8 +865,8 @@ class SpanTest extends MockeryTestCase
         iterable $attributes = [],
         array $links = [],
     ): Span {
-        $parentSpanId = $parentSpanId ?? $this->parentSpanId;
-        $spanLimits = $spanLimits ?? (new SpanLimitsBuilder())->build();
+        $parentSpanId ??= $this->parentSpanId;
+        $spanLimits ??= (new SpanLimitsBuilder())->build();
         $links = $links ?: [$this->link];
 
         $span = Span::startSpan(

@@ -202,7 +202,7 @@ class TraceStateTest extends TestCase
             ['valid@key', '0'],
             ['abcdefghijklmnopqrstuvwxyz0123456789_-*/', 'value'],
             ['abcdefghijklmnopqrstuvwxyz0123456789_-*/@a1234_-*/', 'value'],
-            ['key', strtr(implode(range(chr(0x20), chr(0x7E))), [',' => '', '=' => ''])],
+            ['key', strtr(implode('', range(chr(0x20), chr(0x7E))), [',' => '', '=' => ''])],
             [str_repeat('a', 256), 'value'],
             ['key', str_repeat('a', 256)],
         ];

@@ -5,12 +5,20 @@ declare(strict_types=1);
 use Rector\CodeQuality\Rector\BooleanAnd\RepeatedAndNotEqualToNotInArrayRector;
 use Rector\CodeQuality\Rector\BooleanNot\NegatedAndsToPositiveOrsRector;
 use Rector\CodeQuality\Rector\BooleanOr\RepeatedOrEqualToInArrayRector;
-use Rector\CodeQuality\Rector\ClassMethod\LocallyCalledStaticMethodToNonStaticRector;
 use Rector\CodeQuality\Rector\Equal\UseIdenticalOverEqualWithSameTypeRector;
 use Rector\CodeQuality\Rector\If_\ExplicitNullableObjectInstanceRector;
 use Rector\CodingStyle\Rector\FuncCall\FunctionFirstClassCallableRector;
 use Rector\Config\RectorConfig;
 use Rector\EarlyReturn\Rector\If_\ChangeIfElseValueAssignToEarlyReturnRector;
+use Rector\Php55\Rector\FuncCall\GetCalledClassToStaticClassRector;
+use Rector\Php55\Rector\String_\StringClassNameToClassConstantRector;
+use Rector\Php56\Rector\FuncCall\PowToExpRector;
+use Rector\Php74\Rector\If_\IfToNullCoalescingAssignRector;
+use Rector\Php80\Rector\Catch_\RemoveUnusedVariableInCatchRector;
+use Rector\Php80\Rector\Class_\ClassPropertyAssignToConstructorPromotionRector;
+use Rector\Php80\Rector\Class_\StringableForToStringRector;
+use Rector\Php80\Rector\NotIdentical\MbStrContainsRector;
+use Rector\Php80\Rector\Ternary\TernaryToNullsafeCoalesceRector;
 use Rector\Php81\Rector\Property\ReadOnlyPropertyRector;
 use Rector\Php82\Rector\Class_\ReadOnlyClassRector;
 use Rector\PHPUnit\PHPUnit100\Rector\Class_\ParentTestClassConstructorRector;
@@ -18,33 +26,26 @@ use Rector\PHPUnit\PHPUnit120\Rector\CallLike\CreateStubOverCreateMockArgRector;
 use Rector\PHPUnit\PHPUnit120\Rector\Class_\PropertyCreateMockToCreateStubRector;
 use Rector\PHPUnit\PHPUnit120\Rector\ClassMethod\ExpressionCreateMockToCreateStubRector;
 use Rector\PHPUnit\Set\PHPUnitSetList;
-use Rector\ValueObject\PhpVersion;
 use Rector\Set\ValueObject\SetList;
 
-return static function (RectorConfig $rectorConfig): void {
-    $rectorConfig->phpVersion(PhpVersion::PHP_83);
-
-    $rectorConfig->paths([
+return RectorConfig::configure()
+    ->withPaths([
         __DIR__ . '/src',
         __DIR__ . '/tests',
-    ]);
-
-    $phpSets = dirname(SetList::CODE_QUALITY);
-
-    $rectorConfig->sets([
-        $phpSets . '/php81.php',
-        $phpSets . '/php82.php',
+    ])
+    // explicit: with no arguments, rector also uses polyfilled functions that the split packages don't require
+    ->withPhpSets(php82: true)
+    ->withSets([
         SetList::CODE_QUALITY,
         PHPUnitSetList::COMPOSER_BASED,
-    ]);
-    $rectorConfig->skip([
+    ])
+    ->withSkip([
         ExplicitNullableObjectInstanceRector::class,
         ReadOnlyPropertyRector::class => [
             __DIR__ . '/src/SDK/Metrics/Stream/SynchronousMetricStream.php',
             __DIR__ . '/tests/Unit/Extension/Propagator',
         ],
         ReadOnlyClassRector::class, // a class may need a mutable property later
-        LocallyCalledStaticMethodToNonStaticRector::class,
         RepeatedOrEqualToInArrayRector::class,
         RepeatedAndNotEqualToNotInArrayRector::class,
         NegatedAndsToPositiveOrsRector::class,
@@ -71,5 +72,17 @@ return static function (RectorConfig $rectorConfig): void {
             __DIR__ . '/tests/Unit/SDK/Trace/TracerSharedStateTest.php',
             __DIR__ . '/tests/Unit/SDK/Trace/TracerTest.php',
         ],
+        // the leak test needs the caught exception to stay alive, used or not
+        RemoveUnusedVariableInCatchRector::class => [
+            __DIR__ . '/tests/Unit/API/Trace/TraceTest.php',
+        ],
+        // deferred: each of these changes src
+        GetCalledClassToStaticClassRector::class,
+        StringClassNameToClassConstantRector::class,
+        PowToExpRector::class,
+        IfToNullCoalescingAssignRector::class,
+        ClassPropertyAssignToConstructorPromotionRector::class,
+        StringableForToStringRector::class,
+        MbStrContainsRector::class,
+        TernaryToNullsafeCoalesceRector::class,
     ]);
-};

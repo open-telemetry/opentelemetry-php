@@ -10,7 +10,7 @@ Checklist:
 - [ ] Remove {{ version }} from the matrices in `.github/workflows/publish-otel-php-base-docker-image.yml`
 - [ ] Remove the {{ version }} dev container: `.devcontainer/compose-php*.yml` and its directory in `.devcontainer/`
 - [ ] If {{ version }} was the default, update `PHP_VERSION` in `Makefile`, `docker-compose*.yaml`, `docker/Dockerfile` and `.devcontainer`
-- [ ] Update the PHP version in `rector.php` (`phpVersion` and the PHP set lists) and `target_php_version` in `.phan/config.php`
+- [ ] Update the PHP version in `rector.php` (the `withPhpSets()` argument) and `target_php_version` in `.phan/config.php`
 - [ ] Update the supported versions listed in `AGENTS.md` and `CONTRIBUTING.md`
 - [ ] Update the PHP version badges and the summary in `README.md`, and the table in `docs/versioning.md`: run `make php-support` once `composer.json` is updated, as it reads the minimum from there, and commit the result
 - [ ] Add a changelog fragment with a `Breaking changes` entry to each affected package
