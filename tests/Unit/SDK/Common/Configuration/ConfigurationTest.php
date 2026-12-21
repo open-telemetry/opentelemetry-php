@@ -373,6 +373,26 @@ class ConfigurationTest extends TestCase
         $this->assertSame(['a'=>'b', 'c'=>'d'], Configuration::getMap('OTEL_MAP'));
     }
 
+    public function test_percent_encoded_map_get(): void
+    {
+        $this->setEnvironmentVariable('OTEL_MAP', 'a%3Db=c+d%20e');
+        $this->assertSame(['a=b' => 'c+d e'], Configuration::getPercentEncodedMap('OTEL_MAP'));
+        $this->assertSame(['a%3Db' => 'c+d e'], Configuration::getPercentEncodedMap('OTEL_MAP', decodeKeys: false));
+    }
+
+    public function test_percent_encoded_map_get_unset_is_empty(): void
+    {
+        $this->setEnvironmentVariable('OTEL_MAP', null);
+        $this->assertSame([], Configuration::getPercentEncodedMap('OTEL_MAP'));
+    }
+
+    public function test_percent_encoded_map_get_rejects_other_types(): void
+    {
+        $this->expectException(UnexpectedValueException::class);
+
+        Configuration::getPercentEncodedMap(Variables::OTEL_SERVICE_NAME);
+    }
+
     /**
      * @see https://github.com/open-telemetry/opentelemetry-specification/blob/v1.62.0/specification/configuration/sdk-environment-variables.md#enum
      */

@@ -8,7 +8,6 @@ use InvalidArgumentException;
 use OpenTelemetry\API\Behavior\LogsMessagesTrait;
 use OpenTelemetry\SDK\Common\Attribute\Attributes;
 use OpenTelemetry\SDK\Common\Configuration\Configuration;
-use OpenTelemetry\SDK\Common\Configuration\Parser\MapParser;
 use OpenTelemetry\SDK\Common\Configuration\Variables;
 use OpenTelemetry\SDK\Resource\ResourceDetectorInterface;
 use OpenTelemetry\SDK\Resource\ResourceInfo;
@@ -29,7 +28,7 @@ final class Environment implements ResourceDetectorInterface
         $attributes = [];
         if (Configuration::has(Variables::OTEL_RESOURCE_ATTRIBUTES)) {
             try {
-                $attributes = MapParser::parsePercentEncoded(Configuration::getMixed(Variables::OTEL_RESOURCE_ATTRIBUTES));
+                $attributes = Configuration::getPercentEncodedMap(Variables::OTEL_RESOURCE_ATTRIBUTES);
             } catch (InvalidArgumentException $e) {
                 self::logWarning(sprintf('Ignoring %s: %s', Variables::OTEL_RESOURCE_ATTRIBUTES, $e->getMessage()));
             }

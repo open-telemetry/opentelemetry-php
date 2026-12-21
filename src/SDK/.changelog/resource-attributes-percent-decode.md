@@ -8,4 +8,10 @@
 
 ### Added
 
-- `MapParser::parsePercentEncoded()` parses a map whose keys and values are percent-encoded.
+- `MapParser::parsePercentEncoded()` and `Configuration::getPercentEncodedMap()` parse a map whose values, and
+  optionally keys, are percent-encoded.
+
+### Fixed
+
+- An `OTEL_RESOURCE_ATTRIBUTES` array in `$_SERVER` with a non-scalar value is discarded with a warning. It used to
+  throw a `TypeError` from resource detection.

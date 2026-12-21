@@ -6,6 +6,8 @@ namespace OpenTelemetry\Tests\Unit\SDK\Resource\Detectors;
 
 use OpenTelemetry\API\Behavior\Internal\Logging;
 use OpenTelemetry\API\Behavior\Internal\LogWriter\LogWriterInterface;
+use OpenTelemetry\SDK\Common\Configuration\Resolver\CompositeResolver;
+use OpenTelemetry\SDK\Common\Configuration\Resolver\EnvironmentResolver;
 use OpenTelemetry\SDK\Resource\Detectors\Environment;
 use OpenTelemetry\SemConv\ResourceAttributes;
 use OpenTelemetry\Tests\TestState;
@@ -14,6 +16,7 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\TestWith;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LogLevel;
+use ReflectionProperty;
 
 #[CoversClass(Environment::class)]
 class EnvironmentTest extends TestCase
@@ -92,6 +95,22 @@ class EnvironmentTest extends TestCase
         $resource = $this->detector->getResource();
 
         $this->assertSame(['service.name' => 'a+b,', 'my=key' => 'value'], $resource->getAttributes()->toArray());
+    }
+
+    /**
+     * Without sdk-configuration, only {@see EnvironmentResolver} reads the environment. It checks
+     * `$_SERVER` in `hasVariable()` but prefers `getenv()` in `retrieveValue()`.
+     */
+    public function test_environment_get_resource_when_getenv_is_empty_but_server_is_not(): void
+    {
+        $this->configurationResolvers ??= CompositeResolver::instance()->getResolvers();
+        (new ReflectionProperty(CompositeResolver::class, 'resolvers'))->setValue(CompositeResolver::instance(), [new EnvironmentResolver()]);
+        $this->setEnvironmentVariable('OTEL_RESOURCE_ATTRIBUTES', 'service.name=a');
+        putenv('OTEL_RESOURCE_ATTRIBUTES=');
+
+        $resource = $this->detector->getResource();
+
+        $this->assertEmpty($resource->getAttributes());
     }
 
     public function test_environment_get_resource_keeps_the_last_of_keys_that_decode_alike(): void

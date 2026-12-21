@@ -6,7 +6,6 @@ namespace OpenTelemetry\Contrib\Otlp;
 
 use function array_column;
 use function array_filter;
-use function array_map;
 use const E_USER_DEPRECATED;
 use function explode;
 use OpenTelemetry\API\Signals;
@@ -66,11 +65,12 @@ class OtlpUtil
 
     public static function getHeaders(string $signal): array
     {
-        $headers = Configuration::has(self::HEADER_VARS[$signal]) ?
-            Configuration::getMap(self::HEADER_VARS[$signal]) :
-            Configuration::getMap(Variables::OTEL_EXPORTER_OTLP_HEADERS);
+        $headers = Configuration::getPercentEncodedMap(
+            Configuration::has(self::HEADER_VARS[$signal]) ? self::HEADER_VARS[$signal] : Variables::OTEL_EXPORTER_OTLP_HEADERS,
+            decodeKeys: false,
+        );
 
-        return self::mergeHeaders(array_map(rawurldecode(...), $headers), self::getUserAgentHeader());
+        return self::mergeHeaders($headers, self::getUserAgentHeader());
     }
 
     /**
@@ -112,7 +112,7 @@ class OtlpUtil
                 array_column($headers, 'value', 'name'),
                 static fn (?string $value): bool => $value !== null,
             ),
-            array_map(rawurldecode(...), MapParser::parse($headersList)),
+            MapParser::parsePercentEncoded($headersList, decodeKeys: false),
             self::getUserAgentHeader(),
         );
     }

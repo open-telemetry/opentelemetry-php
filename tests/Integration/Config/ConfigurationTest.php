@@ -3090,6 +3090,7 @@ final class ConfigurationTest extends TestCase
 
     /**
      * @see https://github.com/open-telemetry/opentelemetry-specification/blob/v1.61.0/specification/resource/sdk.md#specifying-resource-information-via-an-environment-variable
+     * @see https://github.com/open-telemetry/opentelemetry-specification/blob/v1.61.0/specification/configuration/sdk.md#create
      */
     #[TestWith(['%FF=x'])]
     #[TestWith(['service.name=%E2%82'])]

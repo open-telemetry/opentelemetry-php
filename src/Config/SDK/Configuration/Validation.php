@@ -54,7 +54,9 @@ final class Validation
 
     /**
      * Accepts a `key1=value1,key2=value2` list whose keys and values are percent-encoded, as read by
-     * {@see MapParser::parsePercentEncoded()}.
+     * {@see MapParser::parsePercentEncoded()}. A list that doesn't decode is an error, not skipped.
+     *
+     * @see https://github.com/open-telemetry/opentelemetry-specification/blob/v1.61.0/specification/configuration/sdk.md#create
      */
     public static function ensurePercentEncodedKeyValueList(): Closure
     {

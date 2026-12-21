@@ -4,12 +4,14 @@ declare(strict_types=1);
 
 namespace OpenTelemetry\Tests\Unit\Contrib\Otlp;
 
+use InvalidArgumentException;
 use OpenTelemetry\API\Signals;
 use OpenTelemetry\Contrib\Otlp\OtlpUtil;
 use OpenTelemetry\SDK\Common\Configuration\Variables;
 use OpenTelemetry\Tests\TestState;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\TestWith;
 use PHPUnit\Framework\TestCase;
 
 #[CoversClass(OtlpUtil::class)]
@@ -138,7 +140,45 @@ class OtlpUtilTest extends TestCase
                 'Authorization=Bearer%20secret',
                 ['Authorization' => 'Bearer secret'],
             ],
+            'headers_list keys are not percent-decoded' => [
+                [],
+                'x%41=b',
+                ['x%41' => 'b'],
+            ],
         ];
+    }
+
+    /**
+     * @see https://github.com/open-telemetry/opentelemetry-specification/blob/v1.61.0/specification/protocol/exporter.md#specifying-headers-via-environment-variables
+     */
+    #[TestWith(['k=50%'])]
+    #[TestWith(['k=%FF'])]
+    public function test_headers_list_rejects_bad_encoding(string $headersList): void
+    {
+        $this->expectException(InvalidArgumentException::class);
+
+        OtlpUtil::headers([], $headersList);
+    }
+
+    /**
+     * @see https://github.com/open-telemetry/opentelemetry-specification/blob/v1.61.0/specification/protocol/exporter.md#specifying-headers-via-environment-variables
+     */
+    #[TestWith(['k=50%'])]
+    #[TestWith(['k=%FF'])]
+    public function test_get_headers_rejects_bad_encoding(string $value): void
+    {
+        $this->setEnvironmentVariable(Variables::OTEL_EXPORTER_OTLP_HEADERS, $value);
+
+        $this->expectException(InvalidArgumentException::class);
+
+        OtlpUtil::getHeaders(Signals::TRACE);
+    }
+
+    public function test_get_headers_does_not_decode_keys(): void
+    {
+        $this->setEnvironmentVariable(Variables::OTEL_EXPORTER_OTLP_HEADERS, 'x%41=b%20c');
+
+        $this->assertSame('b c', OtlpUtil::getHeaders(Signals::TRACE)['x%41'] ?? null);
     }
 
     #[DataProvider('headersProvider')]

@@ -84,12 +84,37 @@ class MapParserTest extends TestCase
         );
     }
 
-    public function test_parse_percent_encoded_decodes_an_array_in_order(): void
+    /**
+     * @see https://github.com/open-telemetry/opentelemetry-specification/blob/v1.61.0/specification/resource/sdk.md#specifying-resource-information-via-an-environment-variable
+     */
+    public function test_parse_percent_encoded_decodes_an_array_in_order_as_strings(): void
     {
         $this->assertSame(
-            ['a=b' => 'c+d', 'n' => 1, 'x' => '2'],
-            MapParser::parsePercentEncoded(['a%3Db' => 'c+d', 'n' => 1, 'x' => '1', '%78' => '2']),
+            ['a=b' => 'c+d', 'n' => '1', 'f' => '1.5', 'b' => '1', 'x' => '2'],
+            MapParser::parsePercentEncoded(['a%3Db' => 'c+d', 'n' => 1, 'f' => 1.5, 'b' => true, 'x' => '1', '%78' => '2']),
         );
+    }
+
+    /**
+     * @see https://github.com/open-telemetry/opentelemetry-specification/blob/v1.61.0/specification/protocol/exporter.md#specifying-headers-via-environment-variables
+     */
+    #[TestWith(['x%41=b%20c', ['x%41' => 'b c']])]
+    #[TestWith([['x%41' => 'b%20c'], ['x%41' => 'b c']])]
+    public function test_parse_percent_encoded_can_leave_keys_alone(string|array $value, array $expected): void
+    {
+        $this->assertSame($expected, MapParser::parsePercentEncoded($value, decodeKeys: false));
+    }
+
+    #[TestWith(["k\xFF=x", 'Key "k\377" does not decode to UTF-8'])]
+    #[TestWith(["k\n%=x", 'Key "k\n%" has a "%" that is not followed by two hex digits'])]
+    #[TestWith(['k=secret%', 'The value of "k" has a "%" that is not followed by two hex digits'])]
+    #[TestWith(['k=secret%FF', 'The value of "k" does not decode to UTF-8'])]
+    public function test_parse_percent_encoded_error_names_the_key_but_not_the_value(string $value, string $message): void
+    {
+        $this->expectException(InvalidArgumentException::class);
+        $this->expectExceptionMessage($message);
+
+        MapParser::parsePercentEncoded($value);
     }
 
     #[TestWith(['a.b=1,a%2Eb=2', ['a.b' => '2']])]
@@ -121,11 +146,26 @@ class MapParserTest extends TestCase
     #[TestWith(['k=ok,foo'])]
     #[TestWith([['k' => '50%']])]
     #[TestWith([['%20' => 'x']])]
+    #[TestWith([['k' => ['x']]])]
+    #[TestWith([['k' => null]])]
     public function test_parse_percent_encoded_rejects_bad_encoding(string|array $value): void
     {
         $this->expectException(InvalidArgumentException::class);
 
         MapParser::parsePercentEncoded($value);
+    }
+
+    /**
+     * @see https://github.com/open-telemetry/opentelemetry-specification/blob/v1.61.0/specification/protocol/exporter.md#specifying-headers-via-environment-variables
+     */
+    #[TestWith(['k=50%'])]
+    #[TestWith(['k=%FF'])]
+    #[TestWith([['k' => ['x']]])]
+    public function test_parse_percent_encoded_values_only_rejects_bad_encoding(string|array $value): void
+    {
+        $this->expectException(InvalidArgumentException::class);
+
+        MapParser::parsePercentEncoded($value, decodeKeys: false);
     }
 
     public static function mapValueProvider(): array
