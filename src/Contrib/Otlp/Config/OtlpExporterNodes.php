@@ -6,6 +6,7 @@ namespace OpenTelemetry\Contrib\Otlp\Config;
 
 use InvalidArgumentException;
 use OpenTelemetry\Config\SDK\Configuration\Validation;
+use OpenTelemetry\SDK\Common\Configuration\Parser\MapParser;
 use Symfony\Component\Config\Definition\Builder\ArrayNodeDefinition;
 use Symfony\Component\Config\Definition\Builder\NodeBuilder;
 
@@ -46,7 +47,7 @@ final class OtlpExporterNodes
                         ->end()
                     ->end()
                 ->end()
-                ->scalarNode('headers_list')->defaultNull()->validate()->always(Validation::ensureKeyValueList())->end()->end()
+                ->scalarNode('headers_list')->defaultNull()->validate()->always(self::ensureHeadersList(...))->end()->end()
                 ->enumNode('compression')->values(['gzip', 'none', null])->defaultNull()->end()
                 ->integerNode('timeout')->min(0)->defaultValue(10000)->end()
             ->end()
@@ -72,6 +73,21 @@ final class OtlpExporterNodes
         }
 
         return $node;
+    }
+
+    /**
+     * Header values are percent-encoded, but names are not, as they are read by {@see \OpenTelemetry\Contrib\Otlp\OtlpUtil::headers()}.
+     *
+     * @see https://github.com/open-telemetry/opentelemetry-specification/blob/v1.61.0/specification/configuration/sdk.md#create
+     */
+    private static function ensureHeadersList(mixed $value): ?string
+    {
+        $value = Validation::ensureString()($value);
+        if ($value !== null) {
+            MapParser::parsePercentEncoded($value, decodeKeys: false);
+        }
+
+        return $value;
     }
 
     /**

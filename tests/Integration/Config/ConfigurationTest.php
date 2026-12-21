@@ -3107,6 +3107,38 @@ final class ConfigurationTest extends TestCase
         $factory->process([Yaml::parse("file_format: \"1.0\"\nresource:\n  attributes_list: \"$list\"")]);
     }
 
+    /**
+     * @see https://github.com/open-telemetry/opentelemetry-specification/blob/v1.61.0/specification/protocol/exporter.md#specifying-headers-via-environment-variables
+     * @see https://github.com/open-telemetry/opentelemetry-specification/blob/v1.61.0/specification/configuration/sdk.md#create
+     */
+    #[DataProvider('badlyEncodedHeadersListProvider')]
+    public function test_badly_encoded_headers_list_is_rejected_with_path(string $yaml, string $path): void
+    {
+        $factory = new ConfigurationFactory(self::spiComponentProviders(), new OpenTelemetrySdk(), new EnvSourceReader([]));
+
+        $this->expectException(InvalidConfigurationException::class);
+        $this->expectExceptionMessageMatches(sprintf('/path "[^"]*%s": The value of "k"/', preg_quote($path, '/')));
+
+        $factory->process([Yaml::parse("file_format: \"1.0\"\n" . $yaml)]);
+    }
+
+    public static function badlyEncodedHeadersListProvider(): iterable
+    {
+        $exporters = [
+            'tracer_provider' => ['processors', 'simple'],
+            'logger_provider' => ['processors', 'simple'],
+            'meter_provider' => ['readers', 'periodic'],
+        ];
+        foreach ($exporters as $provider => [$list, $component]) {
+            foreach (['otlp_http', 'otlp_grpc'] as $exporter) {
+                yield "$provider $exporter" => [
+                    "$provider:\n  $list:\n  - $component:\n      exporter:\n        $exporter:\n          headers_list: \"x%41=b,k=50%\"",
+                    "$exporter.headers_list",
+                ];
+            }
+        }
+    }
+
     public function test_key_value_list_tolerates_blank_entries(): void
     {
         $factory = new ConfigurationFactory(self::spiComponentProviders(), new OpenTelemetrySdk(), new EnvSourceReader([]));
