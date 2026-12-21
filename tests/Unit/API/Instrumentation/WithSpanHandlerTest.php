@@ -46,6 +46,9 @@ class WithSpanHandlerTest extends TestCase
         $this->scope->detach();
     }
 
+    /**
+     * @see https://github.com/open-telemetry/semantic-conventions/blob/v1.46.0/docs/registry/attributes/code.md#code-function-name
+     */
     public function test_creates_span_with_all_values(): void
     {
         $name = 'foo';
@@ -71,12 +74,22 @@ class WithSpanHandlerTest extends TestCase
         $this->assertSame($name, $span->getName());
         $this->assertSame($kind, $span->getKind());
         $this->assertSame([
-            'code.function' => 'some_function',
-            'code.namespace' => 'My\Class',
-            'code.filepath' => 'a_file.php',
-            'code.lineno' => 99,
+            'code.function.name' => 'My\Class::some_function',
+            'code.file.path' => 'a_file.php',
+            'code.line.number' => 99,
             'foo' => 'bar',
         ], $span->getAttributes()->toArray());
+        $this->assertSame('https://opentelemetry.io/schemas/1.46.0', $span->getInstrumentationScope()->getSchemaUrl());
+    }
+
+    public function test_function_name_without_class(): void
+    {
+        WithSpanHandler::pre(null, [], null, 'some_function', null, null, [], []);
+        WithSpanHandler::post(null, [], null, null);
+
+        /** @var ImmutableSpan $span */
+        $span = $this->storage->offsetGet(0);
+        $this->assertSame('some_function', $span->getAttributes()->get('code.function.name'));
     }
 
     public function test_uses_named_span_name_argument(): void

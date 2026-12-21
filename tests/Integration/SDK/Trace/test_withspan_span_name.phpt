@@ -39,9 +39,9 @@ foo();
         "start": %d,
         "end": %d,
         "attributes": {
-            "code.function": "foo",
-            "code.filepath": "Standard input code",
-            "code.lineno": %d
+            "code.function.name": "foo",
+            "code.file.path": "Standard input code",
+            "code.line.number": %d
         },
         "status": {
             "code": "Unset",
