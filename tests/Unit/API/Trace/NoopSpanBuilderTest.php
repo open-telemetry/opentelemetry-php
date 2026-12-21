@@ -171,6 +171,16 @@ class NoopSpanBuilderTest extends TestCase
         );
     }
 
+    public function test_set_span_type(): void
+    {
+        $contextStorage = $this->createStub(ContextStorageInterface::class);
+
+        $this->assertInstanceOf(
+            NoopSpanBuilder::class,
+            (new NoopSpanBuilder($contextStorage))->setSpanType('http.client')
+        );
+    }
+
     public function test_start_span(): void
     {
         $contextStorage = $this->createMock(ContextStorageInterface::class);

@@ -24,9 +24,12 @@ use OpenTelemetry\SDK\Trace\SpanLimits;
 use OpenTelemetry\SDK\Trace\SpanProcessorInterface;
 use OpenTelemetry\SDK\Trace\TracerSharedState;
 use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\MockObject\Stub;
 use PHPUnit\Framework\TestCase;
+use Psr\Log\LoggerInterface;
+use Psr\Log\LogLevel;
 
 #[CoversClass(SpanBuilder::class)]
 class SpanBuilderTest extends TestCase
@@ -40,6 +43,8 @@ class SpanBuilderTest extends TestCase
     private IdGeneratorInterface $idGenerator;
     /** @var SpanProcessorInterface&Stub $spanProcessor */
     private Stub $spanProcessor;
+    /** @var LoggerInterface&MockObject $logger */
+    private LoggerInterface $logger;
     #[\Override]
     public function setUp(): void
     {
@@ -60,12 +65,14 @@ class SpanBuilderTest extends TestCase
         $this->sampler = $this->createMock(SamplerInterface::class);
         $this->idGenerator = $this->createMock(IdGeneratorInterface::class);
         $this->spanProcessor = $this->createStub(SpanProcessorInterface::class);
+        $this->logger = $this->createMock(LoggerInterface::class);
         $sharedState = new TracerSharedState(
             $this->idGenerator,
             $this->createStub(ResourceInfo::class),
             $spanLimits,
             $this->sampler,
-            [$this->spanProcessor]
+            [$this->spanProcessor],
+            logger: $this->logger,
         );
         $this->builder = new SpanBuilder('foo', $instrumentationScope, $sharedState);
     }
@@ -149,6 +156,70 @@ class SpanBuilderTest extends TestCase
             ->startSpan();
 
         $this->assertSame(TraceFlags::SAMPLED, $span->getContext()->getTraceFlags());
+    }
+
+    /**
+     * @see https://github.com/open-telemetry/opentelemetry-specification/blob/v1.63.0/specification/trace/sdk.md#sdk-span-creation
+     */
+    #[DataProvider('validSpanTypeProvider')]
+    public function test_start_span_with_valid_span_type(string $spanType): void
+    {
+        $this->sampler->method('shouldSample')->willReturn(new SamplingResult(SamplingResult::RECORD_AND_SAMPLE));
+        $this->logger->expects($this->never())->method('log');
+
+        $span = $this->builder->setSpanType($spanType)->startSpan();
+
+        $this->assertInstanceOf(ReadableSpanInterface::class, $span);
+        $this->assertSame($spanType, $span->getSpanType());
+        $this->assertSame($spanType, $span->toSpanData()->getSpanType());
+    }
+
+    public static function validSpanTypeProvider(): iterable
+    {
+        yield 'valid' => ['http.client'];
+        yield '255 characters' => [str_repeat('a', 255)];
+    }
+
+    /**
+     * @see https://github.com/open-telemetry/opentelemetry-specification/blob/v1.63.0/specification/trace/sdk.md#sdk-span-creation
+     */
+    #[DataProvider('invalidSpanTypeProvider')]
+    public function test_start_span_with_invalid_span_type_logs_error_and_has_no_type(string $spanType): void
+    {
+        $this->sampler->method('shouldSample')->willReturn(new SamplingResult(SamplingResult::RECORD_AND_SAMPLE));
+        $this->logger
+            ->expects($this->once())
+            ->method('log')
+            ->with(LogLevel::ERROR, $this->anything(), $this->callback(fn (array $context): bool => $context['span_type'] === $spanType));
+
+        $span = $this->builder->setSpanType($spanType)->startSpan();
+
+        $this->assertInstanceOf(ReadableSpanInterface::class, $span);
+        $this->assertSame('', $span->getSpanType());
+        $this->assertSame('', $span->toSpanData()->getSpanType());
+    }
+
+    public static function invalidSpanTypeProvider(): iterable
+    {
+        yield 'invalid characters' => ['http client'];
+        yield 'trailing newline' => ["http.client\n"];
+        yield 'leading digit' => ['1http.client'];
+        yield '256 characters' => [str_repeat('a', 256)];
+    }
+
+    /**
+     * @see https://github.com/open-telemetry/opentelemetry-specification/blob/v1.63.0/specification/trace/api.md#span-type
+     */
+    public function test_start_span_with_empty_span_type_has_no_type_and_logs_nothing(): void
+    {
+        $this->sampler->method('shouldSample')->willReturn(new SamplingResult(SamplingResult::RECORD_AND_SAMPLE));
+        $this->logger->expects($this->never())->method('log');
+
+        $span = $this->builder->setSpanType('')->startSpan();
+
+        $this->assertInstanceOf(ReadableSpanInterface::class, $span);
+        $this->assertSame('', $span->getSpanType());
+        $this->assertSame('', $span->toSpanData()->getSpanType());
     }
 
     private function createBuilder(IdGeneratorInterface $idGenerator): SpanBuilder
