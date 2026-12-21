@@ -13,6 +13,9 @@ use Psr\Http\Message\StreamFactoryInterface;
 use Psr\Http\Message\UploadedFileFactoryInterface;
 use Psr\Http\Message\UriFactoryInterface;
 
+/**
+ * @deprecated Use {@see Psr17FactoryDiscovery} instead.
+ */
 final class MessageFactoryResolver implements FactoryResolverInterface
 {
     public function __construct(

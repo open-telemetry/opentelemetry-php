@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace OpenTelemetry\Contrib\Otlp;
 
+use Http\Discovery\Psr17FactoryDiscovery;
 use InvalidArgumentException;
 use OpenTelemetry\API\Signals;
-use OpenTelemetry\SDK\Common\Adapter\HttpDiscovery\MessageFactoryResolver;
 use OpenTelemetry\SDK\Common\Http\Psr\Message\FactoryResolverInterface;
 use Psr\Http\Message\UriInterface;
 
@@ -25,11 +25,8 @@ class HttpEndpointResolver implements HttpEndpointResolverInterface
     private const DEFAULT_SCHEME = 'https';
     private const ROOT_PATH = '/';
 
-    private readonly FactoryResolverInterface $httpFactoryResolver;
-
-    public function __construct(?FactoryResolverInterface $httpFactoryResolver = null)
+    public function __construct(private readonly ?FactoryResolverInterface $httpFactoryResolver = null)
     {
-        $this->httpFactoryResolver = $httpFactoryResolver ?? MessageFactoryResolver::create();
     }
 
     public static function create(?FactoryResolverInterface $httpFactoryResolver = null): self
@@ -59,8 +56,9 @@ class HttpEndpointResolver implements HttpEndpointResolverInterface
 
     private function createUri(): UriInterface
     {
-        return $this->httpFactoryResolver->resolveUriFactory()
-            ->createUri();
+        $uriFactory = $this->httpFactoryResolver?->resolveUriFactory() ?? Psr17FactoryDiscovery::findUriFactory();
+
+        return $uriFactory->createUri();
     }
 
     private function createDefaultUri(array $components, string $signal): UriInterface
