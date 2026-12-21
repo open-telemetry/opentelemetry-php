@@ -156,6 +156,7 @@ final class SpanConverter
         }
         $pSpan->setName($span->getName());
         $pSpan->setKind($this->convertSpanKind($span->getKind()));
+        $pSpan->setType($span->getSpanType());
         $pSpan->setStartTimeUnixNano($span->getStartEpochNanos());
         $pSpan->setEndTimeUnixNano($span->getEndEpochNanos());
         $this->setAttributes($pSpan, $span->getAttributes());
