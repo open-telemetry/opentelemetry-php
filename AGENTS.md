@@ -207,7 +207,3 @@ Phan and Psalm run in CI but don't block, and Rector isn't run in CI. `make all-
 
 Fix new static analysis errors in the code. Add them to `phpstan-baseline.neon` or `deptrac.baseline.yaml` only as
 a last resort, and explain why in the PR.
-
-## Mago
-
-The project includes Mago (a PHP linter/fixer) checks in CI. These are currently **non-blocking** but configured via `.github/workflows/`.
