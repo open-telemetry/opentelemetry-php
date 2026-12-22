@@ -72,16 +72,15 @@ class SdkAutoloader
             if (!class_exists(SdkConfiguration::class)) {
                 self::logWarning('Error during opentelemetry initialization: file-based configuration requires open-telemetry/sdk-configuration');
             } else {
-                if (!self::spiPluginRegisteredComponentProviders()) {
-                    self::logWarning('The tbachert/spi Composer plugin did not register any component providers for file-based configuration. Make sure it is allowed (config.allow-plugins) and ran, without it the component providers of installed packages are not registered.');
-                }
-
                 try {
                     // One parse serves both configuration roots. Registering no initializer on
                     // failure leaves Globals to fall back to its noop configurator.
                     $config = SdkConfiguration::parseFile(Configuration::getString(Variables::OTEL_CONFIG_FILE));
                     $configuration = self::loadConfigPropertiesFromFile($config);
                     Globals::registerInitializer(fn ($configurator) => self::fileBasedInitializer($configurator, $config, $configuration));
+                    if (!self::componentProvidersRegistered()) {
+                        self::logWarning("No component providers are registered for file-based configuration. Make sure the tbachert/spi Composer plugin is allowed (config.allow-plugins) and has run. Without it, installed packages' component providers are not registered.");
+                    }
                 } catch (Throwable $t) {
                     self::logWarning(sprintf('Error during opentelemetry initialization: %s', $t->getMessage()), ['exception' => $t]);
                 }
@@ -214,10 +213,9 @@ class SdkAutoloader
         return $configuration;
     }
 
-    private static function spiPluginRegisteredComponentProviders(): bool
+    private static function componentProvidersRegistered(): bool
     {
-        return class_exists('Nevay\\SPI\\GeneratedServiceProviderData')
-            && ServiceLoader::load(ComponentProvider::class)->getIterator()->valid();
+        return ServiceLoader::load(ComponentProvider::class)->getIterator()->valid();
     }
 
     private static function loadConfigPropertiesFromFile(SdkConfiguration $config): ConfigProperties

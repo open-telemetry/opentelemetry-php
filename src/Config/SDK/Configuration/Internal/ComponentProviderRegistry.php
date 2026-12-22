@@ -7,7 +7,6 @@ namespace OpenTelemetry\Config\SDK\Configuration\Internal;
 use function array_key_first;
 use function array_keys;
 use function array_map;
-use function class_exists;
 use function count;
 use function implode;
 use InvalidArgumentException;
@@ -230,15 +229,16 @@ final class ComponentProviderRegistry implements \OpenTelemetry\API\Configuratio
 
     private function unknownProvider(string $type, string $name): InvalidArgumentException
     {
+        $available = array_keys($this->providers[$type] ?? []);
         $message = sprintf(
             'Component "%s" uses unknown provider "%s", available providers are %s',
             $type,
             $name,
-            implode(', ', array_map(json_encode(...), array_keys($this->providers[$type] ?? [])) ?: ['none'])
+            implode(', ', array_map(json_encode(...), $available) ?: ['none'])
         );
-        if ($this->providers === [] || !class_exists('Nevay\\SPI\\GeneratedServiceProviderData')) {
+        if ($available === []) {
             $message .= '. If an installed package provides it, make sure the tbachert/spi Composer plugin is allowed'
-                . ' (config.allow-plugins) and ran, without it the component providers of installed packages are not'
+                . " (config.allow-plugins) and has run. Without it, installed packages' component providers are not"
                 . ' registered.';
         }
 

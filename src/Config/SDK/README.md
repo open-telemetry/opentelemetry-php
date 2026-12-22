@@ -7,6 +7,8 @@
 
 ## Installation
 
+Run these in a project that has a `composer.json`. In a new directory, run `composer init` first.
+
 ```shell
 composer config allow-plugins.tbachert/spi true
 composer require open-telemetry/sdk-configuration

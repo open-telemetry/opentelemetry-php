@@ -22,6 +22,7 @@ use OpenTelemetry\API\Logs\NoopEventLoggerProvider;
 use OpenTelemetry\API\Logs\NoopLoggerProvider;
 use OpenTelemetry\API\Metrics\Noop\NoopMeterProvider;
 use OpenTelemetry\API\Trace\NoopTracerProvider;
+use OpenTelemetry\Config\SDK\ComponentProvider\Trace\SamplerAlwaysOn;
 use OpenTelemetry\Context\Propagation\NoopResponsePropagator;
 use OpenTelemetry\Context\Propagation\NoopTextMapPropagator;
 use OpenTelemetry\Context\Propagation\ResponsePropagatorInterface;
@@ -228,13 +229,8 @@ class SdkAutoloaderTest extends TestCase
     public function test_autoload_from_config_file_warns_when_no_component_providers_are_registered(): void
     {
         $messages = [];
-        $logWriter = $this->createStub(LogWriterInterface::class);
-        $logWriter->method('write')->willReturnCallback(static function (mixed $level, string $message) use (&$messages): void {
-            $messages[] = $message;
-        });
-        Logging::setLogWriter($logWriter);
-        $serviceLoader = new ReflectionClass(ServiceLoader::class);
-        $serviceLoader->setStaticPropertyValue('mappings', [ComponentProvider::class => []] + $serviceLoader->getStaticPropertyValue('mappings'));
+        $this->collectLogMessages($messages);
+        self::unregisterComponentProviders();
         $this->setEnvironmentVariable(Variables::OTEL_PHP_AUTOLOAD_ENABLED, 'true');
         $this->setEnvironmentVariable(Variables::OTEL_CONFIG_FILE, __DIR__ . '/fixtures/otel-sdk-minimal.yaml');
 
@@ -245,16 +241,32 @@ class SdkAutoloaderTest extends TestCase
         $this->assertStringContainsString('allow-plugins', $pluginWarnings[0]);
     }
 
+    #[RunInSeparateProcess]
+    #[PreserveGlobalState(false)]
+    public function test_autoload_from_config_file_mentions_the_spi_plugin_once_when_the_file_fails_to_load(): void
+    {
+        $messages = [];
+        $this->collectLogMessages($messages);
+        self::unregisterComponentProviders();
+        $this->setEnvironmentVariable(Variables::OTEL_PHP_AUTOLOAD_ENABLED, 'true');
+        $this->setEnvironmentVariable(Variables::OTEL_CONFIG_FILE, __DIR__ . '/fixtures/otel-sdk.yaml');
+
+        $this->assertTrue(SdkAutoloader::autoload());
+
+        $pluginWarnings = array_values(array_filter($messages, static fn (string $message): bool => str_contains($message, 'tbachert/spi')));
+        $this->assertCount(1, $pluginWarnings);
+        $this->assertStringStartsWith('Error during opentelemetry initialization', $pluginWarnings[0]);
+    }
+
+    #[RunInSeparateProcess]
+    #[PreserveGlobalState(false)]
     public function test_autoload_from_config_file_does_not_mention_the_spi_plugin_when_component_providers_are_registered(): void
     {
         $messages = [];
-        $logWriter = $this->createStub(LogWriterInterface::class);
-        $logWriter->method('write')->willReturnCallback(static function (mixed $level, string $message) use (&$messages): void {
-            $messages[] = $message;
-        });
-        Logging::setLogWriter($logWriter);
+        $this->collectLogMessages($messages);
+        ServiceLoader::register(ComponentProvider::class, SamplerAlwaysOn::class);
         $this->setEnvironmentVariable(Variables::OTEL_PHP_AUTOLOAD_ENABLED, 'true');
-        $this->setEnvironmentVariable(Variables::OTEL_CONFIG_FILE, __DIR__ . '/fixtures/otel-sdk.yaml');
+        $this->setEnvironmentVariable(Variables::OTEL_CONFIG_FILE, __DIR__ . '/fixtures/otel-sdk-minimal.yaml');
 
         $this->assertTrue(SdkAutoloader::autoload());
 
@@ -436,6 +448,25 @@ class SdkAutoloaderTest extends TestCase
         $logged = implode("\n", $messages);
         $this->assertStringContainsString(ThrowingInstrumentationProvider::MESSAGE, $logged);
         $this->assertStringNotContainsString('requires a newer open-telemetry/sdk-configuration', $logged);
+    }
+
+    /**
+     * @param list<string> $messages
+     */
+    private function collectLogMessages(array &$messages): void
+    {
+        $logWriter = $this->createStub(LogWriterInterface::class);
+        $logWriter->method('write')->willReturnCallback(static function (mixed $level, string $message) use (&$messages): void {
+            $messages[] = $message;
+        });
+        Logging::setLogWriter($logWriter);
+    }
+
+    private static function unregisterComponentProviders(): void
+    {
+        // ServiceLoader has no public way to drop its providers, so this relies on its private $mappings property.
+        $serviceLoader = new ReflectionClass(ServiceLoader::class);
+        $serviceLoader->setStaticPropertyValue('mappings', [ComponentProvider::class => []] + $serviceLoader->getStaticPropertyValue('mappings'));
     }
 }
 
