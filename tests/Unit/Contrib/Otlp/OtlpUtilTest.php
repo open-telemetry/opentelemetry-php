@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace OpenTelemetry\Tests\Unit\Contrib\Otlp;
 
-use InvalidArgumentException;
 use OpenTelemetry\API\Signals;
 use OpenTelemetry\Contrib\Otlp\OtlpUtil;
 use OpenTelemetry\SDK\Common\Configuration\Variables;
@@ -150,28 +149,16 @@ class OtlpUtilTest extends TestCase
 
     /**
      * @see https://github.com/open-telemetry/opentelemetry-specification/blob/v1.61.0/specification/protocol/exporter.md#specifying-headers-via-environment-variables
+     * @see https://www.w3.org/TR/baggage/#value
      */
-    #[TestWith(['k=50%'])]
-    #[TestWith(['k=%FF'])]
-    public function test_headers_list_rejects_bad_encoding(string $headersList): void
+    #[TestWith(['k=50%', '50%'])]
+    #[TestWith(['k=a%FFb', "a\u{FFFD}b"])]
+    public function test_badly_encoded_header_values_are_kept(string $list, string $expected): void
     {
-        $this->expectException(InvalidArgumentException::class);
+        $this->setEnvironmentVariable(Variables::OTEL_EXPORTER_OTLP_HEADERS, $list);
 
-        OtlpUtil::headers([], $headersList);
-    }
-
-    /**
-     * @see https://github.com/open-telemetry/opentelemetry-specification/blob/v1.61.0/specification/protocol/exporter.md#specifying-headers-via-environment-variables
-     */
-    #[TestWith(['k=50%'])]
-    #[TestWith(['k=%FF'])]
-    public function test_get_headers_rejects_bad_encoding(string $value): void
-    {
-        $this->setEnvironmentVariable(Variables::OTEL_EXPORTER_OTLP_HEADERS, $value);
-
-        $this->expectException(InvalidArgumentException::class);
-
-        OtlpUtil::getHeaders(Signals::TRACE);
+        $this->assertSame($expected, OtlpUtil::getHeaders(Signals::TRACE)['k'] ?? null);
+        $this->assertSame($expected, OtlpUtil::headers([], $list)['k'] ?? null);
     }
 
     public function test_get_headers_does_not_decode_keys(): void

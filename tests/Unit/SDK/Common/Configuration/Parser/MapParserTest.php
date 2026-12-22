@@ -96,17 +96,16 @@ class MapParserTest extends TestCase
     }
 
     /**
-     * @see https://github.com/open-telemetry/opentelemetry-specification/blob/v1.61.0/specification/protocol/exporter.md#specifying-headers-via-environment-variables
+     * @see https://github.com/open-telemetry/opentelemetry-specification/blob/v1.61.0/specification/resource/sdk.md#specifying-resource-information-via-an-environment-variable
      */
-    #[TestWith(['x%41=b%20c', ['x%41' => 'b c']])]
-    #[TestWith([['x%41' => 'b%20c'], ['x%41' => 'b c']])]
-    public function test_parse_percent_encoded_can_leave_keys_alone(string|array $value, array $expected): void
+    public function test_parse_percent_encoded_trims_decoded_keys(): void
     {
-        $this->assertSame($expected, MapParser::parsePercentEncoded($value, decodeKeys: false));
+        $this->assertSame(['service.name' => ' x'], MapParser::parsePercentEncoded('%20service.name%09=%20x'));
     }
 
     #[TestWith(["k\xFF=x", 'Key "k\377" does not decode to UTF-8'])]
     #[TestWith(["k\n%=x", 'Key "k\n%" has a "%" that is not followed by two hex digits'])]
+    #[TestWith(['zażółć=50%', 'The value of "zażółć" has a "%" that is not followed by two hex digits'])]
     #[TestWith(['k=secret%', 'The value of "k" has a "%" that is not followed by two hex digits'])]
     #[TestWith(['k=secret%FF', 'The value of "k" does not decode to UTF-8'])]
     public function test_parse_percent_encoded_error_names_the_key_but_not_the_value(string $value, string $message): void
@@ -157,15 +156,22 @@ class MapParserTest extends TestCase
 
     /**
      * @see https://github.com/open-telemetry/opentelemetry-specification/blob/v1.61.0/specification/protocol/exporter.md#specifying-headers-via-environment-variables
+     * @see https://www.w3.org/TR/baggage/#value
      */
-    #[TestWith(['k=50%'])]
-    #[TestWith(['k=%FF'])]
-    #[TestWith([['k' => ['x']]])]
-    public function test_parse_percent_encoded_values_only_rejects_bad_encoding(string|array $value): void
+    public function test_decode_values_follows_baggage(): void
+    {
+        $this->assertSame(
+            ['x%41' => 'b c', 'k' => '50%', 'u' => "a\u{FFFD}b", 'e' => 'é', 'n' => '1', 'p' => 'a+b'],
+            MapParser::decodeValues(['x%41' => 'b%20c', 'k' => '50%', 'u' => 'a%FFb', 'e' => '%C3%A9', 'n' => 1, 'p' => 'a+b']),
+        );
+    }
+
+    public function test_decode_values_rejects_a_non_scalar_value(): void
     {
         $this->expectException(InvalidArgumentException::class);
+        $this->expectExceptionMessage('The value of "k" is not a string');
 
-        MapParser::parsePercentEncoded($value, decodeKeys: false);
+        MapParser::decodeValues(['k' => ['x']]);
     }
 
     public static function mapValueProvider(): array

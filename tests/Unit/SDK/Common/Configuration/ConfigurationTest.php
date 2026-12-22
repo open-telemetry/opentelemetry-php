@@ -377,7 +377,6 @@ class ConfigurationTest extends TestCase
     {
         $this->setEnvironmentVariable('OTEL_MAP', 'a%3Db=c+d%20e');
         $this->assertSame(['a=b' => 'c+d e'], Configuration::getPercentEncodedMap('OTEL_MAP'));
-        $this->assertSame(['a%3Db' => 'c+d e'], Configuration::getPercentEncodedMap('OTEL_MAP', decodeKeys: false));
     }
 
     public function test_percent_encoded_map_get_unset_is_empty(): void

@@ -8,8 +8,9 @@
 
 ### Added
 
-- `MapParser::parsePercentEncoded()` and `Configuration::getPercentEncodedMap()` parse a map whose values, and
-  optionally keys, are percent-encoded.
+- `MapParser::parsePercentEncoded()` and `Configuration::getPercentEncodedMap()` parse a map whose keys and values
+  are percent-encoded.
+- `MapParser::decodeValues()` percent-decodes a parsed map's values as W3C Baggage does.
 
 ### Fixed
 

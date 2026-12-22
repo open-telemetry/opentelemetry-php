@@ -25,38 +25,75 @@ class MapParser
     }
 
     /**
-     * Like {@see parse()}, but percent-decodes each value, and each key unless `$decodeKeys` is false.
-     * `+` stays a plus, as in RFC 3986 rather than form encoding. Pairs are decoded in order, so of keys
-     * that decode alike the last one wins. Values are strings, so scalars in an array are cast.
+     * Like {@see parse()}, but percent-decodes each key and value. `+` stays a plus, as in RFC 3986 rather
+     * than form encoding. Pairs are decoded in order, so of keys that decode alike the last one wins.
+     * Values are strings, so scalars in an array are cast.
      *
-     * Error messages name the key but not the value, which may be a secret such as a header.
+     * Error messages name the key but not the value, which may be a secret.
      *
      * @throws InvalidArgumentException when a pair is malformed, a value isn't a scalar, a `%` doesn't
      *     start an encoded byte, a key or value doesn't decode to UTF-8, or a key decodes to blank
      * @return array<array-key, string>
      * @see https://github.com/open-telemetry/opentelemetry-specification/blob/v1.61.0/specification/resource/sdk.md#specifying-resource-information-via-an-environment-variable
-     * @see https://github.com/open-telemetry/opentelemetry-specification/blob/v1.61.0/specification/protocol/exporter.md#specifying-headers-via-environment-variables
      */
-    public static function parsePercentEncoded(mixed $value, bool $decodeKeys = true): array
+    public static function parsePercentEncoded(mixed $value): array
     {
         $result = [];
         $pairs = is_array($value) ? $value : self::pairs($value === null ? null : (string) $value);
         foreach ($pairs as $key => $value) {
-            $key = (string) $key;
-            $name = addcslashes($key, "\0..\37\177..\377");
-            if ($decodeKeys) {
-                $key = self::decode($key, sprintf('Key "%s"', $name));
-            }
-            if (trim($key) === '') {
+            $name = self::printable((string) $key);
+            $decodedKey = trim(self::decode((string) $key, sprintf('Key "%s"', $name)));
+            if ($decodedKey === '') {
                 throw new InvalidArgumentException(sprintf('Key "%s" decodes to an empty key', $name));
             }
-            if (!is_scalar($value)) {
-                throw new InvalidArgumentException(sprintf('The value of "%s" is not a string', $name));
-            }
-            $result[$key] = self::decode((string) $value, sprintf('The value of "%s"', $name));
+            $result[$decodedKey] = self::decode(self::stringValue($value, $name), sprintf('The value of "%s"', $name));
         }
 
         return $result;
+    }
+
+    /**
+     * Percent-decodes the values of a parsed map as W3C Baggage does, for lists in that format such as OTLP
+     * headers. Keys are tokens, which may contain a `%`, so they are left alone. A `%` that doesn't start an
+     * encoded byte is kept, and bytes that aren't UTF-8 become U+FFFD.
+     *
+     * @throws InvalidArgumentException when a value isn't a scalar
+     * @return array<array-key, string>
+     * @see https://github.com/open-telemetry/opentelemetry-specification/blob/v1.61.0/specification/protocol/exporter.md#specifying-headers-via-environment-variables
+     * @see https://www.w3.org/TR/baggage/#value
+     */
+    public static function decodeValues(array $map): array
+    {
+        $substitute = mb_substitute_character();
+        mb_substitute_character(0xFFFD);
+
+        try {
+            $result = [];
+            foreach ($map as $key => $value) {
+                $result[$key] = mb_scrub(rawurldecode(self::stringValue($value, self::printable((string) $key))), 'UTF-8');
+            }
+
+            return $result;
+        } finally {
+            mb_substitute_character($substitute);
+        }
+    }
+
+    private static function stringValue(mixed $value, string $name): string
+    {
+        if (!is_scalar($value)) {
+            throw new InvalidArgumentException(sprintf('The value of "%s" is not a string', $name));
+        }
+
+        return (string) $value;
+    }
+
+    /**
+     * Escapes what could break a log line: control characters, and any bytes that aren't UTF-8.
+     */
+    private static function printable(string $key): string
+    {
+        return addcslashes($key, mb_check_encoding($key, 'UTF-8') ? "\0..\37\177" : "\0..\37\177..\377");
     }
 
     /**

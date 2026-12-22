@@ -107,14 +107,13 @@ class Configuration
      * @return array<array-key, string>
      * @see MapParser::parsePercentEncoded()
      */
-    public static function getPercentEncodedMap(string $key, bool $decodeKeys = true): array
+    public static function getPercentEncodedMap(string $key): array
     {
         return MapParser::parsePercentEncoded(
             CompositeResolver::instance()->resolve(
                 self::validateVariableType($key, VariableTypes::MAP),
                 null,
             ),
-            $decodeKeys,
         );
     }
 

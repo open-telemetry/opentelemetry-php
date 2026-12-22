@@ -65,12 +65,11 @@ class OtlpUtil
 
     public static function getHeaders(string $signal): array
     {
-        $headers = Configuration::getPercentEncodedMap(
-            Configuration::has(self::HEADER_VARS[$signal]) ? self::HEADER_VARS[$signal] : Variables::OTEL_EXPORTER_OTLP_HEADERS,
-            decodeKeys: false,
-        );
+        $headers = Configuration::has(self::HEADER_VARS[$signal]) ?
+            Configuration::getMap(self::HEADER_VARS[$signal]) :
+            Configuration::getMap(Variables::OTEL_EXPORTER_OTLP_HEADERS);
 
-        return self::mergeHeaders($headers, self::getUserAgentHeader());
+        return self::mergeHeaders(MapParser::decodeValues($headers), self::getUserAgentHeader());
     }
 
     /**
@@ -112,7 +111,7 @@ class OtlpUtil
                 array_column($headers, 'value', 'name'),
                 static fn (?string $value): bool => $value !== null,
             ),
-            MapParser::parsePercentEncoded($headersList, decodeKeys: false),
+            MapParser::decodeValues(MapParser::parse($headersList)),
             self::getUserAgentHeader(),
         );
     }
