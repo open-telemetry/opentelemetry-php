@@ -9,6 +9,7 @@ use function fseek;
 use OpenTelemetry\SDK\Common\Attribute\Attributes;
 use OpenTelemetry\SDK\Common\Export\Stream\StreamTransport;
 use OpenTelemetry\SDK\Common\Instrumentation\InstrumentationScope;
+use OpenTelemetry\SDK\Metrics\Data\Gauge;
 use OpenTelemetry\SDK\Metrics\Data\Histogram;
 use OpenTelemetry\SDK\Metrics\Data\HistogramDataPoint;
 use OpenTelemetry\SDK\Metrics\Data\Metric;
@@ -37,6 +38,33 @@ final class ConsoleMetricExporterTest extends TestCase
         $this->exporter = new ConsoleMetricExporter(null, new StreamTransport($this->stream, 'application/json'));
     }
 
+    /**
+     * @see https://github.com/open-telemetry/opentelemetry-specification/blob/v1.64.0/specification/common/instrumentation-scope.md#instrumentation-scope
+     */
+    public function test_groups_metrics_by_instrumentation_scope(): void
+    {
+        $resource = ResourceInfoFactory::emptyResource();
+        $http = new InstrumentationScope('http', null, null, Attributes::create([]));
+        $queue = new InstrumentationScope('queue', null, null, Attributes::create([]));
+        $client = new InstrumentationScope('http', null, null, Attributes::create(['role' => 'client']));
+
+        $this->assertTrue($this->exporter->export([
+            new Metric($http, $resource, 'requests', null, null, new Gauge([])),
+            new Metric($queue, $resource, 'jobs', null, null, new Gauge([])),
+            new Metric(clone $http, $resource, 'responses', null, null, new Gauge([])),
+            new Metric($client, $resource, 'connections', null, null, new Gauge([])),
+        ]));
+
+        fseek($this->stream, 0);
+        $scopes = json_decode(stream_get_contents($this->stream), true, flags: JSON_THROW_ON_ERROR)['scopes'];
+
+        $this->assertSame(['http', 'queue', 'http'], array_column($scopes, 'name'));
+        $this->assertSame(['requests', 'responses'], array_column($scopes[0]['metrics'], 'name'));
+        $this->assertSame(['jobs'], array_column($scopes[1]['metrics'], 'name'));
+        $this->assertSame(['role' => 'client'], $scopes[2]['attributes']);
+        $this->assertSame(['connections'], array_column($scopes[2]['metrics'], 'name'));
+    }
+
     public function test_exports_non_finite_values(): void
     {
         $this->assertTrue($this->exporter->export([
@@ -54,7 +82,7 @@ final class ConsoleMetricExporterTest extends TestCase
 
         fseek($this->stream, 0);
         $output = json_decode(stream_get_contents($this->stream), true, flags: JSON_THROW_ON_ERROR);
-        $dataPoint = $output['scope']['metrics'][0]['data']['dataPoints'][0];
+        $dataPoint = $output['scopes'][0]['metrics'][0]['data']['dataPoints'][0];
 
         $this->assertSame('NaN', $dataPoint['min']);
         $this->assertSame('NaN', $dataPoint['max']);

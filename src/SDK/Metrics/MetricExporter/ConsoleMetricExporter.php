@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace OpenTelemetry\SDK\Metrics\MetricExporter;
 
+use function array_values;
 use function get_object_vars;
 use function is_array;
 use function is_finite;
@@ -25,6 +26,7 @@ use OpenTelemetry\SDK\Metrics\MetricMetadataInterface;
 use OpenTelemetry\SDK\Metrics\PushMetricExporterInterface;
 use OpenTelemetry\SDK\Resource\ResourceInfo;
 use Psr\Log\LoggerInterface;
+use function serialize;
 use Traversable;
 
 /**
@@ -77,26 +79,24 @@ class ConsoleMetricExporter implements PushMetricExporterInterface, AggregationT
 
     /**
      * @inheritDoc
+     * @see https://github.com/open-telemetry/opentelemetry-specification/blob/v1.64.0/specification/common/instrumentation-scope.md#instrumentation-scope
      */
     #[\Override]
     public function export(iterable $batch): bool
     {
         $resource = null;
-        $scope = null;
+        $scopes = [];
         foreach ($batch as $metric) {
             /** @var Metric $metric */
-            if (!$resource) {
-                $resource = $this->convertResource($metric->resource);
-            }
-            if (!$scope) {
-                $scope = $this->convertInstrumentationScope($metric->instrumentationScope);
-                $scope['metrics'] = [];
-            }
-            $scope['metrics'][] = $this->convertMetric($metric);
+            $resource ??= $this->convertResource($metric->resource);
+            $scope = $this->convertInstrumentationScope($metric->instrumentationScope);
+            $key = serialize($scope);
+            $scopes[$key] ??= $scope;
+            $scopes[$key]['metrics'][] = $this->convertMetric($metric);
         }
         $output = [
             'resource' => $resource,
-            'scope' => $scope,
+            'scopes' => array_values($scopes),
         ];
 
         try {
