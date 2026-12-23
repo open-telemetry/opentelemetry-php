@@ -8,6 +8,9 @@ use Http\Client\HttpAsyncClient;
 use Http\Discovery\HttpAsyncClientDiscovery;
 use OpenTelemetry\SDK\Common\Http\HttpPlug\Client\ResolverInterface;
 
+/**
+ * @deprecated Use {@see HttpAsyncClientDiscovery} instead.
+ */
 final class HttpPlugClientResolver implements ResolverInterface
 {
     public function __construct(private ?HttpAsyncClient $httpAsyncClient = null)

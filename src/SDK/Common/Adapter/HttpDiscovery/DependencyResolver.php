@@ -17,6 +17,10 @@ use Psr\Http\Message\StreamFactoryInterface;
 use Psr\Http\Message\UploadedFileFactoryInterface;
 use Psr\Http\Message\UriFactoryInterface;
 
+/**
+ * @deprecated Use {@see \Http\Discovery\Psr17FactoryDiscovery}, {@see \OpenTelemetry\SDK\Common\Http\Psr\Client\Discovery::find()}
+ *     and {@see \Http\Discovery\HttpAsyncClientDiscovery} instead.
+ */
 final class DependencyResolver implements DependencyResolverInterface
 {
     private readonly MessageFactoryResolverInterface $messageFactoryResolver;

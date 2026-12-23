@@ -6,9 +6,11 @@ namespace OpenTelemetry\Tests\Unit\Contrib\Otlp;
 
 use Generator;
 use InvalidArgumentException;
+use Nyholm\Psr7\Factory\Psr17Factory;
 use OpenTelemetry\API\Signals;
 use OpenTelemetry\Contrib\Otlp\HttpEndpointResolver;
 use OpenTelemetry\Contrib\Otlp\HttpEndpointResolverInterface;
+use OpenTelemetry\SDK\Common\Http\Psr\Message\FactoryResolverInterface;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
@@ -38,6 +40,19 @@ class HttpEndpointResolverTest extends TestCase
             $expectedEndpoint,
             HttpEndpointResolver::create()
                 ->resolveToString($baseEndpoint, $signal)
+        );
+    }
+
+    public function test_uses_uri_factory_from_given_resolver(): void
+    {
+        $resolver = $this->createMock(FactoryResolverInterface::class);
+        $resolver->expects($this->once())
+            ->method('resolveUriFactory')
+            ->willReturn(new Psr17Factory());
+
+        $this->assertSame(
+            'http://collector/v1/traces',
+            HttpEndpointResolver::create($resolver)->resolveToString('http://collector', Signals::TRACE)
         );
     }
 

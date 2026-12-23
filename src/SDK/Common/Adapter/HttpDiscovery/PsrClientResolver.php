@@ -8,6 +8,9 @@ use Http\Discovery\Psr18ClientDiscovery;
 use OpenTelemetry\SDK\Common\Http\Psr\Client\ResolverInterface;
 use Psr\Http\Client\ClientInterface;
 
+/**
+ * @deprecated Use {@see \OpenTelemetry\SDK\Common\Http\Psr\Client\Discovery::find()} instead.
+ */
 final class PsrClientResolver implements ResolverInterface
 {
     public function __construct(private ?ClientInterface $client = null)
