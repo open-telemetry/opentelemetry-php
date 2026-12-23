@@ -28,17 +28,12 @@ final class Environment implements ResourceDetectorInterface
         $attributes = [];
         if (Configuration::has(Variables::OTEL_RESOURCE_ATTRIBUTES)) {
             try {
-                $attributes = self::decode(Configuration::getMap(Variables::OTEL_RESOURCE_ATTRIBUTES, []));
+                $attributes = Configuration::getPercentEncodedMap(Variables::OTEL_RESOURCE_ATTRIBUTES);
             } catch (InvalidArgumentException $e) {
                 self::logWarning(sprintf('Ignoring %s: %s', Variables::OTEL_RESOURCE_ATTRIBUTES, $e->getMessage()));
             }
         }
 
         return ResourceInfo::create(Attributes::create($attributes), Version::VERSION_1_38_0->url());
-    }
-
-    private static function decode(array $attributes): array
-    {
-        return array_map(urldecode(...), $attributes);
     }
 }

@@ -10,6 +10,7 @@ use OpenTelemetry\SDK\Common\Configuration\Variables;
 use OpenTelemetry\Tests\TestState;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\TestWith;
 use PHPUnit\Framework\TestCase;
 
 #[CoversClass(OtlpUtil::class)]
@@ -138,7 +139,33 @@ class OtlpUtilTest extends TestCase
                 'Authorization=Bearer%20secret',
                 ['Authorization' => 'Bearer secret'],
             ],
+            'headers_list keys are not percent-decoded' => [
+                [],
+                'x%41=b',
+                ['x%41' => 'b'],
+            ],
         ];
+    }
+
+    /**
+     * @see https://github.com/open-telemetry/opentelemetry-specification/blob/v1.61.0/specification/protocol/exporter.md#specifying-headers-via-environment-variables
+     * @see https://www.w3.org/TR/baggage/#value
+     */
+    #[TestWith(['k=50%', '50%'])]
+    #[TestWith(['k=a%FFb', "a\u{FFFD}b"])]
+    public function test_badly_encoded_header_values_are_kept(string $list, string $expected): void
+    {
+        $this->setEnvironmentVariable(Variables::OTEL_EXPORTER_OTLP_HEADERS, $list);
+
+        $this->assertSame($expected, OtlpUtil::getHeaders(Signals::TRACE)['k'] ?? null);
+        $this->assertSame($expected, OtlpUtil::headers([], $list)['k'] ?? null);
+    }
+
+    public function test_get_headers_does_not_decode_keys(): void
+    {
+        $this->setEnvironmentVariable(Variables::OTEL_EXPORTER_OTLP_HEADERS, 'x%41=b%20c');
+
+        $this->assertSame('b c', OtlpUtil::getHeaders(Signals::TRACE)['x%41'] ?? null);
     }
 
     #[DataProvider('headersProvider')]

@@ -8,6 +8,7 @@ use InvalidArgumentException;
 use OpenTelemetry\SDK\Common\Configuration\Parser\MapParser;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\TestWith;
 use PHPUnit\Framework\TestCase;
 
 #[CoversClass(MapParser::class)]
@@ -70,6 +71,107 @@ class MapParserTest extends TestCase
         $this->expectException(InvalidArgumentException::class);
 
         MapParser::parse($value);
+    }
+
+    /**
+     * @see https://github.com/open-telemetry/opentelemetry-specification/blob/v1.61.0/specification/resource/sdk.md#specifying-resource-information-via-an-environment-variable
+     */
+    public function test_parse_percent_encoded_decodes_keys_and_values(): void
+    {
+        $this->assertSame(
+            ['a=b' => 'c+d e', 7 => '%'],
+            MapParser::parsePercentEncoded('a%3Db = c+d%20e, 7=%25'),
+        );
+    }
+
+    /**
+     * @see https://github.com/open-telemetry/opentelemetry-specification/blob/v1.61.0/specification/resource/sdk.md#specifying-resource-information-via-an-environment-variable
+     */
+    public function test_parse_percent_encoded_decodes_an_array_in_order_as_strings(): void
+    {
+        $this->assertSame(
+            ['a=b' => 'c+d', 'n' => '1', 'f' => '1.5', 'b' => '1', 'x' => '2'],
+            MapParser::parsePercentEncoded(['a%3Db' => 'c+d', 'n' => 1, 'f' => 1.5, 'b' => true, 'x' => '1', '%78' => '2']),
+        );
+    }
+
+    /**
+     * @see https://github.com/open-telemetry/opentelemetry-specification/blob/v1.61.0/specification/resource/sdk.md#specifying-resource-information-via-an-environment-variable
+     */
+    public function test_parse_percent_encoded_trims_decoded_keys(): void
+    {
+        $this->assertSame(['service.name' => ' x'], MapParser::parsePercentEncoded('%20service.name%09=%20x'));
+    }
+
+    #[TestWith(["k\xFF=x", 'Key "k\377" does not decode to UTF-8'])]
+    #[TestWith(["k\n%=x", 'Key "k\n%" has a "%" that is not followed by two hex digits'])]
+    #[TestWith(['zażółć=50%', 'The value of "zażółć" has a "%" that is not followed by two hex digits'])]
+    #[TestWith(['k=secret%', 'The value of "k" has a "%" that is not followed by two hex digits'])]
+    #[TestWith(['k=secret%FF', 'The value of "k" does not decode to UTF-8'])]
+    public function test_parse_percent_encoded_error_names_the_key_but_not_the_value(string $value, string $message): void
+    {
+        $this->expectException(InvalidArgumentException::class);
+        $this->expectExceptionMessage($message);
+
+        MapParser::parsePercentEncoded($value);
+    }
+
+    #[TestWith(['a.b=1,a%2Eb=2', ['a.b' => '2']])]
+    #[TestWith(['a=1,%61=2,a=3', ['a' => '3']])]
+    public function test_parse_percent_encoded_keeps_the_last_of_keys_that_decode_alike(string $value, array $expected): void
+    {
+        $this->assertSame($expected, MapParser::parsePercentEncoded($value));
+    }
+
+    #[TestWith([null])]
+    #[TestWith([''])]
+    #[TestWith([' , '])]
+    public function test_parse_percent_encoded_empty_list(?string $value): void
+    {
+        $this->assertSame([], MapParser::parsePercentEncoded($value));
+    }
+
+    /**
+     * @see https://github.com/open-telemetry/opentelemetry-specification/blob/v1.61.0/specification/resource/sdk.md#specifying-resource-information-via-an-environment-variable
+     */
+    #[TestWith(['%FF=x'])]
+    #[TestWith(['k=%E2%82'])]
+    #[TestWith(["k=\xFF"])]
+    #[TestWith(['k=50%'])]
+    #[TestWith(['k=%2G'])]
+    #[TestWith(['%=x'])]
+    #[TestWith(['%20=x'])]
+    #[TestWith(['k=50%,k=ok'])]
+    #[TestWith(['k=ok,foo'])]
+    #[TestWith([['k' => '50%']])]
+    #[TestWith([['%20' => 'x']])]
+    #[TestWith([['k' => ['x']]])]
+    #[TestWith([['k' => null]])]
+    public function test_parse_percent_encoded_rejects_bad_encoding(string|array $value): void
+    {
+        $this->expectException(InvalidArgumentException::class);
+
+        MapParser::parsePercentEncoded($value);
+    }
+
+    /**
+     * @see https://github.com/open-telemetry/opentelemetry-specification/blob/v1.61.0/specification/protocol/exporter.md#specifying-headers-via-environment-variables
+     * @see https://www.w3.org/TR/baggage/#value
+     */
+    public function test_decode_values_follows_baggage(): void
+    {
+        $this->assertSame(
+            ['x%41' => 'b c', 'k' => '50%', 'u' => "a\u{FFFD}b", 'e' => 'é', 'n' => '1', 'p' => 'a+b'],
+            MapParser::decodeValues(['x%41' => 'b%20c', 'k' => '50%', 'u' => 'a%FFb', 'e' => '%C3%A9', 'n' => 1, 'p' => 'a+b']),
+        );
+    }
+
+    public function test_decode_values_rejects_a_non_scalar_value(): void
+    {
+        $this->expectException(InvalidArgumentException::class);
+        $this->expectExceptionMessage('The value of "k" is not a string');
+
+        MapParser::decodeValues(['k' => ['x']]);
     }
 
     public static function mapValueProvider(): array

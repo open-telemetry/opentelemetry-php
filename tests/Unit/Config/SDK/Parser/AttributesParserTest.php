@@ -24,6 +24,30 @@ class AttributesParserTest extends TestCase
         $this->assertEquals($expected, AttributesParser::parseAttributesList($string));
     }
 
+    /**
+     * @see https://github.com/open-telemetry/opentelemetry-specification/blob/v1.61.0/specification/resource/sdk.md#specifying-resource-information-via-an-environment-variable
+     */
+    public function test_parse_attributes_list_decodes_keys_and_values(): void
+    {
+        $string = 'my%3Dkey=a+b,key2=%2C%3D';
+        $expected = [
+            'my=key' => 'a+b',
+            'key2' => ',=',
+        ];
+
+        $this->assertSame($expected, AttributesParser::parseAttributesList($string));
+    }
+
+    /**
+     * @see https://github.com/open-telemetry/opentelemetry-specification/blob/v1.61.0/specification/resource/sdk.md#specifying-resource-information-via-an-environment-variable
+     */
+    public function test_parse_attributes_list_rejects_bad_encoding(): void
+    {
+        $this->expectException(InvalidArgumentException::class);
+
+        AttributesParser::parseAttributesList('%FF=x');
+    }
+
     public function test_apply_include_exclude(): void
     {
         $attributes = [

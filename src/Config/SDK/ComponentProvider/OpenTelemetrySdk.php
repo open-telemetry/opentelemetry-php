@@ -621,7 +621,7 @@ final class OpenTelemetrySdk implements ComponentProvider, DropsUnknownKeys
                         })->end()
                     ->end()
                 ->end()
-                ->scalarNode('attributes_list')->defaultNull()->validate()->always(Validation::ensureKeyValueList())->end()->end()
+                ->scalarNode('attributes_list')->defaultNull()->validate()->always(Validation::ensurePercentEncodedKeyValueList())->end()->end()
                 ->arrayNode('detection/development')
                     ->addDefaultsIfNotSet()
                     ->children()

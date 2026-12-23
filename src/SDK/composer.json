@@ -54,7 +54,7 @@
             "autoload-files": ["_register.php"]
         },
         "branch-alias": {
-            "dev-main": "1.21.x-dev"
+            "dev-main": "1.22.x-dev"
         },
         "spi": {
             "OpenTelemetry\\API\\Instrumentation\\AutoInstrumentation\\HookManagerInterface": [

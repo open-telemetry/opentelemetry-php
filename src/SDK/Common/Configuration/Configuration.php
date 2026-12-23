@@ -101,6 +101,23 @@ class Configuration
     }
 
     /**
+     * Like {@see getMap()}, but percent-decodes each pair as it is read.
+     *
+     * @throws InvalidArgumentException when the list is malformed or badly encoded
+     * @return array<array-key, string>
+     * @see MapParser::parsePercentEncoded()
+     */
+    public static function getPercentEncodedMap(string $key): array
+    {
+        return MapParser::parsePercentEncoded(
+            CompositeResolver::instance()->resolve(
+                self::validateVariableType($key, VariableTypes::MAP),
+                null,
+            ),
+        );
+    }
+
+    /**
      * @return list<string>
      */
     public static function getList(string $key, ?array $default = null): array
