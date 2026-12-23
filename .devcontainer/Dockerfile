@@ -1,4 +1,4 @@
-ARG PHP_VERSION=8.6@sha256:bd538e15ad39ad40504ea010f14d0567fcd1ddb8b22e59102f51ef224abf0946
+ARG PHP_VERSION=8.6@sha256:6c2804deeb275ce9a6a0ecb5f5441b83dc618206f889c679783cc1ab72b9723e
 FROM ghcr.io/open-telemetry/opentelemetry-php/opentelemetry-php-base:${PHP_VERSION}
 
 ENV LANG=C.UTF-8
