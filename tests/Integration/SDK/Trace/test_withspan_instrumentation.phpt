@@ -65,10 +65,9 @@ string(8) "foo::end"
         "start": %d,
         "end": %d,
         "attributes": {
-            "code.function": "baz",
-            "code.namespace": "TestClass",
-            "code.filepath": "Standard input code",
-            "code.lineno": %d
+            "code.function.name": "TestClass::baz",
+            "code.file.path": "Standard input code",
+            "code.line.number": %d
         },
         "status": {
             "code": "Unset",
@@ -101,10 +100,9 @@ string(8) "foo::end"
         "start": %d,
         "end": %d,
         "attributes": {
-            "code.function": "bar",
-            "code.namespace": "TestClass",
-            "code.filepath": "Standard input code",
-            "code.lineno": %d
+            "code.function.name": "TestClass::bar",
+            "code.file.path": "Standard input code",
+            "code.line.number": %d
         },
         "status": {
             "code": "Unset",
@@ -137,9 +135,9 @@ string(8) "foo::end"
         "start": %d,
         "end": %d,
         "attributes": {
-            "code.function": "foo",
-            "code.filepath": "Standard input code",
-            "code.lineno": %d
+            "code.function.name": "foo",
+            "code.file.path": "Standard input code",
+            "code.line.number": %d
         },
         "status": {
             "code": "Unset",

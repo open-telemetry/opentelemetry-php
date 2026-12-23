@@ -22,13 +22,14 @@ class WithSpanHandler
     public static function pre(mixed $target, array $params, ?string $class, string $function, ?string $filename, ?int $lineno, ?array $span_args = [], ?array $attributes = []): void
     {
         static $instrumentation;
-        $instrumentation ??= new CachedInstrumentation(name: 'io.opentelemetry.php.with-span', schemaUrl: 'https://opentelemetry.io/schemas/1.25.0');
+        $instrumentation ??= new CachedInstrumentation(name: 'io.opentelemetry.php.with-span', schemaUrl: 'https://opentelemetry.io/schemas/1.46.0');
 
+        $functionName = empty($class)
+            ? $function
+            : sprintf('%s::%s', $class, $function);
         $name = $span_args['span_name'] ?? $span_args['name'] ?? null;
         if (!is_string($name)) {
-            $name = empty($class)
-                ? $function
-                : sprintf('%s::%s', $class, $function);
+            $name = $functionName;
         }
 
         $kind = $span_args['span_kind'] ?? SpanKind::KIND_INTERNAL;
@@ -37,10 +38,9 @@ class WithSpanHandler
             ->tracer()
             ->spanBuilder($name)
             ->setSpanKind($kind)
-            ->setAttribute('code.function', $function)
-            ->setAttribute('code.namespace', $class)
-            ->setAttribute('code.filepath', $filename)
-            ->setAttribute('code.lineno', $lineno)
+            ->setAttribute('code.function.name', $functionName)
+            ->setAttribute('code.file.path', $filename)
+            ->setAttribute('code.line.number', $lineno)
             ->setAttributes($attributes ?? [])
             ->startSpan();
         $context = $span->storeInContext(Context::getCurrent());

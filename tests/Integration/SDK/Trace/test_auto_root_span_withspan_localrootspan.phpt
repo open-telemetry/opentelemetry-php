@@ -64,9 +64,9 @@ foo('bar');
         "start": %d,
         "end": %d,
         "attributes": {
-            "code.function": "foo",
-            "code.filepath": "%s",
-            "code.lineno": %d,
+            "code.function.name": "foo",
+            "code.file.path": "%s",
+            "code.line.number": %d,
             "word": "bar"
         },
         "status": {
