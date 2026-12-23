@@ -8,7 +8,6 @@ use ErrorException;
 use OpenTelemetry\SDK\Common\Export\Stream\StreamTransportFactory;
 use OpenTelemetry\SDK\Common\Export\TransportInterface;
 use OpenTelemetry\SDK\Common\Future\CancellationInterface;
-use OpenTelemetry\SDK\Common\Future\CompletedFuture;
 use OpenTelemetry\SDK\Common\Future\ErrorFuture;
 use OpenTelemetry\SDK\Common\Future\FutureInterface;
 use OpenTelemetry\SDK\Common\Instrumentation\InstrumentationScopeInterface;
@@ -38,6 +37,7 @@ class ConsoleExporter implements LogRecordExporterInterface
 
     /**
      * @param iterable<mixed, ReadableLogRecord> $batch
+     * @see https://github.com/open-telemetry/opentelemetry-specification/blob/v1.64.0/specification/logs/sdk.md#export
      */
     #[\Override]
     public function export(iterable $batch, ?CancellationInterface $cancellation = null): FutureInterface
@@ -64,9 +64,9 @@ class ConsoleExporter implements LogRecordExporterInterface
                 new \RuntimeException('Failed to encode log records to JSON: ' . json_last_error_msg())
             );
         }
-        $this->transport->send($payload);
 
-        return new CompletedFuture(true);
+        return $this->transport->send($payload . PHP_EOL, $cancellation)
+            ->map(static fn (): bool => true);
     }
 
     #[\Override]

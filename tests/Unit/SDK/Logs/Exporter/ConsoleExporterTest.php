@@ -6,12 +6,16 @@ namespace OpenTelemetry\Tests\Unit\SDK\Logs\Exporter;
 
 use OpenTelemetry\API\Logs\LogRecord;
 use OpenTelemetry\SDK\Common\Export\TransportInterface;
+use OpenTelemetry\SDK\Common\Future\CancellationInterface;
+use OpenTelemetry\SDK\Common\Future\CompletedFuture;
+use OpenTelemetry\SDK\Common\Future\ErrorFuture;
 use OpenTelemetry\SDK\Common\Instrumentation\InstrumentationScopeInterface;
 use OpenTelemetry\SDK\Logs\Exporter\ConsoleExporter;
 use OpenTelemetry\SDK\Logs\LoggerSharedState;
 use OpenTelemetry\SDK\Logs\ReadableLogRecord;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
+use RuntimeException;
 
 /**
  * @psalm-suppress UndefinedInterfaceMethod
@@ -29,6 +33,9 @@ class ConsoleExporterTest extends TestCase
         $this->exporter = new ConsoleExporter($this->transport);
     }
 
+    /**
+     * @see https://github.com/open-telemetry/opentelemetry-specification/blob/v1.64.0/specification/logs/sdk.md#export
+     */
     public function test_export(): void
     {
         $batch = [
@@ -39,9 +46,26 @@ class ConsoleExporterTest extends TestCase
             )),
         ];
 
-        $this->transport->expects($this->once())->method('send');
+        $cancellation = $this->createStub(CancellationInterface::class);
+        $this->transport->expects($this->once())->method('send')
+            ->with($this->stringEndsWith(PHP_EOL), $cancellation)
+            ->willReturn(new CompletedFuture(null));
 
-        $this->exporter->export($batch);
+        $this->assertTrue($this->exporter->export($batch, $cancellation)->await());
+    }
+
+    /**
+     * @see https://github.com/open-telemetry/opentelemetry-specification/blob/v1.64.0/specification/logs/sdk.md#export
+     */
+    public function test_export_reports_write_failure(): void
+    {
+        $error = new RuntimeException('Write failed');
+        $this->transport->expects($this->once())->method('send')->willReturn(new ErrorFuture($error));
+
+        $result = $this->exporter->export([]);
+
+        $this->expectExceptionObject($error);
+        $result->await();
     }
 
     public function test_export_includes_event_name(): void
