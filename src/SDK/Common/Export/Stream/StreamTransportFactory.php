@@ -12,7 +12,6 @@ use LogicException;
 use OpenTelemetry\SDK\Common\Export\TransportFactoryInterface;
 use OpenTelemetry\SDK\Common\Export\TransportInterface;
 use function restore_error_handler;
-use function set_error_handler;
 use function sprintf;
 use function stream_context_create;
 
@@ -88,9 +87,7 @@ final class StreamTransportFactory implements TransportFactoryInterface
             ],
         ]);
 
-        set_error_handler(static function (int $errno, string $errstr, string $errfile, int $errline): bool {
-            throw new ErrorException($errstr, 0, $errno, $errfile, $errline);
-        });
+        StreamTransport::installErrorHandler();
 
         /**
          * @psalm-suppress PossiblyNullArgument
