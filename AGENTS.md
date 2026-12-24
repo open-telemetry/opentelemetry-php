@@ -201,9 +201,12 @@ The blocking checks in `.github/workflows/php.yml` run on PHP 8.2 to 8.6:
 6. `make test`: unit and integration tests pass
 7. `make spi`: no outdated SPI package dependencies
 8. `make package-badges`: CI runs `packages:badges --check`, so run it locally to update the badges
+9. `make rector`: CI runs it on PHP 8.2 only. Run `make rector-write` locally to apply its changes, then `make style`
 
-Phan and Psalm run in CI but don't block, and Rector isn't run in CI. `make all-checks` runs all of the above plus
-`rector`, `phan` and `psalm`.
+Phan and Psalm run in CI but don't block. `make all-checks` runs all of the above plus `phan` and `psalm`.
+
+Rector is pinned to an exact version in `vendor-bin/rector/composer.json`, because its output can change between patch
+releases. Renovate opens a PR for each new release, and any changes that release asks for belong in that PR.
 
 Fix new static analysis errors in the code. Add them to `phpstan-baseline.neon` or `deptrac.baseline.yaml` only as
 a last resort, and explain why in the PR.

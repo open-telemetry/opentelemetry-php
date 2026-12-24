@@ -8,3 +8,6 @@ To add a tool:
 - `ln -s ../vendor-bin/<tool-name>/vendor/bin/<tool-executable>`
 
 Tools are automatically updated as part of `composer update`.
+
+Rector is the exception. It is pinned to an exact version, because its output can change between patch releases, and
+Renovate updates the pin.

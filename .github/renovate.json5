@@ -27,6 +27,10 @@
       matchUpdateTypes: ['major'],
       matchManagers: ['docker-compose'],
       dependencyDashboardApproval: true,
+    },
+    {
+      groupName: "rector",
+      matchPackageNames: ["rector/rector"],
     }
   ],
   "labels": [
