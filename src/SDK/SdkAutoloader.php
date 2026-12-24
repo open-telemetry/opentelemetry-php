@@ -7,6 +7,7 @@ namespace OpenTelemetry\SDK;
 use function class_exists;
 use Nevay\SPI\ServiceLoader;
 use OpenTelemetry\API\Behavior\LogsMessagesTrait;
+use OpenTelemetry\API\Configuration\Config\ComponentProvider;
 use OpenTelemetry\API\Configuration\ConfigEnv\EnvComponentLoader;
 use OpenTelemetry\API\Configuration\ConfigProperties;
 use OpenTelemetry\API\Configuration\Noop\NoopConfigProperties;
@@ -77,6 +78,9 @@ class SdkAutoloader
                     $config = SdkConfiguration::parseFile(Configuration::getString(Variables::OTEL_CONFIG_FILE));
                     $configuration = self::loadConfigPropertiesFromFile($config);
                     Globals::registerInitializer(fn ($configurator) => self::fileBasedInitializer($configurator, $config, $configuration));
+                    if (!self::componentProvidersRegistered()) {
+                        self::logWarning("No component providers are registered for file-based configuration. Make sure the tbachert/spi Composer plugin is allowed (config.allow-plugins) and has run. Without it, installed packages' component providers are not registered.");
+                    }
                 } catch (Throwable $t) {
                     self::logWarning(sprintf('Error during opentelemetry initialization: %s', $t->getMessage()), ['exception' => $t]);
                 }
@@ -207,6 +211,11 @@ class SdkAutoloader
         }
 
         return $configuration;
+    }
+
+    private static function componentProvidersRegistered(): bool
+    {
+        return ServiceLoader::load(ComponentProvider::class)->getIterator()->valid();
     }
 
     private static function loadConfigPropertiesFromFile(SdkConfiguration $config): ConfigProperties

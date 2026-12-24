@@ -7,9 +7,16 @@
 
 ## Installation
 
+Run these in a project that has a `composer.json`. In a new directory, run `composer init` first.
+
 ```shell
+composer config allow-plugins.tbachert/spi true
 composer require open-telemetry/sdk-configuration
 ```
+
+Component providers are found through the [tbachert/spi](https://github.com/Nevay/spi) Composer plugin. Composer
+asks whether to allow it on an interactive install, and skips it on a non-interactive one, such as a Docker build
+or CI. Without the plugin no component providers are registered, and loading a file fails with `unknown provider`.
 
 ### Choose a YAML parser
 

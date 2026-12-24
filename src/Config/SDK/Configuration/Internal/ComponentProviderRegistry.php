@@ -203,12 +203,7 @@ final class ComponentProviderRegistry implements \OpenTelemetry\API\Configuratio
     private function process(string $type, string $name, mixed $configs, string $path): ComponentPlugin
     {
         if (!$provider = $this->providers[$type][$name] ?? null) {
-            throw new InvalidArgumentException(sprintf(
-                'Component "%s" uses unknown provider "%s", available providers are %s',
-                $type,
-                $name,
-                implode(', ', array_map(json_encode(...), array_keys($this->providers[$type] ?? [])) ?: ['none'])
-            ));
+            throw $this->unknownProvider($type, $name);
         }
 
         if (!$provider->node instanceof NodeInterface) {
@@ -230,6 +225,24 @@ final class ComponentProviderRegistry implements \OpenTelemetry\API\Configuratio
         $this->resources?->addClassResource($provider);
 
         return new ComponentPlugin($componentConfig, $provider->componentProvider);
+    }
+
+    private function unknownProvider(string $type, string $name): InvalidArgumentException
+    {
+        $available = array_keys($this->providers[$type] ?? []);
+        $message = sprintf(
+            'Component "%s" uses unknown provider "%s", available providers are %s',
+            $type,
+            $name,
+            implode(', ', array_map(json_encode(...), $available) ?: ['none'])
+        );
+        if ($available === []) {
+            $message .= '. If an installed package provides it, make sure the tbachert/spi Composer plugin is allowed'
+                . " (config.allow-plugins) and has run. Without it, installed packages' component providers are not"
+                . ' registered.';
+        }
+
+        return new InvalidArgumentException($message);
     }
 
     /**
