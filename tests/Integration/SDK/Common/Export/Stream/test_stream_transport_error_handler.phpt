@@ -23,6 +23,10 @@ class SuspendingStream
 
     public function stream_write($data): int
     {
+        if ($data === 'fatal') {
+            @trigger_error('wrapper fatal', E_USER_ERROR);
+        }
+
         Fiber::suspend();
 
         return strlen($data);
@@ -52,9 +56,15 @@ try {
     echo $e->getMessage(), PHP_EOL;
 }
 var_dump(set_error_handler(null) === $handler);
+try {
+    $transport->send('fatal')->await();
+} catch (ErrorException $e) {
+    echo $e->getMessage(), PHP_EOL;
+}
 ?>
 --EXPECTF--
 during write
 during open
-fopen(test://missing): %s
+fopen(%S): %s
 bool(true)
+wrapper fatal

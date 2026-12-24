@@ -54,7 +54,8 @@ final class StreamTransport implements TransportInterface
         $previousHandler = null;
         $previousHandler = set_error_handler(static function (int $errno, string $errstr, string $errfile, int $errline) use (&$previousHandler): bool {
             // A stream open and a write can overlap in different fibers, so either handler must cover both files.
-            if (dirname($errfile) !== __DIR__) {
+            // Errors that are fatal by default always throw, so a failed write can't end the process.
+            if (dirname($errfile) !== __DIR__ && $errno !== E_USER_ERROR && $errno !== E_RECOVERABLE_ERROR) {
                 return $previousHandler !== null && $previousHandler($errno, $errstr, $errfile, $errline) !== false;
             }
 
