@@ -30,7 +30,8 @@
     },
     {
       groupName: "rector",
-      matchPackageNames: ["rector/rector"],
+      matchFileNames: ["vendor-bin/rector/composer.json"],
+      schedule: ["before 8am on Monday"],
     }
   ],
   "labels": [

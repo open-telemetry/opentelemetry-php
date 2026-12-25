@@ -205,8 +205,10 @@ The blocking checks in `.github/workflows/php.yml` run on PHP 8.2 to 8.6:
 
 Phan and Psalm run in CI but don't block. `make all-checks` runs all of the above plus `phan` and `psalm`.
 
-Rector is pinned to an exact version in `vendor-bin/rector/composer.json`, because its output can change between patch
-releases. Renovate opens a PR for each new release, and any changes that release asks for belong in that PR.
+Rector, and the PHPStan it uses for type inference, are pinned to exact versions in `vendor-bin/rector/composer.json`,
+because rector's output can change with a patch release of either. That PHPStan is separate from the one in the root
+`composer.json`, which `make phpstan` runs. Renovate updates the pins in a PR of their own, and any changes the new
+versions ask for belong in that PR.
 
 Fix new static analysis errors in the code. Add them to `phpstan-baseline.neon` or `deptrac.baseline.yaml` only as
 a last resort, and explain why in the PR.

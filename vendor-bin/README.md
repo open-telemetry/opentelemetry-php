@@ -9,5 +9,5 @@ To add a tool:
 
 Tools are automatically updated as part of `composer update`.
 
-Rector is the exception. It is pinned to an exact version, because its output can change between patch releases, and
-Renovate updates the pin.
+Rector is the exception. It and the PHPStan it uses for type inference are pinned to exact versions, because rector's
+output can change with a patch release of either, and Renovate updates the pins.
