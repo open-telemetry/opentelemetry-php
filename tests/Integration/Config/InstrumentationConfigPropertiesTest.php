@@ -330,7 +330,7 @@ final class InstrumentationConfigPropertiesTest extends TestCase
             }
 
             #[\Override]
-            public function log($level, string|\Stringable $message, array $context = []): void
+            public function log($level, $message, array $context = []): void
             {
                 $this->logs[] = [(string) $level, (string) $message];
             }
