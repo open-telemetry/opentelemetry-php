@@ -247,6 +247,7 @@ class SdkAutoloaderTest extends TestCase
         $http = Globals::configProvider()->getInstrumentationConfig()->get(HttpConfig::class);
         $this->assertInstanceOf(HttpConfig::class, $http);
         $this->assertSame(['Accept'], $http->config['server']['request_captured_headers']);
+        $this->assertSame([], Globals::configProvider()->getInstrumentationConfig()->getPropertyKeys());
     }
 
     /**
@@ -357,6 +358,29 @@ class SdkAutoloaderTest extends TestCase
         try {
             $this->assertTrue(SdkAutoloader::autoload());
             $this->assertNotInstanceOf(NoopTracerProvider::class, Globals::tracerProvider());
+            $this->assertSame(['general'], Globals::configProvider()->getInstrumentationConfig()->getPropertyKeys());
+        } finally {
+            Logging::reset();
+        }
+    }
+
+    public function test_autoload_with_invalid_substitution_in_instrumentation_config(): void
+    {
+        $logWriter = $this->createMock(LogWriterInterface::class);
+        $logWriter->expects($this->atLeastOnce())->method('write')->with(
+            $this->anything(),
+            $this->stringContains('Error during opentelemetry initialization'),
+            $this->anything(),
+        );
+        Logging::setLogWriter($logWriter);
+
+        $this->setEnvironmentVariable(Variables::OTEL_PHP_AUTOLOAD_ENABLED, 'true');
+        $this->setEnvironmentVariable(Variables::OTEL_CONFIG_FILE, __DIR__ . '/fixtures/otel-sdk-invalid-instrumentation-substitution.yaml');
+
+        try {
+            $this->assertTrue(SdkAutoloader::autoload());
+            $this->assertNotInstanceOf(NoopTracerProvider::class, Globals::tracerProvider());
+            $this->assertSame([], Globals::configProvider()->getInstrumentationConfig()->getPropertyKeys());
         } finally {
             Logging::reset();
         }
@@ -389,11 +413,12 @@ class SdkAutoloaderTest extends TestCase
 
         try {
             $this->assertTrue(SdkAutoloader::autoload());
-            Globals::tracerProvider();
+            $php = Globals::configProvider()->getInstrumentationConfig()->getMapping('php');
         } finally {
             Logging::reset();
         }
 
+        $this->assertTrue($php?->has('throwing_instrumentation'));
         $logged = implode("\n", $messages);
         $this->assertStringContainsString(ThrowingInstrumentationProvider::MESSAGE, $logged);
         $this->assertStringNotContainsString('requires a newer open-telemetry/sdk-configuration', $logged);

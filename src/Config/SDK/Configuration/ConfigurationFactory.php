@@ -23,6 +23,7 @@ use OpenTelemetry\Config\SDK\Configuration\Internal\NodeDefinition\FloatNodeDefi
 use OpenTelemetry\Config\SDK\Configuration\Internal\NodeDefinition\IntegerNodeDefinition;
 use OpenTelemetry\Config\SDK\Configuration\Internal\NodeDefinition\ScalarNodeDefinition;
 use OpenTelemetry\Config\SDK\Configuration\Internal\NodeDefinition\StringNodeDefinition;
+use OpenTelemetry\Config\SDK\Configuration\Internal\NodeDefinition\UntypedNodeDefinition;
 use OpenTelemetry\Config\SDK\Configuration\Internal\NodeDefinition\VariableNodeDefinition;
 use OpenTelemetry\Config\SDK\Configuration\Internal\NormalizationsAware;
 use OpenTelemetry\Config\SDK\Configuration\Internal\TrackingEnvReader;
@@ -152,6 +153,7 @@ final class ConfigurationFactory
 
         $builder = new NodeBuilder();
         $builder->setNodeClass('variable', VariableNodeDefinition::class);
+        $builder->setNodeClass('untyped', UntypedNodeDefinition::class);
         $builder->setNodeClass('scalar', ScalarNodeDefinition::class);
         $builder->setNodeClass('boolean', BooleanNodeDefinition::class);
         $builder->setNodeClass('integer', IntegerNodeDefinition::class);
