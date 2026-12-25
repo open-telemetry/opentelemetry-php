@@ -1,0 +1,15 @@
+file_format: '1.0'
+
+tracer_provider:
+  processors:
+    - simple:
+        exporter:
+          console:
+  sampler:
+    always_off:
+
+# Not a valid variable name, so the node can't be read at all.
+instrumentation/development:
+  php:
+    slim:
+      enabled: ${1NVALID}

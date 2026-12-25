@@ -1,5 +1,5 @@
 file_format: '1.0'
-log_level: error
+log_level: debug
 
 instrumentation/development:
   general:

@@ -4,10 +4,14 @@ declare(strict_types=1);
 
 namespace OpenTelemetry\Config\SDK\ComponentProvider;
 
+use function array_is_list;
+use function is_array;
+use OpenTelemetry\API\Configuration\ArrayConfigProperties;
 use OpenTelemetry\API\Configuration\Config\ComponentPlugin;
 use OpenTelemetry\API\Configuration\Config\ComponentProvider;
 use OpenTelemetry\API\Configuration\Config\ComponentProviderRegistry;
 use OpenTelemetry\API\Configuration\Context;
+use OpenTelemetry\API\Configuration\Noop\NoopConfigProperties;
 use OpenTelemetry\API\Instrumentation\AutoInstrumentation\ConfigurationRegistry;
 use OpenTelemetry\API\Instrumentation\AutoInstrumentation\InstrumentationConfiguration;
 use OpenTelemetry\API\Instrumentation\Configuration\General\Config\HttpConfigProvider;
@@ -17,6 +21,8 @@ use OpenTelemetry\API\Instrumentation\Configuration\General\HttpConfig;
 use OpenTelemetry\API\Instrumentation\Configuration\General\SanitizationConfig;
 use OpenTelemetry\Config\SDK\Configuration\IgnoresUnknownProviders;
 use OpenTelemetry\Config\SDK\Configuration\Validation;
+use Psr\Log\LogLevel;
+use function sprintf;
 use Symfony\Component\Config\Definition\Builder\ArrayNodeDefinition;
 use Symfony\Component\Config\Definition\Builder\NodeBuilder;
 
@@ -69,7 +75,7 @@ class InstrumentationConfigurationRegistry implements ComponentProvider
             $general[] = new SanitizationConfig($sanitization);
         }
 
-        $configurationRegistry = new ConfigurationRegistry();
+        $configurationRegistry = new ConfigurationRegistry($context->getExtension(ArrayConfigProperties::class) ?? new NoopConfigProperties());
         foreach ($general as $configuration) {
             $configurationRegistry->add($configuration);
             $context = $context->withExtension($configuration);
@@ -107,14 +113,46 @@ class InstrumentationConfigurationRegistry implements ComponentProvider
             // ignoreExtraKeys() only covers direct children, so every nested array node declared
             // under here has to repeat it for that to hold at depth.
             ->ignoreExtraKeys()
-            // A portable config naming an instrumentation this SDK does not ship should warn and
-            // skip, matching the schema's open per-language node.
+            // An instrumentation without a provider reads its node through ConfigProperties, so an
+            // entry without one is expected.
             ->append($registry->componentMap('php', InstrumentationConfiguration::class)
-                ->attribute(IgnoresUnknownProviders::ATTRIBUTE, true))
+                ->attribute(IgnoresUnknownProviders::ATTRIBUTE, true)
+                ->attribute(IgnoresUnknownProviders::LOG_LEVEL_ATTRIBUTE, LogLevel::DEBUG))
             ->append($this->getGeneralConfig($registry, $builder))
         ;
+        /** @psalm-suppress InvalidArgument */
+        self::rejectIgnoredValues($node, 'instrumentation/development');
 
         return $node;
+    }
+
+    /**
+     * Rejects two values that would be dropped without a word: `true`, which an array node takes as
+     * empty, and a list in place of a mapping, whose items are all extra keys.
+     */
+    private static function rejectIgnoredValues(ArrayNodeDefinition $node, string $path): void
+    {
+        $node->treatTrueLike(true);
+
+        $children = $node->getChildNodeDefinitions();
+        // The prototype of a list or map, which has no name.
+        unset($children['']);
+        if ($children === []) {
+            return;
+        }
+
+        $node
+            ->beforeNormalization()
+                ->ifTrue(static fn (mixed $value): bool => is_array($value) && $value !== [] && array_is_list($value))
+                ->thenInvalid(sprintf('Expected "%s" to be a mapping, but got a list.', $path))
+            ->end()
+        ;
+        foreach ($children as $name => $child) {
+            /** @psalm-suppress TypeDoesNotContainType */
+            if ($child instanceof ArrayNodeDefinition) {
+                self::rejectIgnoredValues($child, $path . '.' . $name);
+            }
+        }
     }
 
     /**
