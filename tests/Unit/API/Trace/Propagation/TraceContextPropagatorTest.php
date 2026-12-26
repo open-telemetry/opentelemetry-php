@@ -39,6 +39,12 @@ class TraceContextPropagatorTest extends TestCase
         $this->traceState = (new TraceState())->with('bar', 'baz')->with('foo', 'bar');
     }
 
+    #[\Override]
+    protected function tearDown(): void
+    {
+        Logging::reset();
+    }
+
     public function test_fields(): void
     {
         $this->assertSame(

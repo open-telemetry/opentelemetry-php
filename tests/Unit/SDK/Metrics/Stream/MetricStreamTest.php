@@ -52,6 +52,12 @@ final class MetricStreamTest extends TestCase
         Logging::disable();
     }
 
+    #[\Override]
+    public function tearDown(): void
+    {
+        Logging::reset();
+    }
+
     public function test_asynchronous_single_data_point(): void
     {
         $s = new AsynchronousMetricStream(new SumAggregation(), 3);

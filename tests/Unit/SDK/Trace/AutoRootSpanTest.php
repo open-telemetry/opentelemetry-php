@@ -48,6 +48,7 @@ class AutoRootSpanTest extends TestCase
     #[\Override]
     public function setUp(): void
     {
+        Logging::reset();
         $tracerProvider = $this->createMock(TracerProviderInterface::class);
         $this->tracer = $this->createMock(TracerInterface::class);
         $tracerProvider->method('getTracer')->willReturn($this->tracer);
