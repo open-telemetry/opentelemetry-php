@@ -36,6 +36,12 @@ class SpanExporterTest extends TestCase
         $this->exporter = new SpanExporter($this->transport);
     }
 
+    #[\Override]
+    public function tearDown(): void
+    {
+        Logging::reset();
+    }
+
     public function test_export_with_transport_failure(): void
     {
         $future = new ErrorFuture(new \Exception('foo'));

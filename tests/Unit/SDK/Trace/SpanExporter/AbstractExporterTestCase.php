@@ -36,6 +36,13 @@ abstract class AbstractExporterTestCase extends MockeryTestCase
         $this->transport->allows(['send' => $this->future]);
     }
 
+    #[\Override]
+    public function tearDown(): void
+    {
+        Logging::reset();
+        parent::tearDown();
+    }
+
     /**
      * Must be implemented by concrete TestCases
      */

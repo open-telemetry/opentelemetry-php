@@ -31,6 +31,12 @@ class LogsExporterTest extends TestCase
         Logging::disable();
     }
 
+    #[\Override]
+    public function tearDown(): void
+    {
+        Logging::reset();
+    }
+
     public function test_export_with_transport_failure(): void
     {
         $future = new ErrorFuture(new \Exception('foo'));

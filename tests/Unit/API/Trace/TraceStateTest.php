@@ -30,6 +30,13 @@ class TraceStateTest extends TestCase
         Logging::reset();
     }
 
+    #[\Override]
+    public function tearDown(): void
+    {
+        LoggerHolder::unset();
+        Logging::reset();
+    }
+
     public function test_get_tracestate_value(): void
     {
         $tracestate = new TraceState('vendor1=value1');
