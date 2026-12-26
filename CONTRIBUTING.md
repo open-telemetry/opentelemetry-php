@@ -155,7 +155,7 @@ We might add additional guidelines regarding for example testing in the future.
 
 We use [Rector](https://github.com/rectorphp/rector) to automatically refactor our code according to given standards
 and upgrade the code to supported PHP versions.
-The associated configuration can be found [here](./.rector.php)
+The associated configuration can be found [here](./rector.php)
 
 If you want to check what changes would be applied by rector, you can run:
 
@@ -163,6 +163,7 @@ If you want to check what changes would be applied by rector, you can run:
 make rector
 ```
 This command will simply print out the changes `rector` would make without actually changing any code.
+CI runs this check on PHP 8.2, and fails when rector would change anything.
 
 To refactor your code following our given standards, you can run:
 

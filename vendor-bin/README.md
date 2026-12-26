@@ -8,3 +8,6 @@ To add a tool:
 - `ln -s ../vendor-bin/<tool-name>/vendor/bin/<tool-executable>`
 
 Tools are automatically updated as part of `composer update`.
+
+Rector is the exception. It and the PHPStan it uses for type inference are pinned to exact versions, because rector's
+output can change with a patch release of either, and Renovate updates the pins.

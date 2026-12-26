@@ -27,6 +27,11 @@
       matchUpdateTypes: ['major'],
       matchManagers: ['docker-compose'],
       dependencyDashboardApproval: true,
+    },
+    {
+      groupName: "rector",
+      matchFileNames: ["vendor-bin/rector/composer.json"],
+      schedule: ["before 8am on Monday"],
     }
   ],
   "labels": [
