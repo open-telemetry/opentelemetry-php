@@ -190,11 +190,39 @@ value can't be told apart from an unquoted one.
 `Configuration::getInstrumentationConfig()` returns a `ConfigProperties`. In the
 [spec](https://github.com/open-telemetry/opentelemetry-specification/blob/v1.61.0/specification/configuration/api.md#configproperties),
 `ConfigProperties` is a view of one mapping node, with typed accessors for its scalars, mappings
-and sequences. Here it is a registry of instrumentation configuration objects keyed by class:
+and sequences. Any instrumentation can read its own node with them:
+
+```yaml
+instrumentation/development:
+  php:
+    slim:
+      enabled: true
+      urls:
+        excluded: [/health]
+```
+
+```php
+$slim = $configuration->getInstrumentationConfig()->getMapping('php')?->getMapping('slim');
+$enabled = $slim?->getBool('enabled') ?? true;
+$excludedUrls = $slim?->getMapping('urls')?->getStringList('excluded') ?? [];
+```
+
+PHP adds `get()`, which returns a configuration object by its class. The object is created and
+validated by a component provider:
 
 ```php
 $http = $configuration->getInstrumentationConfig()->get(HttpConfig::class);
 ```
+
+If any component provider's configuration is invalid, a warning is logged and `get()` returns null for
+every class, but the accessors still work. The reverse holds for an invalid substitution, such as
+`${1NVALID}`: a warning is logged, the accessors find no properties, and `get()` still works unless
+the substitution is in a node that a component provider reads.
+
+An entry under `php` with no component provider is logged at `debug`, because an instrumentation may
+read it with the accessors. A misspelt name is only visible there. The file's `log_level` applies to
+these messages in the configuration provider of an SDK built with `create()`. The SDK autoloader, and
+a direct call to `getInstrumentationConfig()` without a `Context`, use `OTEL_LOG_LEVEL` instead.
 
 The SDK autoloader, and `create()->buildAndRegisterGlobal()`, register the same configuration with
 `Globals`, for instrumentations that don't register through the `Instrumentation` SPI:
@@ -206,8 +234,42 @@ $http = Globals::configProvider()->getInstrumentationConfig()->get(HttpConfig::c
 Read it inside a hook, not from the instrumentation's autoload file. Calling any `Globals` method
 builds the SDK, and a call made before the SDK autoloader has run leaves every global noop.
 
-`ConfigProperties` is marked experimental. The spec's accessors will be added alongside `get()`,
-which stays.
+`ConfigProperties` is marked experimental.
+
+#### How the accessors treat types
+
+- A missing property, a null and a value of the wrong type are all null. `has()` tells a null from a
+  missing property, and a wrong type is logged at `debug` with its path.
+- Values are not converted, except that `getFloat()` accepts an integer. `getInt()` on `"30"` is null,
+  and so is `getString()` on an unquoted `1.0`.
+- A list accessor returns null if any item has the wrong type. A list that mixes types, such as
+  `[404, 5xx]`, contains a null or holds other lists can't be read by any accessor.
+- `{}` and `[]` are the same empty array in PHP, so either is both an empty mapping and an empty list.
+  A mapping with the keys `0`, `1` and so on, in order, is read as a list.
+- A value that contains a substitution gets its type afterwards, so `${ENABLED}` set to `true` is a
+  boolean. Booleans, integers, hexadecimal integers and floats are recognized. Anything else is a
+  string, including `null`, `~`, `0o17`, `.inf`, `.nan` and integers with leading zeros, such as `007`.
+  An empty result is null.
+- An unquoted date, such as `2024-01-01`, is an integer timestamp with `symfony/yaml`. Quote it to get a
+  string.
+- A quoted `"${COUNT}"` set to `5` is an integer, where the spec makes it a string. See
+  [Quoted values on typed settings](#quoted-values-on-typed-settings).
+- An integer too large for PHP is a string with `symfony/yaml`. ext-yaml reduces it to `PHP_INT_MAX`.
+- ext-yaml applies its YAML 1.1 rules to keys as well, so an unquoted `on:` becomes the key `1`.
+
+The top level has only `php` and `general`. Other languages' nodes are left out, because they can use
+substitution prefixes that this SDK doesn't know.
+
+#### Name an instrumentation's properties
+
+The schema leaves the content of `php.<name>` open. To keep it consistent with the rest of the file:
+
+- Use `snake_case` names, and `included` and `excluded` lists for matching.
+- Nest properties that belong together, such as `client` and `server`, rather than repeating a prefix
+  as in `client_headers`. Otherwise prefer a shallow node.
+- Read shared settings from `general`, and add a property to `php.<name>` only to override one.
+
+#### Read general configuration in a component provider
 
 The `general` configurations, such as `General\HttpConfig` and `General\SanitizationConfig`, are
 created before the `php` ones, so a `php` instrumentation's component provider can read them from

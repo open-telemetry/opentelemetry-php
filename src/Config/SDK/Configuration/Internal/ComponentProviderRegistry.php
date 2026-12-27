@@ -16,12 +16,14 @@ use OpenTelemetry\API\Configuration\Config\ComponentProvider;
 use OpenTelemetry\Config\SDK\Configuration\IgnoresUnknownProviders;
 use OpenTelemetry\Config\SDK\Configuration\ResourceCollection;
 use OpenTelemetry\Config\SDK\Configuration\Validation;
+use Psr\Log\LogLevel;
 use ReflectionClass;
 use ReflectionIntersectionType;
 use ReflectionNamedType;
 use ReflectionType;
 use ReflectionUnionType;
 use function sprintf;
+use Symfony\Component\Config\Definition\BaseNode;
 use Symfony\Component\Config\Definition\Builder\ArrayNodeDefinition;
 use Symfony\Component\Config\Definition\Builder\NodeBuilder;
 use Symfony\Component\Config\Definition\Builder\NodeDefinition;
@@ -106,7 +108,7 @@ final class ComponentProviderRegistry implements \OpenTelemetry\API\Configuratio
             foreach ($value ?? [] as $key => $config) {
                 self::ensureProviderName($key, $type);
                 $components[] = $ignoreUnknown && !isset($this->providers[$type][$key])
-                    ? $this->skip($name, (string) $key, $type)
+                    ? $this->skip($name, (string) $key, $type, self::unknownProviderLogLevel($node))
                     : $this->process($type, $key, [$key => $config], self::pathOf($node));
             }
 
@@ -168,12 +170,17 @@ final class ComponentProviderRegistry implements \OpenTelemetry\API\Configuratio
 
     private static function pathOf(ArrayNodeDefinition $node): string
     {
+        return self::builtNodeOf($node)->getPath();
+    }
+
+    private static function builtNodeOf(ArrayNodeDefinition $node): NodeInterface
+    {
         // Guaranteed by the node class {@see ConfigurationFactory} registers for `array`.
         \assert($node instanceof \OpenTelemetry\Config\SDK\Configuration\Internal\NodeDefinition\ArrayNodeDefinition);
         $built = $node->builtNode();
         \assert($built !== null);
 
-        return $built->getPath();
+        return $built;
     }
 
     /**
@@ -192,9 +199,18 @@ final class ComponentProviderRegistry implements \OpenTelemetry\API\Configuratio
         }
     }
 
-    private function skip(string $name, string $key, string $type): SkippedComponentPlugin
+    private function skip(string $name, string $key, string $type, string $logLevel = LogLevel::WARNING): SkippedComponentPlugin
     {
-        return new SkippedComponentPlugin($name, $key, array_keys($this->providers[$type] ?? []));
+        return new SkippedComponentPlugin($name, $key, array_keys($this->providers[$type] ?? []), $logLevel);
+    }
+
+    private static function unknownProviderLogLevel(ArrayNodeDefinition $node): string
+    {
+        $built = self::builtNodeOf($node);
+
+        return $built instanceof BaseNode
+            ? $built->getAttribute(IgnoresUnknownProviders::LOG_LEVEL_ATTRIBUTE, LogLevel::WARNING)
+            : LogLevel::WARNING;
     }
 
     /**

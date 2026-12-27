@@ -14,5 +14,8 @@ interface IgnoresUnknownProviders
 {
     public const ATTRIBUTE = 'otel.ignore_unknown_providers';
 
+    /** PSR-3 level a key dropped from a component map is logged at. Defaults to warning. A component list always warns. */
+    public const LOG_LEVEL_ATTRIBUTE = 'otel.unknown_provider_log_level';
+
     public function ignoresUnknownProviders(): bool;
 }

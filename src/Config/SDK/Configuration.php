@@ -5,11 +5,13 @@ declare(strict_types=1);
 namespace OpenTelemetry\Config\SDK;
 
 use Nevay\SPI\ServiceLoader;
+use OpenTelemetry\API\Configuration\ArrayConfigProperties;
 use OpenTelemetry\API\Configuration\Config\ComponentPlugin;
 use OpenTelemetry\API\Configuration\Config\ComponentProvider;
 use OpenTelemetry\API\Configuration\ConfigProperties;
 use OpenTelemetry\API\Configuration\Context;
 use OpenTelemetry\API\Instrumentation\AutoInstrumentation\ConfigurationRegistry;
+use OpenTelemetry\Config\SDK\ComponentProvider\InstrumentationConfigProperties;
 use OpenTelemetry\Config\SDK\ComponentProvider\InstrumentationConfigurationRegistry;
 use OpenTelemetry\Config\SDK\ComponentProvider\OpenTelemetrySdk;
 use OpenTelemetry\Config\SDK\Configuration\ConfigurationFactory;
@@ -23,6 +25,9 @@ use OpenTelemetry\Config\SDK\Configuration\Environment\PhpIniEnvSource;
 use OpenTelemetry\Config\SDK\Configuration\Environment\ServerEnvSource;
 use OpenTelemetry\Config\SDK\Configuration\Internal\ConfigurationFileLoader;
 use OpenTelemetry\SDK\SdkBuilder;
+use Psr\Log\LogLevel;
+use function sprintf;
+use Throwable;
 use WeakMap;
 
 final class Configuration
@@ -51,6 +56,10 @@ final class Configuration
      * Instrumentation configuration from the `instrumentation/development` node of the same
      * document, or an empty {@see ConfigProperties} if the node is absent.
      *
+     * Invalid configuration for a component provider is logged, and costs only the objects
+     * returned by {@see ConfigProperties::get()}. An invalid environment variable substitution is
+     * logged too, and leaves the accessors with no properties.
+     *
      * @experimental
      *
      * @see https://github.com/open-telemetry/opentelemetry-specification/blob/v1.61.0/specification/configuration/api.md#get-instrumentation-config
@@ -61,9 +70,25 @@ final class Configuration
         // {@see InstrumentationConfigurationRegistry}.
         $this->configs ??= ConfigurationFileLoader::load($this->file);
 
-        return self::instrumentationFactory($this->envReader)
-            ->process($this->configs)
-            ->create($context);
+        try {
+            $node = self::instrumentationNodeFactory($this->envReader)
+                ->process($this->configs)
+                ->create($context);
+        } catch (Throwable $t) {
+            // Without the exception, because its trace can hold configuration values.
+            $context->logger->log(LogLevel::WARNING, sprintf('Error during opentelemetry initialization: %s', $t->getMessage()));
+            $node = new ArrayConfigProperties();
+        }
+
+        try {
+            return self::instrumentationFactory($this->envReader)
+                ->process($this->configs)
+                ->create($context->withExtension($node));
+        } catch (Throwable $t) {
+            $context->logger->log(LogLevel::WARNING, sprintf('Error during opentelemetry initialization: %s', $t->getMessage()), ['exception' => $t]);
+
+            return new ConfigurationRegistry($node);
+        }
     }
 
     public static function parseFile(
@@ -94,6 +119,21 @@ final class Configuration
         return $factories[$envReader] ??= new ConfigurationFactory(
             self::loadComponentProviders(),
             new OpenTelemetrySdk(),
+            $envReader,
+        );
+    }
+
+    /**
+     * @return ConfigurationFactory<ArrayConfigProperties>
+     */
+    private static function instrumentationNodeFactory(?EnvReader $envReader): ConfigurationFactory
+    {
+        static $factories = new WeakMap();
+        $envReader = self::envReader($envReader);
+
+        return $factories[$envReader] ??= new ConfigurationFactory(
+            [],
+            new InstrumentationConfigProperties(),
             $envReader,
         );
     }

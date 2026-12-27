@@ -40,7 +40,7 @@
         }
     ],
     "replace": {
-        "open-telemetry/api": "1.14.x-dev",
+        "open-telemetry/api": "1.15.x-dev",
         "open-telemetry/context": "1.7.x-dev",
         "open-telemetry/exporter-otlp": "1.8.x-dev",
         "open-telemetry/exporter-zipkin": "1.6.x-dev",

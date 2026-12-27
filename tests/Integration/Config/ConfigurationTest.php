@@ -101,7 +101,6 @@ use PHPUnit\Framework\TestCase;
 use Psr\Http\Client\ClientInterface;
 use Psr\Log\LoggerInterface;
 use Psr\Log\LogLevel;
-use Psr\Log\NullLogger;
 use Symfony\Component\Config\Definition\Builder\ArrayNodeDefinition;
 use Symfony\Component\Config\Definition\Builder\NodeBuilder;
 use Symfony\Component\Config\Definition\Exception\InvalidConfigurationException;
@@ -144,9 +143,10 @@ final class ConfigurationTest extends TestCase
     #[DataProvider('openTelemetryConfigurationDataProvider')]
     public function test_instrumentation_configuration(string $file): void
     {
-        $this->expectNotToPerformAssertions();
-        // The upstream kitchen sink has a "php: example" entry with no provider, so it warns.
-        Configuration::parseFile($file)->getInstrumentationConfig((new Context())->withLogger(new NullLogger()));
+        $warnings = $this->collectWarnings();
+        Configuration::parseFile($file)->getInstrumentationConfig();
+
+        $this->assertSame([], $warnings->getArrayCopy());
     }
 
     /**
@@ -218,15 +218,21 @@ final class ConfigurationTest extends TestCase
 
     public function test_create_honours_log_level_for_instrumentation_components(): void
     {
+        $messages = [];
         $logWriter = $this->createMock(LogWriterInterface::class);
-        $logWriter->expects($this->never())->method('write');
+        $logWriter->method('write')->willReturnCallback(
+            static function (mixed $level, string $message) use (&$messages): void {
+                $messages[] = $message;
+            },
+        );
         Logging::setLogWriter($logWriter);
 
-        $sdk = Configuration::parseFile(__DIR__ . '/configurations/instrumentation-skipped-log-level-error.yaml')
+        $sdk = Configuration::parseFile(__DIR__ . '/configurations/instrumentation-skipped-log-level-debug.yaml')
             ->create()
             ->build();
 
         $this->assertInstanceOf(HttpConfig::class, $sdk->getConfigProvider()->getInstrumentationConfig()->get(HttpConfig::class));
+        $this->assertStringContainsString('Ignoring "php" entry "not_installed"', implode("\n", $messages));
     }
 
     /**
@@ -308,14 +314,10 @@ final class ConfigurationTest extends TestCase
         $this->assertSame('${DO_NOT_REPLACE_ME}', $attributes['escaped_via_alias'] ?? null);
     }
 
-    public function test_unknown_php_instrumentation_is_skipped_with_warning(): void
+    public function test_unknown_php_instrumentation_is_skipped_without_warning(): void
     {
         $logWriter = $this->createMock(LogWriterInterface::class);
-        $logWriter->expects($this->atLeastOnce())->method('write')->with(
-            LogLevel::WARNING,
-            $this->stringContains('Ignoring "php" entry "not_installed"'),
-            $this->anything(),
-        );
+        $logWriter->expects($this->never())->method('write');
         Logging::setLogWriter($logWriter);
 
         try {
@@ -652,11 +654,11 @@ final class ConfigurationTest extends TestCase
      * {@see SkippedComponentPlugin}, which is how {@see Configuration::create()} honours a
      * file-configured `log_level`.
      */
-    public function test_context_logger_receives_skipped_component_warning(): void
+    public function test_context_logger_receives_skipped_component_message(): void
     {
         $logger = $this->createMock(LoggerInterface::class);
         $logger->expects($this->once())->method('log')->with(
-            LogLevel::WARNING,
+            LogLevel::DEBUG,
             $this->stringContains('Ignoring "php" entry "not_installed"'),
         );
 
