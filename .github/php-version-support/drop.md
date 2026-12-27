@@ -7,6 +7,7 @@ PHP {{ version }} stopped receiving security fixes on {{ security_support_end }}
 Checklist:
 - [ ] Raise `require.php` in the root `composer.json`, and in the `composer.json` of every package except SemConv and proto
 - [ ] Remove {{ version }} from the `php-version` matrix in `.github/workflows/php.yml`
+- [ ] Move the steps in `.github/workflows/php.yml` that run on {{ version }} only (`if: matrix.php-version == ...`) to the new minimum version
 - [ ] Remove {{ version }} from the matrices in `.github/workflows/publish-otel-php-base-docker-image.yml`
 - [ ] Remove the {{ version }} dev container: `.devcontainer/compose-php*.yml` and its directory in `.devcontainer/`
 - [ ] If {{ version }} was the default, update `PHP_VERSION` in `Makefile`, `docker-compose*.yaml`, `docker/Dockerfile` and `.devcontainer`
