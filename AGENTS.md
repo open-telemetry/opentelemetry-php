@@ -106,7 +106,8 @@ The generated protobuf classes in `proto/otel/` are a split package too.
   `_register.php` that calls `ServiceLoader::register()` and named in `extra.spi-config.autoload-files`. The
   `tbachert/spi` plugin collects it at install time and removes the file from `autoload.files`. The root
   `composer.json` repeats every package's `extra.spi` entries and `autoload.files` (the `_register.php` files), so a
-  new ComponentProvider or exporter factory goes in both the package's `composer.json` and the root one.
+  new ComponentProvider or exporter factory goes in both the package's `composer.json` and the root one. The `spi` skill
+  (`.agents/skills/spi/SKILL.md`) covers each service interface and how to wire a component into it.
 - **Late binding**: Providers can be registered after app startup; noop implementations handle the uninitialized state.
 - **Architectural layers**: `deptrac.yaml` enforces that `API` cannot depend on `SDK`, `Contrib`, etc. Run `make deptrac` to validate.
 
