@@ -16,6 +16,21 @@ The OpenTelemetry PHP SDK implements the API, and should be used in conjunction 
 
 https://opentelemetry.io/docs/instrumentation/php/sdk/
 
+## Installation
+
+Run these in a project that has a `composer.json`. In a new directory, run `composer init` first.
+
+```shell
+composer config allow-plugins.tbachert/spi true
+composer require open-telemetry/sdk
+```
+
+The SDK and its exporters register their components through the [tbachert/spi](https://github.com/Nevay/spi)
+Composer plugin. Composer asks whether to allow it on an interactive install, and skips it on a non-interactive
+one, such as a Docker build or CI. Without the plugin a component can be missing while the SDK autoloads, and
+[file-based configuration](https://github.com/open-telemetry/opentelemetry-php/tree/main/src/Config/SDK) finds no
+component providers.
+
 ## Getting started
 
 ### Manual setup
