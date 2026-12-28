@@ -12,6 +12,7 @@ use OpenTelemetry\SDK\Common\Export\Stream\StreamTransport;
 use OpenTelemetry\SDK\Common\Export\TransportInterface;
 use OpenTelemetry\SDK\Common\Future\CompletedFuture;
 use OpenTelemetry\SDK\Common\Future\ErrorFuture;
+use OpenTelemetry\Tests\TestState;
 use OpenTelemetry\Tests\Unit\SDK\Util\SpanData;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\MockObject\MockObject;
@@ -21,6 +22,8 @@ use function stream_get_contents;
 #[CoversClass(SpanExporter::class)]
 class SpanExporterTest extends TestCase
 {
+    use TestState;
+
     /**
      * @var MockObject&TransportInterface
      */
@@ -34,12 +37,6 @@ class SpanExporterTest extends TestCase
         $this->transport = $this->createMock(TransportInterface::class);
         $this->transport->method('contentType')->willReturn('application/x-protobuf');
         $this->exporter = new SpanExporter($this->transport);
-    }
-
-    #[\Override]
-    public function tearDown(): void
-    {
-        Logging::reset();
     }
 
     public function test_export_with_transport_failure(): void

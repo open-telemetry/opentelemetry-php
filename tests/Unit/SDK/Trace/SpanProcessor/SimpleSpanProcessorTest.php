@@ -20,6 +20,7 @@ use OpenTelemetry\SDK\Trace\ReadableSpanInterface;
 use OpenTelemetry\SDK\Trace\ReadWriteSpanInterface;
 use OpenTelemetry\SDK\Trace\SpanExporterInterface;
 use OpenTelemetry\SDK\Trace\SpanProcessor\SimpleSpanProcessor;
+use OpenTelemetry\Tests\TestState;
 use OpenTelemetry\Tests\Unit\SDK\Util\SpanData;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\MockObject\MockObject;
@@ -28,6 +29,8 @@ use Psr\Log\LogLevel;
 #[CoversClass(SimpleSpanProcessor::class)]
 class SimpleSpanProcessorTest extends MockeryTestCase
 {
+    use TestState;
+
     private SimpleSpanProcessor $simpleSpanProcessor;
 
     /** @var MockInterface&SpanExporterInterface */
