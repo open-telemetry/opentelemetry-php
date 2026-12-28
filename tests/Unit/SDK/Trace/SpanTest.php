@@ -38,6 +38,7 @@ use OpenTelemetry\SDK\Trace\SpanDataInterface;
 use OpenTelemetry\SDK\Trace\SpanLimits;
 use OpenTelemetry\SDK\Trace\SpanLimitsBuilder;
 use OpenTelemetry\SDK\Trace\StatusData;
+use OpenTelemetry\Tests\TestState;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
@@ -48,6 +49,8 @@ use function str_repeat;
 #[CoversClass(Span::class)]
 class SpanTest extends MockeryTestCase
 {
+    use TestState;
+
     private const TRACE_ID = 'e4a8d4e0d75c0702200af2882cb16c6b';
     private const SPAN_ID = '46701247e52c2d1b';
     private const SPAN_NAME = 'test_span';

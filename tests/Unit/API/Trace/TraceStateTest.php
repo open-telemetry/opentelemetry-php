@@ -8,6 +8,7 @@ use function array_reverse;
 use OpenTelemetry\API\Behavior\Internal\Logging;
 use OpenTelemetry\API\LoggerHolder;
 use OpenTelemetry\API\Trace\TraceState;
+use OpenTelemetry\Tests\TestState;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
@@ -20,6 +21,8 @@ use function str_repeat;
 #[CoversClass(TraceState::class)]
 class TraceStateTest extends TestCase
 {
+    use TestState;
+
     private LoggerInterface $logger;
 
     #[\Override]

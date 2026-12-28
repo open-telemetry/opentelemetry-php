@@ -24,6 +24,7 @@ use OpenTelemetry\SDK\Logs\ReadWriteLogRecord;
 use OpenTelemetry\SDK\Metrics\Data\Sum;
 use OpenTelemetry\SDK\Metrics\MetricExporter\InMemoryExporter;
 use OpenTelemetry\SDK\Metrics\MetricReader\ExportingReader;
+use OpenTelemetry\Tests\TestState;
 use OpenTelemetry\Tests\Unit\SDK\Util\MeterProviderFactory;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -35,6 +36,8 @@ use Psr\Log\LogLevel;
 #[CoversClass(BatchLogRecordProcessor::class)]
 class BatchLogRecordProcessorTest extends MockeryTestCase
 {
+    use TestState;
+
     private TestClock $testClock;
     /** @var LogWriterInterface&MockObject $logWriter */
     private LogWriterInterface $logWriter;

@@ -12,6 +12,7 @@ use OpenTelemetry\SDK\Common\Future\CompletedFuture;
 use OpenTelemetry\SDK\Common\Future\ErrorFuture;
 use OpenTelemetry\SDK\Common\Future\FutureInterface;
 use OpenTelemetry\SDK\Trace\SpanExporterInterface;
+use OpenTelemetry\Tests\TestState;
 use OpenTelemetry\Tests\Unit\SDK\Util\SpanData;
 use PHPUnit\Framework\Attributes\DataProvider;
 
@@ -20,6 +21,8 @@ use PHPUnit\Framework\Attributes\DataProvider;
  */
 abstract class AbstractExporterTestCase extends MockeryTestCase
 {
+    use TestState;
+
     protected TransportInterface $transport;
     protected FutureInterface $future;
 

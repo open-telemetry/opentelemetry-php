@@ -32,6 +32,7 @@ use OpenTelemetry\Context\Propagation\NoopResponsePropagator;
 use OpenTelemetry\Context\Propagation\NoopTextMapPropagator;
 use OpenTelemetry\Context\Propagation\ResponsePropagatorInterface;
 use OpenTelemetry\Context\Propagation\TextMapPropagatorInterface;
+use OpenTelemetry\Tests\TestState;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
@@ -43,6 +44,8 @@ use Psr\Log\LogLevel;
 #[CoversClass(ContextKeys::class)]
 final class InstrumentationTest extends TestCase
 {
+    use TestState;
+
     private LogWriterInterface&MockObject $logWriter;
 
     #[\Override]
@@ -50,12 +53,6 @@ final class InstrumentationTest extends TestCase
     {
         $this->logWriter = $this->createMock(LogWriterInterface::class);
         Logging::setLogWriter($this->logWriter);
-    }
-
-    #[\Override]
-    public function tearDown(): void
-    {
-        Globals::reset();
     }
 
     public function test_globals_not_configured_returns_noop_instances(): void

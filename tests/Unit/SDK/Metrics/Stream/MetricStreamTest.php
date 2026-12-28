@@ -24,6 +24,7 @@ use OpenTelemetry\SDK\Metrics\Stream\DeltaStorage;
 use OpenTelemetry\SDK\Metrics\Stream\Metric;
 use OpenTelemetry\SDK\Metrics\Stream\MetricAggregator;
 use OpenTelemetry\SDK\Metrics\Stream\SynchronousMetricStream;
+use OpenTelemetry\Tests\TestState;
 use const PHP_INT_SIZE;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\RequiresPhpExtension;
@@ -46,6 +47,8 @@ use PHPUnit\Framework\TestCase;
 #[UsesClass(AttributesFactory::class)]
 final class MetricStreamTest extends TestCase
 {
+    use TestState;
+
     #[\Override]
     public function setUp(): void
     {
